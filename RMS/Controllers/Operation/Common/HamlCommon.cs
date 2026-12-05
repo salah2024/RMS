@@ -189,7 +189,10 @@ public static class HamlCommon
                 .ToListAsync();
         }
 
-        if (removedBaseHamls.Count > 0)
+        // غیرفعال‌سازی حمل‌های آیتم پایه فقط در سناریوی آیتم شرطی انجام می‌شود.
+        // در ویرایش عادی ریزمتره، ConditionContextId وجود ندارد و نباید
+        // این مسیر باعث توقف ویرایش یا حذف آیتم‌های پایه شود.
+        if (removedBaseHamls.Count > 0 && conditionContextId.HasValue)
         {
             List<Guid> removedHamlIds = removedBaseHamls
                 .Select(x => x.ID)
@@ -206,12 +209,6 @@ public static class HamlCommon
 
             if (removedRizMetreIds.Count > 0)
             {
-                if (!conditionContextId.HasValue)
-                {
-                    throw new InvalidOperationException(
-                        "برای حذف ریزمتره آیتم پایه، ConditionContextId الزامی است.");
-                }
-
                 List<clsRizMetreUsers> rizMetresToRemove = await _context.RizMetreUserses
                     .Where(x => removedRizMetreIds.Contains(x.ID))
                     .ToListAsync();
