@@ -108,6 +108,15 @@ public static class HamlCommon
             .GroupBy(x => x.FBShomarehHaml.Trim())
             .ToDictionary(g => g.Key, g => g.First());
 
+        // رکوردهای Added در همین DbContext نیز باید برای جلوگیری از ساخت والد تکراری دیده شوند.
+        foreach (clsBarAvordHaml trackedHaml in _context.BarAvordHamls.Local.Where(x =>
+            x.BarAvordId == barAvordUserId
+            && x.NoeFBId == noeFBId
+            && x.FBShomareh == itemFBShomareh))
+        {
+            currentHamlByItem.TryAdd(trackedHaml.FBShomarehHaml.Trim(), trackedHaml);
+        }
+
         // مالکیت حمل فقط با شناسه مبدأ تعیین می‌شود؛ شماره و سطح به‌تنهایی یکتا نیستند.
         HashSet<string> existingHamlItemsForSource = new();
         List<Guid> currentHamlIds = currentHamls.Select(x => x.ID).ToList();
