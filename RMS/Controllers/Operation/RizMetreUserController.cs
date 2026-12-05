@@ -4598,13 +4598,58 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
             //string[] strParam = Param.Split("");
             //for (int ii = 0; ii < strParam.Length - 1; ii++)
             //{
+            // با برداشتن تیک اضافه‌بها، ریزمتره‌های آیتم پایه که هنگام اعمال
+            // شرط غیرفعال شده بودند، فقط برای همین برآورد/شرط و همین آیتم احیا می‌شوند.
+            if (lngItemsHasConditionConditionContext.Count > 0)
+            {
+                List<long> conditionContextIds = lngItemsHasConditionConditionContext.Distinct().ToList();
+                HashSet<long> sourceShomarehs = varRizMetreUserses
+                    .Select(x => x.Shomareh)
+                    .ToHashSet();
+
+                List<clsItemHasConditionBaseItemRemoved> removedBaseItems =
+                    await context.ItemHasConditionBaseItemRemoveds
+                        .Where(x => x.BarAvordId == BarAvordId
+                            && conditionContextIds.Contains(x.ConditionContextId))
+                        .ToListAsync();
+
+                if (removedBaseItems.Count > 0)
+                {
+                    List<Guid> baseRizMetreIds = removedBaseItems
+                        .Select(x => x.RizMetreId)
+                        .Distinct()
+                        .ToList();
+
+                    List<clsRizMetreUsers> baseRows = await context.RizMetreUserses
+                        .IgnoreQueryFilters()
+                        .Where(x => baseRizMetreIds.Contains(x.ID)
+                            && x.IsDeleted == true)
+                        .ToListAsync();
+
+                    HashSet<Guid> restoredIds = baseRows
+                        .Where(x => sourceShomarehs.Contains(x.Shomareh))
+                        .Select(x => x.ID)
+                        .ToHashSet();
+
+                    foreach (clsRizMetreUsers baseRow in baseRows.Where(x => restoredIds.Contains(x.ID)))
+                        baseRow.IsDeleted = false;
+
+                    List<clsItemHasConditionBaseItemRemoved> restoredLinks = removedBaseItems
+                        .Where(x => restoredIds.Contains(x.RizMetreId))
+                        .ToList();
+
+                    if (restoredLinks.Count > 0)
+                        context.ItemHasConditionBaseItemRemoveds.RemoveRange(restoredLinks);
+                }
+            }
+
             List<clsItemsHasConditionAddedToFB> lstItemsHasConditionAddedToFBs = context.ItemsHasConditionAddedToFBs.Where(x => lngItemsHasConditionConditionContext.Contains(x.ItemsHasCondition_ConditionContextId)
                     && x.BarAvordId == BarAvordId).ToList();
             if (lstItemsHasConditionAddedToFBs.Count != 0)
-            {
                 context.ItemsHasConditionAddedToFBs.RemoveRange(lstItemsHasConditionAddedToFBs);
-                context.SaveChanges();
-            }
+
+            // احیای ریزمتره‌ها و حذف ثبت اضافه‌بها باید با هم ذخیره شوند.
+            await context.SaveChangesAsync();
 
             foreach (var RM in varRizMetreUserses)
             {
