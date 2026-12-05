@@ -193,6 +193,8 @@ public class BoardStandController(ApplicationDbContext context) : Controller
                     SaveHamlDto requestSaveHaml = new SaveHamlDto
                     {
                         BarAvordUserId = BaravordId,
+
+                        SourceRizMetreId = RizMetreUsers.ID,
                         Year = Year,
                         ItemFBShomareh = strAddedItem,
                         NoeFBId = NoeFBId,
