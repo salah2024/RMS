@@ -1656,7 +1656,7 @@ public class ConditionCaseCommon
                             {
                                 BarAvordUserId = BarAvordId,
 
-                                SourceRizMetreId = RizMetreUserses1.ID,
+                                SourceRizMetreId = RizMetreUserses.ID,
                                 Year = Year,
                                 ItemFBShomareh = FBShomarehAddedItem,
                                 NoeFBId = NoeFBId,
