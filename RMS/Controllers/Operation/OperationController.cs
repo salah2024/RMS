@@ -175,7 +175,12 @@ public class OperationController(ApplicationDbContext context) : Controller
                     && hamlNumbers.Contains(x.FBShomarehHaml))
                 .ToList()
                 .GroupBy(x => (x.NoeFBId, Shomareh: x.FBShomarehHaml))
-                .ToDictionary(g => g.Key, g => g.First());
+                // اگر برای یک آیتم حمل چند رکورد وجود داشته باشد،
+                // رکورد دارای Value/ValueBase بر رکورد خالی اولویت دارد.
+                .ToDictionary(g => g.Key, g => g
+                    .OrderByDescending(y => y.Value.HasValue || y.ValueBase.HasValue)
+                    .ThenByDescending(y => y.InsertDateTime)
+                    .First());
 
             // ریزمتره‌های تمام آیتم‌های این سطح در یک درخواست دریافت می‌شوند.
             //var rizMetreLookup = _context.RizMetreUserses
@@ -420,7 +425,13 @@ public class OperationController(ApplicationDbContext context) : Controller
                 {
                     if (item.CheckData.Value)
                     {
-                        clsBarAvordHaml? barAvordHaml = _context.BarAvordHamls.FirstOrDefault(x => x.BarAvordId == request.BarAvordUserId && x.NoeFBId == NoeFBId && x.FBShomarehHaml == item.ItemsFBShomareh.Trim());
+                        clsBarAvordHaml? barAvordHaml = _context.BarAvordHamls
+                            .Where(x => x.BarAvordId == request.BarAvordUserId
+                                && x.NoeFBId == NoeFBId
+                                && x.FBShomarehHaml == item.ItemsFBShomareh.Trim())
+                            .OrderByDescending(x => x.Value.HasValue || x.ValueBase.HasValue)
+                            .ThenByDescending(x => x.InsertDateTime)
+                            .FirstOrDefault();
 
                         if (barAvordHaml != null)
                         {
