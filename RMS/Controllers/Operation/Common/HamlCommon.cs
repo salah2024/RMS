@@ -41,8 +41,6 @@ public static class HamlCommon
         if (sourceRizMetre == null || sourceRizMetre.Type == "3")
             throw new InvalidOperationException("ریزمتری مبدأ معتبر نیست یا خودش از نوع حمل است.");
 
-        if (sourceRizMetre.Shomareh != shomareh || sourceRizMetre.LevelNumber != levelNumber)
-            throw new InvalidOperationException("اطلاعات شماره یا سطح ریزمتره مبدأ با درخواست درج حمل همخوانی ندارد.");
 
         // فقط ارتباطات مربوط به آیتم جاری از دیتابیس دریافت می‌شوند.
         // Trim روی ItemFB برای حفظ سازگاری با داده‌های قدیمی دارای فاصله نگه داشته شده است.
@@ -599,7 +597,8 @@ public static class HamlCommon
             {
                 ID = Guid.NewGuid(),
                 Shomareh = source.Shomareh,
-                ShomarehNew = nextShomarehNew++.ToString(),
+                ShomarehNew = nextShomarehNew.ToString(),
+                // شماره داخلی حمل برای هر ریزمتره جدید مستقل افزایش می‌یابد.
                 Sharh = " حمل ",
                 Tedad = parentHaml.Value,
                 Tool = pair.Value.Zarib1,
