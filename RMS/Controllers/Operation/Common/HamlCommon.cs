@@ -491,6 +491,47 @@ public static class HamlCommon
         if (source == null || source.Type == "3")
             return true;
 
+        // اگر این ریزمتره مبدأ، ریزمتره پایه‌ای باشد که اضافه‌بهای شرطی از آن ساخته شده،
+        // حمل باید برای ریزمتره تولیدشده در آیتم اضافه‌بها به‌روزرسانی شود؛
+        // نه برای آیتم اصلی. ارتباط BaseRizMetreId مرجع قطعی این تشخیص است.
+        List<Guid> conditionRizMetreIds = context.ItemsHasConditionAddedToFBRizMetres
+            .Where(x => x.BaseRizMetreId == request.RIzMetreId)
+            .Select(x => x.RizMetreId)
+            .Distinct()
+            .ToList();
+
+        if (conditionRizMetreIds.Count > 0)
+        {
+            List<clsRizMetreUsers> conditionRizMetres = context.RizMetreUserses
+                .Where(x => conditionRizMetreIds.Contains(x.ID) && x.Type != "3")
+                .ToList();
+
+            foreach (clsRizMetreUsers conditionRizMetre in conditionRizMetres)
+            {
+                clsFB? conditionFb = context.FBs
+                    .FirstOrDefault(x => x.ID == conditionRizMetre.FBId);
+
+                if (conditionFb == null)
+                    continue;
+
+                // UpdateHaml برای ریزمتره اضافه‌بها اجرا می‌شود تا هم ارتباط مالکیت حمل
+                // و هم ItemFB از خود آیتم اضافه‌بها (مثلاً 200519) خوانده شود.
+                UpdateHaml(new UpdateHamlDto
+                {
+                    BarAvordId = request.BarAvordId,
+                    RIzMetreId = conditionRizMetre.ID,
+                    FBShomareh = conditionFb.Shomareh,
+                    Year = request.Year,
+                    RMShomareh = conditionRizMetre.Shomareh,
+                    NoeFB = request.NoeFB,
+                    MeghdarJoz = conditionRizMetre.MeghdarJoz
+                }, context);
+            }
+
+            // وجود ارتباط اضافه‌بها یعنی نباید برای آیتم اصلی حمل مستقل ایجاد/ویرایش شود.
+            return true;
+        }
+
         string itemFBShomareh = request.FBShomareh?.Trim()
             ?? throw new ArgumentException("شماره آیتم فهرست بها الزامی است.", nameof(request));
 
