@@ -502,54 +502,23 @@ public static class HamlCommon
             .ToListAsync();
 
         Dictionary<Guid, clsRizMetreUsers> sourceById = sourceRows.ToDictionary(x => x.ID);
-        List<Guid> sourceFbIds = sourceRows.Select(x => x.FBId).Distinct().ToList();
-        List<clsFB> sourceFbs = await context.FBs
-            .Where(x => sourceFbIds.Contains(x.ID))
-            .ToListAsync();
-        Dictionary<Guid, clsFB> fbById = sourceFbs.ToDictionary(x => x.ID);
-
-        int year = await context.BaravordUsers
-            .Where(x => x.ID == barAvordId)
-            .Select(x => x.Year)
-            .FirstOrDefaultAsync();
-
-        List<string> sourceItemNumbers = sourceFbs
-            .Select(x => x.Shomareh.Trim())
-            .Distinct()
-            .ToList();
-
-        List<clsItemsRelatedToItemHaml> relations = sourceFbs.Count == 0
-            ? new List<clsItemsRelatedToItemHaml>()
-            : await context.ItemsRelatedToItemHamls
-                .AsNoTracking()
-                .Where(x => x.Year == year
-                    && sourceItemNumbers.Contains(x.ItemFB.Trim()))
-                .ToListAsync();
-
-        var relationByItemAndHaml = relations
-            .GroupBy(x => (NoeFB: x.NoeFB, Item: x.ItemFB.Trim(), Haml: x.ItemHamlFB.Trim()))
-            .ToDictionary(g => g.Key, g => g.First());
-
         HashSet<Guid> restoredIds = new();
 
         foreach (clsRizMetreUsers hamlRow in hamlRows)
         {
             if (!sourceByHamlId.TryGetValue(hamlRow.ID, out Guid sourceId)
-                || !sourceById.TryGetValue(sourceId, out clsRizMetreUsers? source)
-                || !fbById.TryGetValue(source.FBId, out clsFB? sourceFb))
+                || !sourceById.TryGetValue(sourceId, out clsRizMetreUsers? source))
                 continue;
 
-            var key = (NoeFB: (NoeFehrestBaha?)sourceFb.NoeFBId,
-                Item: sourceFb.Shomareh.Trim(),
-                Haml: hamlRow.ForItem?.Trim() ?? string.Empty);
-            if (!relationByItemAndHaml.TryGetValue(key, out clsItemsRelatedToItemHaml? relation))
-                continue;
+            // ضرایب هنگام ایجاد حمل در Tool/Arz/Ertefa خود ریزمتره حمل ذخیره شده‌اند.
+            // برای احیا نباید دوباره با جست‌وجوی شماره آیتم/سال/نوع فهرست بها
+            // رابطه را حدس بزنیم؛ این جست‌وجو در داده‌های قدیمی یا شماره‌های دارای پسوند
+            // ممکن است رکورد درست را پیدا نکند و مانع احیا شود.
+            decimal coefficient =
+                (hamlRow.Tool ?? 1m) *
+                (hamlRow.Arz ?? 1m) *
+                (hamlRow.Ertefa ?? 1m);
 
-            decimal coefficient = relation.Zarib1.GetValueOrDefault(1m)
-                * relation.Zarib2.GetValueOrDefault(1m)
-                * relation.Zarib3.GetValueOrDefault(1m);
-
-            // علاوه بر احیا، مقادیر حمل از ریزمتره مبدأ فعلی دوباره محاسبه می‌شوند.
             hamlRow.IsDeleted = false;
             hamlRow.Shomareh = source.Shomareh;
             hamlRow.LevelNumber = source.LevelNumber;
