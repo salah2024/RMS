@@ -460,7 +460,7 @@ public static class HamlCommon
         List<clsItemHasConditionBaseItemRemoved> removalRecords =
             await context.ItemHasConditionBaseItemRemoveds
                 .Where(x => x.BarAvordId == barAvordId
-                    && contextsToRestore.Contains(x.ConditionContextId))
+                    && conditionContextIds.Contains(x.ConditionContextId))
                 .ToListAsync();
 
         if (removalRecords.Count == 0)
