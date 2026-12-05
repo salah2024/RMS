@@ -131,6 +131,7 @@ public static class HamlCommon
             if (sourceLinkedRizMetreIds.Count > 0)
             {
                 List<string?> existingForItems = await _context.RizMetreUserses
+                    .IgnoreQueryFilters()
                     .Where(x => sourceLinkedRizMetreIds.Contains(x.ID) && x.Type == "3")
                     .Select(x => x.ForItem)
                     .ToListAsync();
@@ -473,6 +474,7 @@ public static class HamlCommon
         List<clsRizMetreUsers> sourceTransportRows = linkedChildIds.Count == 0
             ? new List<clsRizMetreUsers>()
             : context.RizMetreUserses
+                .IgnoreQueryFilters()
                 .Where(x => linkedChildIds.Contains(x.ID) && x.Type == "3")
                 .ToList();
 
@@ -522,6 +524,7 @@ public static class HamlCommon
                 * relation.Zarib2.GetValueOrDefault(1m)
                 * relation.Zarib3.GetValueOrDefault(1m);
 
+            transport.IsDeleted = false;
             transport.Shomareh = request.RMShomareh;
             transport.LevelNumber = source.LevelNumber;
             transport.Vazn = request.MeghdarJoz;
