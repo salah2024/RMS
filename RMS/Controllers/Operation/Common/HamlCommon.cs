@@ -28,6 +28,22 @@ public static class HamlCommon
         long? conditionContextId = request.ConditionContextId;
         string? baseFBItem = request.BaseFBItem?.Trim();
 
+        if (request.SourceRizMetreId == Guid.Empty)
+            throw new ArgumentException("شناسه ریزمتره مبدأ حمل الزامی است.", nameof(request));
+
+        // منبع ممکن است در همین واحد کاری تازه ایجاد شده و هنوز ذخیره نشده باشد.
+        clsRizMetreUsers? sourceRizMetre = _context.RizMetreUserses.Local
+            .FirstOrDefault(x => x.ID == request.SourceRizMetreId)
+            ?? await _context.RizMetreUserses
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ID == request.SourceRizMetreId);
+
+        if (sourceRizMetre == null || sourceRizMetre.Type == "3")
+            throw new InvalidOperationException("ریزمتری مبدأ معتبر نیست یا خودش از نوع حمل است.");
+
+        if (sourceRizMetre.Shomareh != shomareh || sourceRizMetre.LevelNumber != levelNumber)
+            throw new InvalidOperationException("اطلاعات شماره یا سطح ریزمتره مبدأ با درخواست درج حمل همخوانی ندارد.");
+
         // فقط ارتباطات مربوط به آیتم جاری از دیتابیس دریافت می‌شوند.
         // Trim روی ItemFB برای حفظ سازگاری با داده‌های قدیمی دارای فاصله نگه داشته شده است.
         List<clsItemsRelatedToItemHaml> relatedItems = await _context.ItemsRelatedToItemHamls
@@ -94,31 +110,40 @@ public static class HamlCommon
             .GroupBy(x => x.FBShomarehHaml.Trim())
             .ToDictionary(g => g.Key, g => g.First());
 
-        // جلوگیری از درج تکراری حمل در فراخوانی مجدد SaveHaml برای همان ریزمتره مبدأ.
+        // مالکیت حمل فقط با شناسه مبدأ تعیین می‌شود؛ شماره و سطح به‌تنهایی یکتا نیستند.
         HashSet<string> existingHamlItemsForSource = new();
-        if (currentHamls.Count > 0)
+        List<Guid> currentHamlIds = currentHamls.Select(x => x.ID).ToList();
+        if (currentHamlIds.Count > 0)
         {
-            List<Guid> currentHamlIds = currentHamls.Select(x => x.ID).ToList();
-            List<Guid> linkedRizMetreIds = await _context.BarAvordHamlRizMetres
-                .Where(x => currentHamlIds.Contains(x.BarAvordHamlId))
+            List<Guid> sourceLinkedRizMetreIds = await _context.BarAvordHamlRizMetres
+                .Where(x => currentHamlIds.Contains(x.BarAvordHamlId)
+                    && x.SourceRizMetreId == request.SourceRizMetreId)
                 .Select(x => x.RizMetreId)
                 .ToListAsync();
 
-            if (linkedRizMetreIds.Count > 0)
+            if (sourceLinkedRizMetreIds.Count > 0)
             {
                 List<string?> existingForItems = await _context.RizMetreUserses
-                    .Where(x => linkedRizMetreIds.Contains(x.ID)
-                        && x.Shomareh == shomareh
-                        && x.LevelNumber == levelNumber
-                        && x.Type == "3")
+                    .Where(x => sourceLinkedRizMetreIds.Contains(x.ID) && x.Type == "3")
                     .Select(x => x.ForItem)
                     .ToListAsync();
 
-                existingHamlItemsForSource = existingForItems
+                existingHamlItemsForSource.UnionWith(existingForItems
                     .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .Select(x => x!.Trim())
-                    .ToHashSet();
+                    .Select(x => x!.Trim()));
             }
+        }
+
+        // درج‌های انجام‌شده ولی هنوز ذخیره‌نشده در همین DbContext نیز باید در جلوگیری از تکرار لحاظ شوند.
+        var localSourceLinks = _context.BarAvordHamlRizMetres.Local
+            .Where(x => x.SourceRizMetreId == request.SourceRizMetreId)
+            .ToList();
+        foreach (var localLink in localSourceLinks)
+        {
+            var localHaml = _context.RizMetreUserses.Local
+                .FirstOrDefault(x => x.ID == localLink.RizMetreId && x.Type == "3");
+            if (!string.IsNullOrWhiteSpace(localHaml?.ForItem))
+                existingHamlItemsForSource.Add(localHaml.ForItem.Trim());
         }
 
         // برای ضرایب منفی، همه حمل‌های آیتم پایه به‌صورت یک‌جا دریافت می‌شوند.
@@ -141,7 +166,8 @@ public static class HamlCommon
                 .ToList();
 
             List<Guid> removedRizMetreIds = await _context.BarAvordHamlRizMetres
-                .Where(x => removedHamlIds.Contains(x.BarAvordHamlId))
+                .Where(x => removedHamlIds.Contains(x.BarAvordHamlId)
+                    && x.SourceRizMetreId == request.SourceRizMetreId)
                 .Select(x => x.RizMetreId)
                 .Distinct()
                 .ToListAsync();
@@ -291,7 +317,8 @@ public static class HamlCommon
             {
                 ID = Guid.NewGuid(),
                 BarAvordHamlId = currentHaml.ID,
-                RizMetreId = rizMetre.ID
+                RizMetreId = rizMetre.ID,
+                SourceRizMetreId = request.SourceRizMetreId
             });
 
             rizMetreIds.Add(rizMetre.ID);
