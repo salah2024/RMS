@@ -439,41 +439,133 @@ public static class HamlCommon
                 context.BarAvordHamls.RemoveRange(orphanHamls);
         }
 
-        // در حذف آیتم شرطی، ریزمتره‌های آیتم پایه‌ای که قبلاً غیرفعال شده بودند برگردانده می‌شوند.
-        if (request.ConditionContextId.HasValue)
-        {
-            List<clsItemHasConditionBaseItemRemoved> removedBaseItems =
-                await context.ItemHasConditionBaseItemRemoveds
-                    .Where(x => x.BarAvordId == request.BarAvordId
-                        && x.ConditionContextId == request.ConditionContextId.Value)
-                    .ToListAsync();
-
-            if (removedBaseItems.Count > 0)
-            {
-                List<Guid> baseIds = removedBaseItems.Select(x => x.RizMetreId).Distinct().ToList();
-                List<clsRizMetreUsers> baseRows = await context.RizMetreUserses
-                    .IgnoreQueryFilters()
-                    .Where(x => baseIds.Contains(x.ID) && x.IsDeleted == true)
-                    .ToListAsync();
-
-                HashSet<Guid> restoredIds = baseRows
-                    .Where(x => x.Shomareh == source.Shomareh)
-                    .Select(x => x.ID)
-                    .ToHashSet();
-
-                foreach (clsRizMetreUsers row in baseRows.Where(x => restoredIds.Contains(x.ID)))
-                    row.IsDeleted = false;
-
-                List<clsItemHasConditionBaseItemRemoved> restoredLinks = removedBaseItems
-                    .Where(x => restoredIds.Contains(x.RizMetreId))
-                    .ToList();
-
-                if (restoredLinks.Count > 0)
-                    context.ItemHasConditionBaseItemRemoveds.RemoveRange(restoredLinks);
-            }
-        }
+        // احیای ریزمتره‌های پایه در DeleteHaml انجام نمی‌شود؛ این متد در ویرایش زنجیره‌ای
+        // نیز فراخوانی می‌شود و نباید صرفاً به‌دلیل وجود ConditionContextId رکوردی را احیا کند.
 
         return true;
+    }
+
+    /// <summary>
+    /// فقط پس از حذف واقعی آیتم‌های مرتبط، حمل‌های پایه‌ای که توسط شرط غیرفعال شده‌اند
+    /// احیا می‌شوند. منبع هر حمل از SourceRizMetreId به دست می‌آید، نه از شماره ریزمتره.
+    /// </summary>
+    public static async Task RestoreBaseHamlAfterRelatedItemsDeleted(
+        Guid barAvordId,
+        IReadOnlyCollection<long> conditionContextIds,
+        ApplicationDbContext context)
+    {
+        if (conditionContextIds == null || conditionContextIds.Count == 0)
+            return;
+
+        List<clsItemHasConditionBaseItemRemoved> removalRecords =
+            await context.ItemHasConditionBaseItemRemoveds
+                .Where(x => x.BarAvordId == barAvordId
+                    && conditionContextIds.Contains(x.ConditionContextId))
+                .ToListAsync();
+
+        if (removalRecords.Count == 0)
+            return;
+
+        List<Guid> removedHamlIds = removalRecords
+            .Select(x => x.RizMetreId)
+            .Distinct()
+            .ToList();
+
+        // SourceRizMetreId مشخص می‌کند حمل حذف‌شده متعلق به کدام ریزمتره اصلی بوده است.
+        List<clsBarAvordHamlRizMetre> sourceLinks = await context.BarAvordHamlRizMetres
+            .IgnoreQueryFilters()
+            .Where(x => removedHamlIds.Contains(x.RizMetreId)
+                && x.SourceRizMetreId.HasValue)
+            .ToListAsync();
+
+        if (sourceLinks.Count == 0)
+            return;
+
+        Dictionary<Guid, Guid> sourceByHamlId = sourceLinks
+            .GroupBy(x => x.RizMetreId)
+            .ToDictionary(g => g.Key, g => g.First().SourceRizMetreId!.Value);
+
+        List<clsRizMetreUsers> hamlRows = await context.RizMetreUserses
+            .IgnoreQueryFilters()
+            .Where(x => removedHamlIds.Contains(x.ID)
+                && x.Type == "3"
+                && x.IsDeleted == true)
+            .ToListAsync();
+
+        if (hamlRows.Count == 0)
+            return;
+
+        List<Guid> sourceIds = sourceByHamlId.Values.Distinct().ToList();
+        List<clsRizMetreUsers> sourceRows = await context.RizMetreUserses
+            .IgnoreQueryFilters()
+            .Where(x => sourceIds.Contains(x.ID) && x.Type != "3")
+            .ToListAsync();
+
+        Dictionary<Guid, clsRizMetreUsers> sourceById = sourceRows.ToDictionary(x => x.ID);
+        List<Guid> sourceFbIds = sourceRows.Select(x => x.FBId).Distinct().ToList();
+        List<clsFB> sourceFbs = await context.FBs
+            .Where(x => sourceFbIds.Contains(x.ID))
+            .ToListAsync();
+        Dictionary<Guid, clsFB> fbById = sourceFbs.ToDictionary(x => x.ID);
+
+        int year = await context.BaravordUsers
+            .Where(x => x.ID == barAvordId)
+            .Select(x => x.Year)
+            .FirstOrDefaultAsync();
+
+        List<string> sourceItemNumbers = sourceFbs
+            .Select(x => x.Shomareh.Trim())
+            .Distinct()
+            .ToList();
+
+        List<clsItemsRelatedToItemHaml> relations = sourceFbs.Count == 0
+            ? new List<clsItemsRelatedToItemHaml>()
+            : await context.ItemsRelatedToItemHamls
+                .AsNoTracking()
+                .Where(x => x.Year == year
+                    && sourceFbs.Select(f => f.NoeFBId).Distinct().Contains(x.NoeFB)
+                    && sourceItemNumbers.Contains(x.ItemFB.Trim()))
+                .ToListAsync();
+
+        var relationByItemAndHaml = relations
+            .GroupBy(x => (Item: x.ItemFB.Trim(), Haml: x.ItemHamlFB.Trim()))
+            .ToDictionary(g => g.Key, g => g.First());
+
+        HashSet<Guid> restoredIds = new();
+
+        foreach (clsRizMetreUsers hamlRow in hamlRows)
+        {
+            if (!sourceByHamlId.TryGetValue(hamlRow.ID, out Guid sourceId)
+                || !sourceById.TryGetValue(sourceId, out clsRizMetreUsers? source)
+                || !fbById.TryGetValue(source.FBId, out clsFB? sourceFb))
+                continue;
+
+            var key = (Item: sourceFb.Shomareh.Trim(), Haml: hamlRow.ForItem?.Trim() ?? string.Empty);
+            if (!relationByItemAndHaml.TryGetValue(key, out clsItemsRelatedToItemHaml? relation))
+                continue;
+
+            decimal coefficient = relation.Zarib1.GetValueOrDefault(1m)
+                * relation.Zarib2.GetValueOrDefault(1m)
+                * relation.Zarib3.GetValueOrDefault(1m);
+
+            // علاوه بر احیا، مقادیر حمل از ریزمتره مبدأ فعلی دوباره محاسبه می‌شوند.
+            hamlRow.IsDeleted = false;
+            hamlRow.Shomareh = source.Shomareh;
+            hamlRow.LevelNumber = source.LevelNumber;
+            hamlRow.Vazn = source.MeghdarJoz;
+            hamlRow.MeghdarJoz = coefficient * source.MeghdarJoz;
+            restoredIds.Add(hamlRow.ID);
+        }
+
+        if (restoredIds.Count == 0)
+            return;
+
+        List<clsItemHasConditionBaseItemRemoved> restoredRecords = removalRecords
+            .Where(x => restoredIds.Contains(x.RizMetreId))
+            .ToList();
+
+        if (restoredRecords.Count > 0)
+            context.ItemHasConditionBaseItemRemoveds.RemoveRange(restoredRecords);
     }
 
     public static bool UpdateHaml(UpdateHamlDto request, ApplicationDbContext context)
