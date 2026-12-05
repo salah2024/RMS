@@ -1236,6 +1236,17 @@ namespace RMS.Controllers.Operation
                 }
             }
 
+            // این endpoint با برداشتن تیک کل اضافه‌بها فراخوانی می‌شود؛
+            // بنابراین تمام ریزمتره‌های حمل آیتم اصلی که توسط همین شرط حذف شده‌اند
+            // باید احیا شوند، نه فقط منبع متناظر با یک ریزمتره.
+            List<long> disabledConditionContextIds = varItemsHasConditionAddedToFB
+                .Select(x => x.ConditionContextId)
+                .Distinct()
+                .ToList();
+
+            await HamlCommon.RestoreAllBaseHamlsForDisabledConditions(
+                BarAvordId, disabledConditionContextIds, _context);
+
             await _context.SaveChangesAsync();
             return new JsonResult("OK");
             //}
