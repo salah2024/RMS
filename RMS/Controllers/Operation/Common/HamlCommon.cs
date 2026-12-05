@@ -349,49 +349,41 @@ public static class HamlCommon
         if (source == null || source.Type == "3")
             return true;
 
-        List<clsBarAvordHaml> itemHamls = await context.BarAvordHamls
-            .Where(x => x.BarAvordId == request.BarAvordId
-                && x.NoeFBId == request.NoeFBId
-                && x.FBShomareh == request.FBShomareh)
+        // تمام لینک‌های متعلق به مبدأ خوانده می‌شوند؛ تغییر شماره/FB نباید مالکیت را قطع کند.
+        List<clsBarAvordHamlRizMetre> linksToDelete = await context.BarAvordHamlRizMetres
+            .Where(x => x.SourceRizMetreId == request.RIzMetreId)
             .ToListAsync();
 
-        if (itemHamls.Count > 0)
+        if (linksToDelete.Count > 0)
         {
-            List<Guid> itemHamlIds = itemHamls.Select(x => x.ID).ToList();
-
-            // فقط لینک‌هایی که دقیقاً به همین ریزمتره مبدأ تعلق دارند حذف می‌شوند.
-            List<clsBarAvordHamlRizMetre> linksToDelete = await context.BarAvordHamlRizMetres
-                .Where(x => itemHamlIds.Contains(x.BarAvordHamlId)
-                    && x.SourceRizMetreId == request.RIzMetreId)
+            List<Guid> parentIds = linksToDelete.Select(x => x.BarAvordHamlId).Distinct().ToList();
+            List<clsBarAvordHaml> parentHamls = await context.BarAvordHamls
+                .Where(x => parentIds.Contains(x.ID))
                 .ToListAsync();
 
-            if (linksToDelete.Count > 0)
-            {
-                List<Guid> childIds = linksToDelete.Select(x => x.RizMetreId).Distinct().ToList();
-                List<clsRizMetreUsers> transportRows = await context.RizMetreUserses
-                    .Where(x => childIds.Contains(x.ID) && x.Type == "3")
-                    .ToListAsync();
+            List<Guid> childIds = linksToDelete.Select(x => x.RizMetreId).Distinct().ToList();
+            List<clsRizMetreUsers> transportRows = await context.RizMetreUserses
+                .Where(x => childIds.Contains(x.ID) && x.Type == "3")
+                .ToListAsync();
 
-                context.BarAvordHamlRizMetres.RemoveRange(linksToDelete);
-                context.RizMetreUserses.RemoveRange(transportRows);
+            context.BarAvordHamlRizMetres.RemoveRange(linksToDelete);
+            context.RizMetreUserses.RemoveRange(transportRows);
 
-                // حذف رکورد اصلی حمل فقط وقتی مجاز است که پس از حذف این لینک‌ها
-                // هیچ مبدأ دیگری از آن استفاده نکند. FB عمداً حذف نمی‌شود.
-                HashSet<Guid> removedLinkIds = linksToDelete.Select(x => x.ID).ToHashSet();
-                List<Guid> remainingHamlIds = await context.BarAvordHamlRizMetres
-                    .Where(x => itemHamlIds.Contains(x.BarAvordHamlId)
-                        && !removedLinkIds.Contains(x.ID))
-                    .Select(x => x.BarAvordHamlId)
-                    .Distinct()
-                    .ToListAsync();
+            // رکورد اصلی حمل فقط وقتی حذف می‌شود که هیچ مبدأ دیگری از آن استفاده نکند.
+            HashSet<Guid> removedLinkIds = linksToDelete.Select(x => x.ID).ToHashSet();
+            List<Guid> remainingParentIds = await context.BarAvordHamlRizMetres
+                .Where(x => parentIds.Contains(x.BarAvordHamlId)
+                    && !removedLinkIds.Contains(x.ID))
+                .Select(x => x.BarAvordHamlId)
+                .Distinct()
+                .ToListAsync();
 
-                List<clsBarAvordHaml> orphanHamls = itemHamls
-                    .Where(x => !remainingHamlIds.Contains(x.ID))
-                    .ToList();
+            List<clsBarAvordHaml> orphanHamls = parentHamls
+                .Where(x => !remainingParentIds.Contains(x.ID))
+                .ToList();
 
-                if (orphanHamls.Count > 0)
-                    context.BarAvordHamls.RemoveRange(orphanHamls);
-            }
+            if (orphanHamls.Count > 0)
+                context.BarAvordHamls.RemoveRange(orphanHamls);
         }
 
         // در حذف آیتم شرطی، ریزمتره‌های آیتم پایه‌ای که قبلاً غیرفعال شده بودند برگردانده می‌شوند.
@@ -456,21 +448,16 @@ public static class HamlCommon
                 && x.ItemFB.Trim() == itemFBShomareh)
             .ToList();
 
-        List<clsBarAvordHaml> itemHamls = context.BarAvordHamls
-            .Where(x => x.BarAvordId == request.BarAvordId
-                && x.NoeFBId == request.NoeFB
-                && x.FBShomareh == itemFBShomareh)
+        // لینک‌های مبدأ مستقل از شماره آیتم و شماره ریزمتره پیدا می‌شوند؛
+        // بنابراین تغییر FB یا شماره نیز باعث گم‌شدن حمل‌های قبلی نمی‌شود.
+        List<clsBarAvordHamlRizMetre> sourceLinks = context.BarAvordHamlRizMetres
+            .Where(x => x.SourceRizMetreId == request.RIzMetreId)
             .ToList();
 
-        List<Guid> itemHamlIds = itemHamls.Select(x => x.ID).ToList();
-
-        // لینک‌های قدیمی فاقد SourceRizMetreId عمداً با شماره/سطح حدس زده نمی‌شوند.
-        List<clsBarAvordHamlRizMetre> sourceLinks = itemHamlIds.Count == 0
-            ? new List<clsBarAvordHamlRizMetre>()
-            : context.BarAvordHamlRizMetres
-                .Where(x => itemHamlIds.Contains(x.BarAvordHamlId)
-                    && x.SourceRizMetreId == request.RIzMetreId)
-                .ToList();
+        List<Guid> itemHamlIds = sourceLinks.Select(x => x.BarAvordHamlId).Distinct().ToList();
+        List<clsBarAvordHaml> itemHamls = itemHamlIds.Count == 0
+            ? new List<clsBarAvordHaml>()
+            : context.BarAvordHamls.Where(x => itemHamlIds.Contains(x.ID)).ToList();
 
         List<Guid> linkedChildIds = sourceLinks.Select(x => x.RizMetreId).Distinct().ToList();
         List<clsRizMetreUsers> sourceTransportRows = linkedChildIds.Count == 0
