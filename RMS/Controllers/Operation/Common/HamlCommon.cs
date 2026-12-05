@@ -452,10 +452,16 @@ public static class HamlCommon
     public static async Task RestoreBaseHamlAfterRelatedItemsDeleted(
         Guid barAvordId,
         IReadOnlyCollection<long> conditionContextIds,
+        IReadOnlyCollection<Guid> sourceRizMetreIds,
         ApplicationDbContext context)
     {
-        if (conditionContextIds == null || conditionContextIds.Count == 0)
+        if (conditionContextIds == null || conditionContextIds.Count == 0
+            || sourceRizMetreIds == null || sourceRizMetreIds.Count == 0)
             return;
+
+        // احیا باید فقط برای ریزمتره پایه‌ای انجام شود که ریزمتره مرتبطِ حذف‌شده
+        // مستقیماً به آن متصل بوده است؛ شناسه شرط به‌تنهایی دامنه را بیش از حد گسترش می‌دهد.
+        List<Guid> sourceIdsToRestore = sourceRizMetreIds.Distinct().ToList();
 
         List<clsItemHasConditionBaseItemRemoved> removalRecords =
             await context.ItemHasConditionBaseItemRemoveds
@@ -476,7 +482,8 @@ public static class HamlCommon
         List<clsBarAvordHamlRizMetre> sourceLinks = await context.BarAvordHamlRizMetres
             .IgnoreQueryFilters()
             .Where(x => removedHamlIds.Contains(x.RizMetreId)
-                && x.SourceRizMetreId.HasValue)
+                && x.SourceRizMetreId.HasValue
+                && sourceIdsToRestore.Contains(x.SourceRizMetreId.Value))
             .ToListAsync();
 
         if (sourceLinks.Count == 0)
