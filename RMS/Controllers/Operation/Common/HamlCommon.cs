@@ -545,6 +545,100 @@ public static class HamlCommon
             context.ItemHasConditionBaseItemRemoveds.RemoveRange(restoredRecords);
     }
 
+
+    /// <summary>
+    /// هنگام برداشتن تیک کل اضافه‌بها، تمام حمل‌های پایه‌ای که به‌واسطه همان
+    /// شرط غیرفعال شده‌اند احیا می‌شوند؛ برخلاف حذف یک ریزمتره مرتبط که فقط
+    /// ریزمتره پایه متناظر را احیا می‌کند.
+    /// </summary>
+    public static async Task RestoreAllBaseHamlsForDisabledConditions(
+        Guid barAvordId,
+        IReadOnlyCollection<long> conditionContextIds,
+        ApplicationDbContext context)
+    {
+        if (conditionContextIds == null || conditionContextIds.Count == 0)
+            return;
+
+        List<long> contextIds = conditionContextIds.Distinct().ToList();
+
+        List<clsItemHasConditionBaseItemRemoved> removalRecords =
+            await context.ItemHasConditionBaseItemRemoveds
+                .IgnoreQueryFilters()
+                .Where(x => x.BarAvordId == barAvordId
+                    && contextIds.Contains(x.ConditionContextId))
+                .ToListAsync();
+
+        if (removalRecords.Count == 0)
+            return;
+
+        List<Guid> removedHamlIds = removalRecords
+            .Select(x => x.RizMetreId)
+            .Distinct()
+            .ToList();
+
+        List<clsBarAvordHamlRizMetre> sourceLinks =
+            await context.BarAvordHamlRizMetres
+                .IgnoreQueryFilters()
+                .Where(x => removedHamlIds.Contains(x.RizMetreId)
+                    && x.SourceRizMetreId.HasValue)
+                .ToListAsync();
+
+        Dictionary<Guid, Guid> sourceByHamlId = sourceLinks
+            .GroupBy(x => x.RizMetreId)
+            .ToDictionary(g => g.Key, g => g.First().SourceRizMetreId!.Value);
+
+        List<clsRizMetreUsers> hamlRows = await context.RizMetreUserses
+            .IgnoreQueryFilters()
+            .Where(x => removedHamlIds.Contains(x.ID)
+                && x.Type == "3"
+                && x.IsDeleted)
+            .ToListAsync();
+
+        if (hamlRows.Count == 0)
+            return;
+
+        List<Guid> sourceIds = sourceByHamlId.Values.Distinct().ToList();
+        List<clsRizMetreUsers> sourceRows = sourceIds.Count == 0
+            ? new List<clsRizMetreUsers>()
+            : await context.RizMetreUserses
+                .IgnoreQueryFilters()
+                .Where(x => sourceIds.Contains(x.ID) && x.Type != "3")
+                .ToListAsync();
+
+        Dictionary<Guid, clsRizMetreUsers> sourceById =
+            sourceRows.ToDictionary(x => x.ID);
+
+        HashSet<Guid> restoredIds = new();
+
+        foreach (clsRizMetreUsers hamlRow in hamlRows)
+        {
+            if (!sourceByHamlId.TryGetValue(hamlRow.ID, out Guid sourceId)
+                || !sourceById.TryGetValue(sourceId, out clsRizMetreUsers? source))
+                continue;
+
+            decimal coefficient =
+                (hamlRow.Tool ?? 1m) *
+                (hamlRow.Arz ?? 1m) *
+                (hamlRow.Ertefa ?? 1m);
+
+            hamlRow.IsDeleted = false;
+            hamlRow.Shomareh = source.Shomareh;
+            hamlRow.LevelNumber = source.LevelNumber;
+            hamlRow.Vazn = source.MeghdarJoz;
+            hamlRow.MeghdarJoz = coefficient * source.MeghdarJoz;
+            restoredIds.Add(hamlRow.ID);
+        }
+
+        if (restoredIds.Count == 0)
+            return;
+
+        List<clsItemHasConditionBaseItemRemoved> restoredRecords =
+            removalRecords.Where(x => restoredIds.Contains(x.RizMetreId)).ToList();
+
+        if (restoredRecords.Count > 0)
+            context.ItemHasConditionBaseItemRemoveds.RemoveRange(restoredRecords);
+    }
+
     public static bool UpdateHaml(UpdateHamlDto request, ApplicationDbContext context)
     {
         ArgumentNullException.ThrowIfNull(request);
