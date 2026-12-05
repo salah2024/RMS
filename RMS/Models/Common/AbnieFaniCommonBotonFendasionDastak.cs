@@ -194,6 +194,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                 SaveHamlDto requestSaveHaml = new SaveHamlDto
                 {
                     BarAvordUserId = BarAvordId,
+
+                    SourceRizMetreId = RizMetre.ID,
                     Year = Year,
                     NoeFBId = NoeFBId,
                     ItemFBShomareh = "120104",
@@ -259,6 +261,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                 requestSaveHaml = new SaveHamlDto
                 {
                     BarAvordUserId = BarAvordId,
+
+                    SourceRizMetreId = RizMetre.ID,
                     Year = Year,
                     NoeFBId = NoeFBId,
                     ItemFBShomareh = "120104",
@@ -325,6 +329,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                     requestSaveHaml = new SaveHamlDto
                     {
                         BarAvordUserId = BarAvordId,
+
+                        SourceRizMetreId = RizMetre.ID,
                         Year = Year,
                         NoeFBId = NoeFBId,
                         ItemFBShomareh = "120104",
@@ -390,6 +396,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                         requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "120302",
@@ -457,6 +465,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                         requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "120302",
@@ -519,6 +529,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                         requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "120302",
@@ -582,6 +594,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                         requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "120303",
@@ -649,6 +663,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                         requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "120302",
@@ -712,6 +728,8 @@ public class AbnieFaniCommonBotonFendasionDastak(ApplicationDbContext context)
                         requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "120303",
