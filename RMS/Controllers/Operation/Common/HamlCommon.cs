@@ -457,10 +457,30 @@ public static class HamlCommon
         if (conditionContextIds == null || conditionContextIds.Count == 0)
             return;
 
+        // حذف/بازسازی ریزمتره‌های وابسته در جریان ویرایش، به معنی برداشتن تیک شرط نیست.
+        // تا وقتی رکورد انتخاب شرط در tblItemsHasConditionAddedToFB وجود دارد،
+        // حمل آیتم پایه باید حذف‌شده باقی بماند.
+        List<long> activeConditionContextIds =
+            await (from condition in context.ItemsHasCondition_ConditionContexts
+                   join selected in context.ItemsHasConditionAddedToFBs
+                       on condition.Id equals selected.ItemsHasCondition_ConditionContextId
+                   where selected.BarAvordId == barAvordId
+                       && conditionContextIds.Contains(condition.ConditionContextId)
+                   select condition.ConditionContextId)
+                .Distinct()
+                .ToListAsync();
+
+        HashSet<long> contextsToRestore = conditionContextIds
+            .Except(activeConditionContextIds)
+            .ToHashSet();
+
+        if (contextsToRestore.Count == 0)
+            return;
+
         List<clsItemHasConditionBaseItemRemoved> removalRecords =
             await context.ItemHasConditionBaseItemRemoveds
                 .Where(x => x.BarAvordId == barAvordId
-                    && conditionContextIds.Contains(x.ConditionContextId))
+                    && contextsToRestore.Contains(x.ConditionContextId))
                 .ToListAsync();
 
         if (removalRecords.Count == 0)
