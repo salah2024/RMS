@@ -569,7 +569,8 @@ public static class HamlCommon
 
         HashSet<string> validItems = positiveItems.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<clsRizMetreUsers> obsoleteRows = sourceTransportRows
-            .Where(x => !validItems.Contains(x.ForItem?.Trim() ?? string.Empty))
+            .Where(x => x.IsDeleted != true
+                && !validItems.Contains(x.ForItem?.Trim() ?? string.Empty))
             .ToList();
 
         if (obsoleteRows.Count > 0)
@@ -598,7 +599,8 @@ public static class HamlCommon
                 context.BarAvordHamls.RemoveRange(orphanHamls);
         }
 
-        foreach (clsRizMetreUsers transport in sourceTransportRows.Except(obsoleteRows))
+        foreach (clsRizMetreUsers transport in sourceTransportRows
+            .Where(x => x.IsDeleted != true && !obsoleteRows.Contains(x)))
         {
             if (!positiveItems.TryGetValue(transport.ForItem?.Trim() ?? string.Empty, out clsItemsRelatedToItemHaml? relation))
                 continue;
@@ -607,7 +609,6 @@ public static class HamlCommon
                 * relation.Zarib2.GetValueOrDefault(1m)
                 * relation.Zarib3.GetValueOrDefault(1m);
 
-            transport.IsDeleted = false;
             transport.Shomareh = request.RMShomareh;
             transport.LevelNumber = source.LevelNumber;
             transport.Vazn = request.MeghdarJoz;
