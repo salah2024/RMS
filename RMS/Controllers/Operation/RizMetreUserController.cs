@@ -5482,6 +5482,12 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
         {
             HashSet<long> deletedRelatedConditionIds = new();
 
+            // خود ریزمتره‌ای که از آیتم مرتبط حذف می‌شود نیز متعلق به همین شرط است.
+            // در بعضی مسیرها ConditionContextRel خالی است؛ در آن حالت حلقه پایین اجرا
+            // نمی‌شود و شرط برای احیای حمل آیتم پایه به متد Restore ارسال نخواهد شد.
+            if (entity.ConditionContextId.HasValue)
+                deletedRelatedConditionIds.Add(entity.ConditionContextId.Value);
+
             ///پیدا کردن آیتم پایه
             ///
             clsRizMetreUsers? rizMetreUsersBase = context.RizMetreUserses.Include(x => x.FB).FirstOrDefault(x => x.FB.BarAvordId == BarAvordId && x.FB.Shomareh == ItemFBShomareh && x.Shomareh == entity.Shomareh);
