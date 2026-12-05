@@ -5590,8 +5590,8 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
             // قابل اتکایی روی خود ریزمتره ندارند. شناسه شرط را از جدول واسط
             // ریزمتره اضافه‌بها به شرط نیز استخراج می‌کنیم.
             List<long> mappedConditionContextIds =
-                await (from link in context.ItemsHasConditionAddedToFBRizMetres
-                       join addedItem in context.ItemsHasConditionAddedToFBs
+                await (from link in context.ItemsHasConditionAddedToFBRizMetres.IgnoreQueryFilters()
+                       join addedItem in context.ItemsHasConditionAddedToFBs.IgnoreQueryFilters()
                            on link.ItemsHasConditionAddedToFBId equals addedItem.ID
                        where deletedRelatedRizMetreIds.Contains(link.RizMetreId)
                            && addedItem.BarAvordId == BarAvordId
