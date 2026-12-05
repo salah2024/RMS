@@ -176,6 +176,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090204",
@@ -244,6 +246,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090204",
@@ -309,6 +313,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090204",
@@ -373,6 +379,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090204",
@@ -442,6 +450,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                     SaveHamlDto requestSaveHaml = new SaveHamlDto
                     {
                         BarAvordUserId = BarAvordId,
+
+                        SourceRizMetreId = RizMetre.ID,
                         Year = Year,
                         NoeFBId = NoeFBId,
                         ItemFBShomareh = "090204",
@@ -513,6 +523,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090205",
@@ -577,6 +589,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090205",
@@ -641,6 +655,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090205",
@@ -703,6 +719,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090205",
@@ -772,6 +790,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                     SaveHamlDto requestSaveHaml = new SaveHamlDto
                     {
                         BarAvordUserId = BarAvordId,
+
+                        SourceRizMetreId = RizMetre.ID,
                         Year = Year,
                         NoeFBId = NoeFBId,
                         ItemFBShomareh = "090205",
@@ -847,6 +867,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090206",
@@ -912,6 +934,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090206",
@@ -978,6 +1002,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090206",
@@ -1042,6 +1068,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             NoeFBId = NoeFBId,
                             ItemFBShomareh = "090206",
@@ -1112,6 +1140,8 @@ public class AbnieFaniCommonArmator(ApplicationDbContext context)
                     SaveHamlDto requestSaveHaml = new SaveHamlDto
                     {
                         BarAvordUserId = BarAvordId,
+
+                        SourceRizMetreId = RizMetre.ID,
                         Year = Year,
                         NoeFBId = NoeFBId,
                         ItemFBShomareh = "090206",
