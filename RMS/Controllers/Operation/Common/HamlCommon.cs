@@ -106,7 +106,30 @@ public static class HamlCommon
 
         Dictionary<string, clsBarAvordHaml> currentHamlByItem = currentHamls
             .GroupBy(x => x.FBShomarehHaml.Trim())
-            .ToDictionary(g => g.Key, g => g.First());
+            .ToDictionary(g => g.Key, g => g
+                .OrderByDescending(y => y.Value.HasValue || y.ValueBase.HasValue)
+                .ThenByDescending(y => y.InsertDateTime)
+                .First());
+
+        // مقدارهای حمل در سطح آیتم حمل مشترک‌اند، حتی اگر چند ریزمتره مبدأ
+        // باعث ایجاد چند رکورد tblBarAvordHaml شده باشند.
+        Dictionary<string, clsBarAvordHaml> sharedHamlValuesByItem = new();
+        if (positiveHamlItems.Count > 0)
+        {
+            List<clsBarAvordHaml> sharedHamls = await _context.BarAvordHamls
+                .AsNoTracking()
+                .Where(x => x.BarAvordId == barAvordUserId
+                    && x.NoeFBId == noeFBId
+                    && positiveHamlItems.Contains(x.FBShomarehHaml))
+                .ToListAsync();
+
+            sharedHamlValuesByItem = sharedHamls
+                .GroupBy(x => x.FBShomarehHaml.Trim())
+                .ToDictionary(g => g.Key, g => g
+                    .OrderByDescending(y => y.Value.HasValue || y.ValueBase.HasValue)
+                    .ThenByDescending(y => y.InsertDateTime)
+                    .First());
+        }
 
         // رکوردهای Added در همین DbContext نیز باید برای جلوگیری از ساخت والد تکراری دیده شوند.
         foreach (clsBarAvordHaml trackedHaml in _context.BarAvordHamls.Local.Where(x =>
@@ -257,14 +280,21 @@ public static class HamlCommon
 
             if (!currentHamlByItem.TryGetValue(hamlItemFB, out clsBarAvordHaml? currentHaml))
             {
-                decimal? baseValue = null;
-                decimal? baseValueBase = null;
+                decimal? initialValue = null;
+                decimal? initialValueBase = null;
 
-                if (baravordUser?.Type == NoeBarAvord.SooratVaziat
+                // اولویت با مقدار ثبت‌شده در همین برآورد است؛
+                // فقط اگر وجود نداشت، برای صورت‌وضعیت از برآورد پایه کپی می‌کنیم.
+                if (sharedHamlValuesByItem.TryGetValue(hamlItemFB, out clsBarAvordHaml? sharedHaml))
+                {
+                    initialValue = sharedHaml.Value;
+                    initialValueBase = sharedHaml.ValueBase;
+                }
+                else if (baravordUser?.Type == NoeBarAvord.SooratVaziat
                     && baseHamlByItem.TryGetValue(hamlItemFB, out clsBarAvordHaml? baseHaml))
                 {
-                    baseValue = baseHaml.Value;
-                    baseValueBase = baseHaml.ValueBase;
+                    initialValue = baseHaml.Value;
+                    initialValueBase = baseHaml.ValueBase;
                 }
 
                 currentHaml = new clsBarAvordHaml
@@ -274,12 +304,22 @@ public static class HamlCommon
                     FBShomareh = itemFBShomareh,
                     FBShomarehHaml = hamlItemFB,
                     NoeFBId = noeFBId,
-                    Value = baseValue,
-                    ValueBase = baseValueBase
+                    Value = initialValue,
+                    ValueBase = initialValueBase
                 };
 
                 _context.BarAvordHamls.Add(currentHaml);
                 currentHamlByItem.Add(hamlItemFB, currentHaml);
+            }
+            else if (sharedHamlValuesByItem.TryGetValue(hamlItemFB, out clsBarAvordHaml? existingSharedHaml))
+            {
+                // اگر رکورد مربوط به مبدأ فعلی قدیمی و خالی است، مقدار مشترک
+                // ثبت‌شده در رکورد دیگر را به آن منتقل می‌کنیم؛ مقدار موجود را بازنویسی نمی‌کنیم.
+                if (!currentHaml.Value.HasValue && existingSharedHaml.Value.HasValue)
+                    currentHaml.Value = existingSharedHaml.Value;
+
+                if (!currentHaml.ValueBase.HasValue && existingSharedHaml.ValueBase.HasValue)
+                    currentHaml.ValueBase = existingSharedHaml.ValueBase;
             }
 
             if (!fbByHamlItem.TryGetValue(hamlItemFB, out clsFB? fbHaml))
