@@ -5589,24 +5589,36 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
             // بعضی ریزمتره‌های اضافه‌بها در داده‌های قدیمی ConditionContextId
             // قابل اتکایی روی خود ریزمتره ندارند. شناسه شرط را از جدول واسط
             // ریزمتره اضافه‌بها به شرط نیز استخراج می‌کنیم.
-            List<long> mappedConditionContextIds =
+            var deletedRelatedMappings =
                 await (from link in context.ItemsHasConditionAddedToFBRizMetres.IgnoreQueryFilters()
                        join addedItem in context.ItemsHasConditionAddedToFBs.IgnoreQueryFilters()
                            on link.ItemsHasConditionAddedToFBId equals addedItem.ID
                        where deletedRelatedRizMetreIds.Contains(link.RizMetreId)
                            && addedItem.BarAvordId == BarAvordId
-                       select addedItem.ItemsHasCondition_ConditionContextId)
-                    .Distinct()
+                       select new
+                       {
+                           addedItem.ItemsHasCondition_ConditionContextId,
+                           link.BaseRizMetreId
+                       })
                     .ToListAsync();
 
-            deletedRelatedConditionIds.UnionWith(mappedConditionContextIds);
+            deletedRelatedConditionIds.UnionWith(
+                deletedRelatedMappings.Select(x => x.ItemsHasCondition_ConditionContextId));
+
+            // شناسه ریزمتره پایه از جدول واسط استخراج می‌شود تا فقط حمل‌های
+            // همان ریزمتره احیا شوند؛ سایر ریزمتره‌های همان شرط دست‌نخورده می‌مانند.
+            List<Guid> sourceRizMetreIdsToRestore = deletedRelatedMappings
+                .Select(x => x.BaseRizMetreId)
+                .Where(x => x != Guid.Empty)
+                .Distinct()
+                .ToList();
 
             // احیا فقط در مسیر حذف واقعی آیتم‌های مرتبط انجام می‌شود، نه در DeleteHaml
             // که در ویرایش زنجیره‌ای نیز فراخوانی می‌شود.
-            if (deletedRelatedConditionIds.Count > 0)
+            if (deletedRelatedConditionIds.Count > 0 && sourceRizMetreIdsToRestore.Count > 0)
             {
                 await HamlCommon.RestoreBaseHamlAfterRelatedItemsDeleted(
-                    BarAvordId, deletedRelatedConditionIds, context);
+                    BarAvordId, deletedRelatedConditionIds, sourceRizMetreIdsToRestore, context);
             }
 
             await context.SaveChangesAsync();
