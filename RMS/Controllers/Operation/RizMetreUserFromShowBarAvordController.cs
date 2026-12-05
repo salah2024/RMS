@@ -999,9 +999,6 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
             clsRizMetreUsers? entity = context.RizMetreUserses.Find(request.Id);
             if (entity != null)
             {
-                context.RizMetreUserses.Remove(entity);
-
-
                 clsFB? FB = context.FBs.FirstOrDefault(x => x.ID == entity.FBId);
                 decimal dBahayeVahed = 0;
 
@@ -1029,7 +1026,9 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
                         NoeFBId = NoeFBId,
                         ConditionContextId = entity.ConditionContextId
                     };
+                    // ابتدا وابستگی‌های حمل حذف می‌شوند؛ سپس ریزمتره اصلی حذف می‌گردد.
                     await HamlCommon.DeleteHaml(deleteHaml, context);
+                    context.RizMetreUserses.Remove(entity);
                     /////////////
                     //////////////
                     //////////////
