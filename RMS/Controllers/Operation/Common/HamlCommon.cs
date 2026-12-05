@@ -361,7 +361,10 @@ public static class HamlCommon
             return true;
 
         // تمام لینک‌های متعلق به مبدأ خوانده می‌شوند؛ تغییر شماره/FB نباید مالکیت را قطع کند.
+        // لینک‌ها نیز از فیلتر عمومی IsDeleted مستثنا می‌شوند تا هیچ ارتباط
+        // باقی‌مانده‌ای (از جمله رکوردهای soft-deleted قدیمی) از پاک‌سازی جا نماند.
         List<clsBarAvordHamlRizMetre> linksToDelete = await context.BarAvordHamlRizMetres
+            .IgnoreQueryFilters()
             .Where(x => x.SourceRizMetreId == request.RIzMetreId)
             .ToListAsync();
 
@@ -369,11 +372,13 @@ public static class HamlCommon
         {
             List<Guid> parentIds = linksToDelete.Select(x => x.BarAvordHamlId).Distinct().ToList();
             List<clsBarAvordHaml> parentHamls = await context.BarAvordHamls
+                .IgnoreQueryFilters()
                 .Where(x => parentIds.Contains(x.ID))
                 .ToListAsync();
 
             List<Guid> childIds = linksToDelete.Select(x => x.RizMetreId).Distinct().ToList();
             List<clsRizMetreUsers> transportRows = await context.RizMetreUserses
+                .IgnoreQueryFilters()
                 .Where(x => childIds.Contains(x.ID) && x.Type == "3")
                 .ToListAsync();
 
