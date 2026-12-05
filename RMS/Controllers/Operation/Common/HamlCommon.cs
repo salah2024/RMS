@@ -523,12 +523,11 @@ public static class HamlCommon
             : await context.ItemsRelatedToItemHamls
                 .AsNoTracking()
                 .Where(x => x.Year == year
-                    && sourceFbs.Select(f => f.NoeFBId).Distinct().Contains(x.NoeFB)
                     && sourceItemNumbers.Contains(x.ItemFB.Trim()))
                 .ToListAsync();
 
         var relationByItemAndHaml = relations
-            .GroupBy(x => (Item: x.ItemFB.Trim(), Haml: x.ItemHamlFB.Trim()))
+            .GroupBy(x => (NoeFB: x.NoeFB, Item: x.ItemFB.Trim(), Haml: x.ItemHamlFB.Trim()))
             .ToDictionary(g => g.Key, g => g.First());
 
         HashSet<Guid> restoredIds = new();
@@ -540,7 +539,9 @@ public static class HamlCommon
                 || !fbById.TryGetValue(source.FBId, out clsFB? sourceFb))
                 continue;
 
-            var key = (Item: sourceFb.Shomareh.Trim(), Haml: hamlRow.ForItem?.Trim() ?? string.Empty);
+            var key = (NoeFB: (NoeFehrestBaha?)sourceFb.NoeFBId,
+                Item: sourceFb.Shomareh.Trim(),
+                Haml: hamlRow.ForItem?.Trim() ?? string.Empty);
             if (!relationByItemAndHaml.TryGetValue(key, out clsItemsRelatedToItemHaml? relation))
                 continue;
 
