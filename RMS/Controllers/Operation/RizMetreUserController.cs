@@ -5615,10 +5615,10 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
 
             // احیا فقط در مسیر حذف واقعی آیتم‌های مرتبط انجام می‌شود، نه در DeleteHaml
             // که در ویرایش زنجیره‌ای نیز فراخوانی می‌شود.
-            if (deletedRelatedConditionIds.Count > 0 && sourceRizMetreIdsToRestore.Count > 0)
+            if (sourceRizMetreIdsToRestore.Count > 0)
             {
                 await HamlCommon.RestoreBaseHamlAfterRelatedItemsDeleted(
-                    BarAvordId, deletedRelatedConditionIds, sourceRizMetreIdsToRestore, context);
+                    BarAvordId, sourceRizMetreIdsToRestore, context);
             }
 
             await context.SaveChangesAsync();
