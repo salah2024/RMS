@@ -591,7 +591,7 @@ public static class HamlCommon
             .IgnoreQueryFilters()
             .Where(x => removedHamlIds.Contains(x.ID)
                 && x.Type == "3"
-                && x.IsDeleted)
+                && x.IsDeleted == true)
             .ToListAsync();
 
         if (hamlRows.Count == 0)
