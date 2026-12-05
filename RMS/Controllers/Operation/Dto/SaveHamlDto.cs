@@ -5,6 +5,7 @@ namespace RMS.Controllers.Operation.Dto;
 public class SaveHamlDto
 {
     public Guid BarAvordUserId { get; set; }
+    public Guid SourceRizMetreId { get; set; }
     public NoeFehrestBaha NoeFBId { get; set; }
     public long Year { get;set; }
     public string ItemFBShomareh { get; set; }
