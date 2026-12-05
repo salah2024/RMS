@@ -5481,10 +5481,10 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
         if (entity != null)
         {
             HashSet<long> deletedRelatedConditionIds = new();
+            HashSet<Guid> deletedRelatedRizMetreIds = new() { entity.ID };
 
-            // خود ریزمتره‌ای که از آیتم مرتبط حذف می‌شود نیز متعلق به همین شرط است.
-            // در بعضی مسیرها ConditionContextRel خالی است؛ در آن حالت حلقه پایین اجرا
-            // نمی‌شود و شرط برای احیای حمل آیتم پایه به متد Restore ارسال نخواهد شد.
+            // شناسه شرط را از خود ریزمتره نیز می‌گیریم؛ اما مرجع قطعی ارتباط
+            // آیتم افزوده‌شده با شرط، جدول ItemsHasConditionAddedToFBRizMetres است.
             if (entity.ConditionContextId.HasValue)
                 deletedRelatedConditionIds.Add(entity.ConditionContextId.Value);
 
@@ -5573,6 +5573,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                 }
 
                                 context.RizMetreUserses.Remove(RM);
+                                deletedRelatedRizMetreIds.Add(RM.ID);
                             }
                         }
 
@@ -5584,6 +5585,21 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
             //////////////
             ///
 
+
+            // بعضی ریزمتره‌های اضافه‌بها در داده‌های قدیمی ConditionContextId
+            // قابل اتکایی روی خود ریزمتره ندارند. شناسه شرط را از جدول واسط
+            // ریزمتره اضافه‌بها به شرط نیز استخراج می‌کنیم.
+            List<long> mappedConditionContextIds =
+                await (from link in context.ItemsHasConditionAddedToFBRizMetres
+                       join addedItem in context.ItemsHasConditionAddedToFBs
+                           on link.ItemsHasConditionAddedToFBId equals addedItem.ID
+                       where deletedRelatedRizMetreIds.Contains(link.RizMetreId)
+                           && addedItem.BarAvordId == BarAvordId
+                       select addedItem.ItemsHasCondition_ConditionContextId)
+                    .Distinct()
+                    .ToListAsync();
+
+            deletedRelatedConditionIds.UnionWith(mappedConditionContextIds);
 
             // احیا فقط در مسیر حذف واقعی آیتم‌های مرتبط انجام می‌شود، نه در DeleteHaml
             // که در ویرایش زنجیره‌ای نیز فراخوانی می‌شود.
