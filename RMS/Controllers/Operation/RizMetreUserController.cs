@@ -5525,6 +5525,8 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
 
         if (entity != null)
         {
+            HashSet<long> deletedRelatedConditionIds = new();
+
             ///پیدا کردن آیتم پایه
             ///
             clsRizMetreUsers? rizMetreUsersBase = context.RizMetreUserses.Include(x => x.FB).FirstOrDefault(x => x.FB.BarAvordId == BarAvordId && x.FB.Shomareh == ItemFBShomareh && x.Shomareh == entity.Shomareh);
@@ -5593,6 +5595,9 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                             long? lngconditionContextRel = long.Parse(conditionContextRel);
                             if (RM.ConditionContextId == lngconditionContextRel && RM.Shomareh == entity.Shomareh)
                             {
+                                if (RM.ConditionContextId.HasValue)
+                                    deletedRelatedConditionIds.Add(RM.ConditionContextId.Value);
+
                                 if (RM.Type != "3" && RM.FB != null)
                                 {
                                     await HamlCommon.DeleteHaml(new DeleteHamlDto
@@ -5618,6 +5623,14 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
             //////////////
             ///
 
+
+            // احیا فقط در مسیر حذف واقعی آیتم‌های مرتبط انجام می‌شود، نه در DeleteHaml
+            // که در ویرایش زنجیره‌ای نیز فراخوانی می‌شود.
+            if (deletedRelatedConditionIds.Count > 0)
+            {
+                await HamlCommon.RestoreBaseHamlAfterRelatedItemsDeleted(
+                    BarAvordId, deletedRelatedConditionIds, context);
+            }
 
             await context.SaveChangesAsync();
 
