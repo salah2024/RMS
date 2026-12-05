@@ -622,6 +622,7 @@ public static class HamlCommon
                 RizMetreId = transport.ID,
                 SourceRizMetreId = request.RIzMetreId
             });
+            nextShomarehNew++;
         }
 
         return true;
