@@ -1767,6 +1767,8 @@ public class BoardController(ApplicationDbContext context) : ControllerBase
                 SaveHamlDto requestSaveHaml = new SaveHamlDto
                 {
                     BarAvordUserId = BaravordId,
+
+                    SourceRizMetreId = RizMetreUsers.ID,
                     Year = Year,
                     ItemFBShomareh = strMainAddedItem,
                     NoeFBId = NoeFBId,
@@ -1873,6 +1875,8 @@ public class BoardController(ApplicationDbContext context) : ControllerBase
                 SaveHamlDto requestSaveHaml = new SaveHamlDto
                 {
                     BarAvordUserId = BaravordId,
+
+                    SourceRizMetreId = RizMetreUsers.ID,
                     Year = Year,
                     ItemFBShomareh = strMainAddedItem,
                     NoeFBId = NoeFBId,
@@ -1971,6 +1975,8 @@ public class BoardController(ApplicationDbContext context) : ControllerBase
                     SaveHamlDto requestSaveHaml = new SaveHamlDto
                     {
                         BarAvordUserId = BaravordId,
+
+                        SourceRizMetreId = RizMetreUsers.ID,
                         Year = Year,
                         ItemFBShomareh = strAddedItem,
                         NoeFBId = NoeFBId,
@@ -2176,6 +2182,8 @@ public class BoardController(ApplicationDbContext context) : ControllerBase
                 SaveHamlDto requestSaveHaml = new SaveHamlDto
                 {
                     BarAvordUserId = BaravordId,
+
+                    SourceRizMetreId = RizMetreUsers.ID,
                     Year = Year,
                     ItemFBShomareh = strMainAddedItem,
                     NoeFBId = NoeFBId,
@@ -2276,6 +2284,8 @@ public class BoardController(ApplicationDbContext context) : ControllerBase
                 SaveHamlDto requestSaveHaml = new SaveHamlDto
                 {
                     BarAvordUserId = BaravordId,
+
+                    SourceRizMetreId = RizMetreUsers.ID,
                     Year = Year,
                     ItemFBShomareh = strMainAddedItem,
                     NoeFBId = NoeFBId,
@@ -2375,6 +2385,8 @@ public class BoardController(ApplicationDbContext context) : ControllerBase
                     SaveHamlDto requestSaveHaml = new SaveHamlDto
                     {
                         BarAvordUserId = BaravordId,
+
+                        SourceRizMetreId = RizMetreUsers.ID,
                         Year = Year,
                         ItemFBShomareh = strAddedItem,
                         NoeFBId = NoeFBId,

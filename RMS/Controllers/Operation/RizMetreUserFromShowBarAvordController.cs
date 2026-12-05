@@ -187,6 +187,7 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
             SaveHamlDto requestSaveHaml = new SaveHamlDto
             {
                 BarAvordUserId = Request.BarAvordUserId,
+                SourceRizMetreId = RizMetre.ID,
                 Year = Year,
                 ItemFBShomareh = FBShomareh,
                 NoeFBId = NoeFBId,

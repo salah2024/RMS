@@ -524,8 +524,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
 
         modelBuilder.Entity<clsBarAvordHamlRizMetre>()
-    .HasIndex(x => new { x.BarAvordHamlId, x.SourceRizMetreId })
-    .IsUnique();
+            .HasIndex(x => new { x.BarAvordHamlId, x.SourceRizMetreId })
+            .IsUnique()
+            .HasFilter("[SourceRizMetreId] IS NOT NULL");
 
         modelBuilder.Entity<clsBarAvordHamlRizMetre>()
             .HasIndex(x => x.RizMetreId)

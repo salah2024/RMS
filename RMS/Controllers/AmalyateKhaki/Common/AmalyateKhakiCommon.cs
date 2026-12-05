@@ -142,6 +142,8 @@ public class AmalyateKhakiCommon
                             SaveHamlDto requestSaveHaml = new SaveHamlDto
                             {
                                 BarAvordUserId = BarAvordUserId,
+
+                                SourceRizMetreId = RizMetre.ID,
                                 Year = Year,
                                 ItemFBShomareh = FBShomareh,
                                 NoeFBId = NoeFBId,
@@ -243,6 +245,8 @@ public class AmalyateKhakiCommon
                             SaveHamlDto requestSaveHaml = new SaveHamlDto
                             {
                                 BarAvordUserId = BarAvordUserId,
+
+                                SourceRizMetreId = RizMetre.ID,
                                 Year = Year,
                                 ItemFBShomareh = FBShomareh,
                                 NoeFBId = NoeFBId,
@@ -318,6 +322,8 @@ public class AmalyateKhakiCommon
                         SaveHamlDto requestSaveHaml = new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordUserId,
+
+                            SourceRizMetreId = RizMetre.ID,
                             Year = Year,
                             ItemFBShomareh = FBShomareh,
                             NoeFBId = NoeFBId,

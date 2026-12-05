@@ -104,6 +104,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
             SaveHamlDto requestSaveHaml = new SaveHamlDto
             {
                 BarAvordUserId = Request.BarAvordUserId,
+                SourceRizMetreId = RizMetre.ID,
                 Year = Year,
                 ItemFBShomareh = currentFB.Shomareh,
                 //BarAvordHamlId = gBarAvordHamlId,
@@ -2848,6 +2849,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                         await HamlCommon.SaveHaml(new SaveHamlDto
                                         {
                                             BarAvordUserId = BarAvordId,
+                                            SourceRizMetreId = RizMetreUsers.ID,
                                             Year = request.Year,
                                             ItemFBShomareh = fbForHaml.Shomareh,
                                             NoeFBId = NoeFBId,
@@ -3116,6 +3118,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                         await HamlCommon.SaveHaml(new SaveHamlDto
                                         {
                                             BarAvordUserId = BarAvordId,
+                                            SourceRizMetreId = RizMetreUsers.ID,
                                             Year = request.Year,
                                             ItemFBShomareh = fbForHaml.Shomareh,
                                             NoeFBId = NoeFBId,
@@ -3411,6 +3414,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                         await HamlCommon.SaveHaml(new SaveHamlDto
                                         {
                                             BarAvordUserId = BarAvordId,
+                                            SourceRizMetreId = RizMetreUsers.ID,
                                             Year = request.Year,
                                             ItemFBShomareh = fbForHaml.Shomareh,
                                             NoeFBId = NoeFBId,
@@ -3633,6 +3637,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                                 await HamlCommon.SaveHaml(new SaveHamlDto
                                                 {
                                                     BarAvordUserId = BarAvordId,
+                                            SourceRizMetreId = RizMetreUsers.ID,
                                                     Year = request.Year,
                                                     ItemFBShomareh = fbForHaml.Shomareh,
                                                     NoeFBId = NoeFBId,
@@ -3875,6 +3880,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                         await HamlCommon.SaveHaml(new SaveHamlDto
                                         {
                                             BarAvordUserId = BarAvordId,
+                                            SourceRizMetreId = RizMetreUsers.ID,
                                             Year = request.Year,
                                             ItemFBShomareh = fbForHaml.Shomareh,
                                             NoeFBId = NoeFBId,
@@ -4125,6 +4131,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                         await HamlCommon.SaveHaml(new SaveHamlDto
                                         {
                                             BarAvordUserId = BarAvordId,
+                                            SourceRizMetreId = RizMetreUsers.ID,
                                             Year = request.Year,
                                             ItemFBShomareh = fbForHaml.Shomareh,
                                             NoeFBId = NoeFBId,
@@ -4425,6 +4432,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                         await HamlCommon.SaveHaml(new SaveHamlDto
                         {
                             BarAvordUserId = BarAvordId,
+                                            SourceRizMetreId = RizMetreUsers.ID,
                             //Year = request.Year,
                             ItemFBShomareh = fbForHaml.Shomareh,
                             NoeFBId = NoeFBId,

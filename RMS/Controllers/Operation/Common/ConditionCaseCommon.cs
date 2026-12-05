@@ -645,6 +645,8 @@ public class ConditionCaseCommon
                             SaveHamlDto requestSaveHaml = new SaveHamlDto
                             {
                                 BarAvordUserId = guBAId,
+
+                                SourceRizMetreId = RizMetreUserses.ID,
                                 Year = Year,
                                 ItemFBShomareh = FBShomarehAddedItemPlus,
                                 NoeFBId = NoeFBId,
@@ -1653,6 +1655,8 @@ public class ConditionCaseCommon
                             SaveHamlDto requestSaveHaml = new SaveHamlDto
                             {
                                 BarAvordUserId = BarAvordId,
+
+                                SourceRizMetreId = RizMetreUserses.ID,
                                 Year = Year,
                                 ItemFBShomareh = FBShomarehAddedItem,
                                 NoeFBId = NoeFBId,
@@ -2095,6 +2099,8 @@ List<clsFB> lstFBUser = _context.FBs.Where(x => x.BarAvordId == BarAvordId && x.
                             SaveHamlDto requestSaveHaml = new SaveHamlDto
                             {
                                 BarAvordUserId = BarAvordId,
+
+                                SourceRizMetreId = RizMetreUserses.ID,
                                 Year = Year,
                                 ItemFBShomareh = strItemShomareh,
                                 NoeFBId = NoeFBId,
@@ -2551,6 +2557,8 @@ string strForItem = "";
                                             await HamlCommon.SaveHaml(new SaveHamlDto
                                             {
                                                 BarAvordUserId = BarAvordId,
+
+                                                SourceRizMetreId = RizMetreUserses1.ID,
                                                 Year = Year,
                                                 ItemFBShomareh = fbForHaml.Shomareh,
                                                 NoeFBId = NoeFBId,
@@ -2712,6 +2720,8 @@ string strForItem = "";
                                             SaveHamlDto requestSaveHaml = new SaveHamlDto
                                             {
                                                 BarAvordUserId = BarAvordId,
+
+                                                SourceRizMetreId = RizMetreUserses.ID,
                                                 Year = Year,
                                                 ItemFBShomareh = strItemShomareh,
                                                 NoeFBId = NoeFBId,
@@ -2833,6 +2843,8 @@ string strForItem = "";
                                             SaveHamlDto requestSaveHaml = new SaveHamlDto
                                             {
                                                 BarAvordUserId = BarAvordId,
+
+                                                SourceRizMetreId = RizMetreUserses.ID,
                                                 Year = Year,
                                                 ItemFBShomareh = strItemShomareh,
                                                 NoeFBId = NoeFBId,

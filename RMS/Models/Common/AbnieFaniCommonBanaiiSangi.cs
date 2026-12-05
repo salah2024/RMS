@@ -105,6 +105,8 @@ public class AbnieFaniCommonBanaiiSangi(ApplicationDbContext context)
         SaveHamlDto requestSaveHaml = new SaveHamlDto
         {
             BarAvordUserId = BarAvordId,
+
+            SourceRizMetreId = RizMetre.ID,
             Year = Year,
             NoeFBId = NoeFBId,
             ItemFBShomareh = "060203",
@@ -167,6 +169,8 @@ public class AbnieFaniCommonBanaiiSangi(ApplicationDbContext context)
         requestSaveHaml = new SaveHamlDto
         {
             BarAvordUserId = BarAvordId,
+
+            SourceRizMetreId = RizMetre.ID,
             Year = Year,
             NoeFBId = NoeFBId,
             ItemFBShomareh = "060203",
@@ -662,6 +666,8 @@ public class AbnieFaniCommonBanaiiSangi(ApplicationDbContext context)
             SaveHamlDto requestSaveHaml = new SaveHamlDto
             {
                 BarAvordUserId = BarAvordId,
+
+                SourceRizMetreId = RizMetre.ID,
                 Year = Year,
                 NoeFBId = NoeFBId,
                 ItemFBShomareh = "060203",
@@ -724,6 +730,8 @@ public class AbnieFaniCommonBanaiiSangi(ApplicationDbContext context)
             requestSaveHaml = new SaveHamlDto
             {
                 BarAvordUserId = BarAvordId,
+
+                SourceRizMetreId = RizMetre.ID,
                 Year = Year,
                 NoeFBId = NoeFBId,
                 ItemFBShomareh = "060203",
