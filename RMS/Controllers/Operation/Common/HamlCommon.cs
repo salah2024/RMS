@@ -525,7 +525,7 @@ public static class HamlCommon
                 * relation.Zarib2.GetValueOrDefault(1m)
                 * relation.Zarib3.GetValueOrDefault(1m);
 
-            transport.Shomareh = source.Shomareh;
+            transport.Shomareh = request.RMShomareh;
             transport.LevelNumber = source.LevelNumber;
             transport.Vazn = request.MeghdarJoz;
             transport.MeghdarJoz = coefficient * request.MeghdarJoz;
