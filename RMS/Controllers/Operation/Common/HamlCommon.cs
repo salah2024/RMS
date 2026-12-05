@@ -163,9 +163,10 @@ public static class HamlCommon
                 .Distinct()
                 .ToList();
 
+            // حذف/غیرفعال‌سازی حمل آیتم پایه در شرط منفی، عمداً در سطح آیتم پایه انجام می‌شود؛
+            // چون این ارتباط به یک ریزمتره شرطی جدید تعلق ندارد، نباید با Source مبدأ شرطی محدود شود.
             List<Guid> removedRizMetreIds = await _context.BarAvordHamlRizMetres
-                .Where(x => removedHamlIds.Contains(x.BarAvordHamlId)
-                    && x.SourceRizMetreId == request.SourceRizMetreId)
+                .Where(x => removedHamlIds.Contains(x.BarAvordHamlId))
                 .Select(x => x.RizMetreId)
                 .Distinct()
                 .ToListAsync();
