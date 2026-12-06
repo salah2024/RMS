@@ -612,19 +612,31 @@ public class WorkflowRuntimeService
         List<string>? selectedUsers = null)
     {
         var workflow = await _context.Workflows
-            .Include(x => x.WorkflowSteps).ThenInclude(x => x.Users)
-            .Include(x => x.WorkflowSteps).ThenInclude(x => x.Roles)
-            .FirstOrDefaultAsync(x => x.ID == workflowId && x.IsActive);
+            .FirstOrDefaultAsync(x =>
+                x.ID == workflowId &&
+                x.IsActive &&
+                x.IsDeleted != true);
 
         if (workflow == null)
             throw new Exception("گردش کار فعال یافت نشد.");
 
-        var firstStep = workflow.WorkflowSteps
+        // اولین مرحله باید از میان مراحل فعال انتخاب شود؛ مرحله حذف‌شده
+        // با Order پایین‌تر نباید به‌عنوان مرحله شروع گردش استفاده شود.
+        var firstStep = await _context.WorkflowSteps
+            .Include(x => x.Users)
+            .Include(x => x.Roles)
+            .Where(x => x.WorkflowId == workflow.ID && x.IsDeleted != true)
             .OrderBy(x => x.Order)
-            .FirstOrDefault();
+            .ThenBy(x => x.InsertDateTime)
+            .FirstOrDefaultAsync();
 
         if (firstStep == null)
-            throw new Exception("برای این گردش هیچ مرحله‌ای تعریف نشده است.");
+            throw new Exception("برای این گردش هیچ مرحله فعالی تعریف نشده است.");
+
+        // شروع گردش پیشنهاد قیمت بدون انتخاب دستی پیمانکار مجاز نیست.
+        // این تضمین در لایه اجرا نیز اعمال می‌شود تا به تنظیمات قدیمی/ناقص وابسته نباشد.
+        if (workflow.proccesType == ProccesType.PishnahadGhaimat)
+            firstStep.NeedSelectReceiver = true;
 
         var ownsTransaction = _context.Database.CurrentTransaction == null;
         await using var transaction = ownsTransaction
