@@ -307,8 +307,9 @@ public class WorkflowRuntimeController : Controller
 
         var workflow = await _context.Workflows
             .Where(x =>
-                x.proccesType == (ProccesType)3 &&
-                x.IsActive)
+                x.proccesType == ProccesType.PishnahadGhaimat &&
+                x.IsActive &&
+                x.IsDeleted != true)
             .OrderByDescending(x => x.IsDefault)
             .ThenByDescending(x => x.InsertDateTime)
             .FirstOrDefaultAsync();
@@ -321,9 +322,11 @@ public class WorkflowRuntimeController : Controller
                 message = "گردش کار فعالی برای این عملیات تعریف نشده است."
             });
 
+        // فقط اولین مرحله فعال ملاک است؛ مراحل حذف‌شده نباید قبل از آن انتخاب شوند.
         var firstStep = await _context.WorkflowSteps
-            .Where(x => x.WorkflowId == workflow.ID)
+            .Where(x => x.WorkflowId == workflow.ID && x.IsDeleted != true)
             .OrderBy(x => x.Order)
+            .ThenBy(x => x.InsertDateTime)
             .FirstOrDefaultAsync();
 
         if (firstStep == null)
