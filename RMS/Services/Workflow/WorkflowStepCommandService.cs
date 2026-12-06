@@ -36,16 +36,20 @@ public class WorkflowStepCommandService
         if (workflow == null)
             throw new Exception("گردش کار یافت نشد.");
 
-        // مرحله اول گردش پیشنهاد قیمت باید همیشه انتخاب پیمانکار داشته باشد.
-        bool isFirstStep = model.Id == Guid.Empty
-            ? !await _context.WorkflowSteps.AnyAsync(x =>
+        // مرحله اول بر اساس ترتیب واقعی مراحل فعال تعیین می‌شود؛
+        // فرض Order == 1 پس از حذف یا جابه‌جایی مراحل قابل اتکا نیست.
+        var firstActiveStepId = await _context.WorkflowSteps
+            .Where(x =>
                 x.WorkflowId == model.WorkflowId &&
                 x.IsDeleted != true)
-            : await _context.WorkflowSteps.AnyAsync(x =>
-                x.WorkflowId == model.WorkflowId &&
-                x.Order == 1 &&
-                x.ID == model.Id &&
-                x.IsDeleted != true);
+            .OrderBy(x => x.Order)
+            .ThenBy(x => x.InsertDateTime)
+            .Select(x => x.ID)
+            .FirstOrDefaultAsync();
+
+        bool isFirstStep = model.Id == Guid.Empty
+            ? firstActiveStepId == Guid.Empty
+            : firstActiveStepId == model.Id;
 
         if (workflow.proccesType == RMS.Models.Common.EnumForEntity.ProccesType.PishnahadGhaimat &&
             isFirstStep)
