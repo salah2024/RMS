@@ -606,7 +606,7 @@ function ViewBarAvordClick() {
                 if ($(this)[0].canCreateSooratVaziat) {
                     actions += `
                     <a href="javascript:void(0)"
-                        onclick="event.stopPropagation(); GetSooratVaziat('${$(this)[0].buId}')">
+                        onclick="GetSooratVaziat('${$(this)[0].buId}'); return false;">
                         <i class="fa fa-file-text-o text-primary"></i> صورت وضعیت
                     </a>`;
                 }
