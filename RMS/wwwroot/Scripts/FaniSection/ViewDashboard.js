@@ -605,7 +605,8 @@ function ViewBarAvordClick() {
                 // ثبت و مشاهده صورت‌وضعیت فقط برای پیمانکارِ دارای دسترسی به قرارداد
                 if ($(this)[0].canCreateSooratVaziat) {
                     actions += `
-                    <a href="javascript:void(0)">
+                    <a href="javascript:void(0)"
+                        onclick="OpenSooratVaziatFromMenu(this); return false;">
                         <i class="fa fa-file-text-o text-primary"></i> صورت وضعیت
                     </a>`;
                 }
@@ -1148,6 +1149,18 @@ function MainTabledblClick(Type, Title) {
 /////////
 
 ////////////
+function OpenSooratVaziatFromMenu(anchor) {
+    var $dropdown = $(anchor).closest(".action-dropdown");
+    var $menu = $(".action-menu").filter(function () {
+        return $(this).data("activeDropdown")?.[0] === $dropdown[0];
+    });
+    var $row = $menu.closest("tr");
+
+    if ($row.length) {
+        MainTableClick($row[0], 3);
+    }
+}
+
 function MainTableClick(Obj, Type) {
     var $row = $(Obj);
 
