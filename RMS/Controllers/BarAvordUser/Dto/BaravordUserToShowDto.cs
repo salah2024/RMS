@@ -17,6 +17,7 @@ public class BaravordUserToShowDto
     public string BUInsertDateSolar { get; set; }
     public NoeBarAvord BUType { get; set; }
     public bool IsOwner { get; set; }
+    public bool CanCreateSooratVaziat { get; set; }
 
     public bool hasWorkflow { get; set; }
 
