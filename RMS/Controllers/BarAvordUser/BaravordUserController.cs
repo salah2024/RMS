@@ -34,6 +34,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (user != null)
         {
             Guid UserId = Guid.Parse(user?.Id);
+            bool isPaymankar = await _userManager.IsInRoleAsync(user, "peymankar");
 
             var barAvord = await (from BU in _context.BaravordUsers
                                   where ((BU.IsDeleted == false || BU.IsDeleted == null)
@@ -56,6 +57,14 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                       BUNoeFBs = BU.NoeFBs,
                                       BUType = BU.Type,
                                       IsOwner = BU.UserId == UserId,
+                                      CanCreateSooratVaziat =
+                                          isPaymankar &&
+                                          BU.Type == NoeBarAvord.Gharardad &&
+                                          (BU.UserId == UserId ||
+                                           _context.BaravordUserAccesses.Any(a =>
+                                               a.BaravordUserId == BU.ID &&
+                                               a.UserId == user.Id &&
+                                               (a.IsDeleted == false || a.IsDeleted == null))),
                                       //IsCompleted = BU.IsCompleted,
                                       CanOpen = true,
                                       hasWorkflow = _context.BarAvordProjectionWorkFlows
@@ -345,9 +354,40 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
     [HttpPost]
     public async Task<JsonResult> ListSooratVaziat([FromBody] ListSooratVaziatDto request)
     {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null ||
+            !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
+        {
+            return new JsonResult(new
+            {
+                PGhDate = "",
+                barAvord = new List<SVToShowDto>()
+            });
+        }
+
+        Guid currentUserId = Guid.Parse(currentUser.Id);
         Guid CompanyId = request.CompanyId;
         Guid BaravordId = request.BaravordUserId;
         long Year = request.Year;
+
+        bool canAccessContract = await _context.BaravordUsers.AnyAsync(x =>
+            x.ID == BaravordId &&
+            x.Type == NoeBarAvord.Gharardad &&
+            (x.IsDeleted == false || x.IsDeleted == null) &&
+            (x.UserId == currentUserId ||
+             _context.BaravordUserAccesses.Any(a =>
+                 a.BaravordUserId == x.ID &&
+                 a.UserId == currentUser.Id &&
+                 (a.IsDeleted == false || a.IsDeleted == null))));
+
+        if (!canAccessContract)
+        {
+            return new JsonResult(new
+            {
+                PGhDate = "",
+                barAvord = new List<SVToShowDto>()
+            });
+        }
 
         var barAvord = await (from BU in _context.BaravordUsers
                               where ((BU.IsDeleted == false || BU.IsDeleted == null) && BU.ParentId == BaravordId && BU.Type == NoeBarAvord.SooratVaziat)
@@ -998,122 +1038,150 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
     [HttpPost]
     public async Task<JsonResult> CreateNewSooratVaziat([FromBody] CreateNewSooratVaziatDto request)
     {
+        if (request == null || request.buId == Guid.Empty || string.IsNullOrWhiteSpace(request.Title))
+            return new JsonResult("NOK_");
+
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null ||
+            !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
+        {
+            return new JsonResult("NOK_");
+        }
+
+        Guid currentUserId = Guid.Parse(currentUser.Id);
+
+        clsBaravordUser? contract = await _context.BaravordUsers
+            .FirstOrDefaultAsync(x =>
+                x.ID == request.buId &&
+                x.Type == NoeBarAvord.Gharardad &&
+                (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (contract == null)
+            return new JsonResult("NOK_");
+
+        bool canAccessContract =
+            contract.UserId == currentUserId ||
+            await _context.BaravordUserAccesses.AnyAsync(a =>
+                a.BaravordUserId == contract.ID &&
+                a.UserId == currentUser.Id &&
+                (a.IsDeleted == false || a.IsDeleted == null));
+
+        if (!canAccessContract)
+            return new JsonResult("NOK_");
+
+        using var transaction = await _context.Database.BeginTransactionAsync();
+
         try
         {
-            NoeBarAvord Type = request.Type;
-            string Title = request.Title;
-            int Year = request.Year;
-            string UserName = request.UserName;
-            Guid buId = request.buId;
-            string? FromDate = request.FromDate;
-            string? ToDate = request.ToDate;
+            long lastNum = await _context.BaravordUsers
+                .Where(x =>
+                    x.UserId == currentUserId &&
+                    x.Type == NoeBarAvord.SooratVaziat &&
+                    x.Year == contract.Year &&
+                    x.ParentId == contract.ID)
+                .MaxAsync(x => (long?)x.Num) ?? 0;
 
-            clsBaravordUser? baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == buId);
-            if (baravordUser != null)
+            clsBaravordUser baravordUserNew = new clsBaravordUser
             {
-                clsBaravordUser baravordUserNew = new clsBaravordUser();
-                string userId = _userManager.GetUserId(User);
+                ID = Guid.NewGuid(),
+                Num = lastNum + 1,
+                Name = request.Title.Trim(),
+                Year = contract.Year,
+                NoeFBs = contract.NoeFBs,
+                UserId = currentUserId,
+                Type = NoeBarAvord.SooratVaziat,
+                InsertDateTime = DateTime.Now,
+                ParentId = contract.ID,
+                FromDate = request.FromDate,
+                ToDate = request.ToDate
+            };
 
-                var user = await _userManager.FindByIdAsync(userId);
+            _context.BaravordUsers.Add(baravordUserNew);
 
-                ApplicationUser? CurrentUser = await _context.Users.FirstOrDefaultAsync(x => x.UserName == user.UserName);
-                if (User != null)
+            // کپی تمام آیتم‌های اصلی قرارداد به‌صورت Entity مستقل؛ ریزمتره‌ها کپی نمی‌شوند.
+            List<clsFB> contractFBs = await _context.FBs
+                .AsNoTracking()
+                .Where(x => x.BarAvordId == contract.ID)
+                .ToListAsync();
+
+            foreach (var item in contractFBs)
+            {
+                _context.FBs.Add(new clsFB
                 {
-                    Guid guidUserId = Guid.Parse(userId);
-
-                    clsBaravordUser? baravordUserItem = await _context.BaravordUsers.Where(f => f.UserId == guidUserId
-                        && f.Type == NoeBarAvord.SooratVaziat && f.Year == Year && f.ParentId == buId).OrderByDescending(f => f.Num).FirstOrDefaultAsync();
-
-                    if (baravordUserItem != null)
-                        baravordUserNew.Num = baravordUserItem.Num + 1;
-                    else
-                        baravordUserNew.Num = 1;
-
-                    baravordUserNew.Name = Title;
-                    baravordUserNew.Year = baravordUser.Year;
-                    baravordUserNew.NoeFBs = baravordUser.NoeFBs;
-                    baravordUserNew.UserId = guidUserId;
-                    baravordUserNew.Type = Type;
-                    baravordUserNew.InsertDateTime = DateTime.Now;
-                    baravordUserNew.ParentId = buId;
-                    baravordUserNew.FromDate = FromDate;
-                    baravordUserNew.ToDate = ToDate;
-
-                    _context.BaravordUsers.Add(baravordUserNew);
-                    //ثبت آیتم هایی که بهای واحد آنها تغییر یافته است
-                    //
-                    List<clsFB> lstFBs = _context.FBs.Where(x => x.BarAvordId == buId && x.BahayeVahedNew != 0).ToList();
-
-                    Guid BUSVId = baravordUserNew.ID;
-                    foreach (var item in lstFBs)
-                    {
-                        clsFB FBSV = item;
-                        FBSV.ID = Guid.NewGuid();
-                        FBSV.BarAvordId = BUSVId;
-                        FBSV.ItemZarib = null;
-                        _context.FBs.Add(FBSV);
-
-                    }
-
-                    //ثبت آیتم هایی ستاره دار
-                    //
-                    List<clsItemFBStar> lstFBStars = _context.ItemFBStars.Where(x => x.BaravordId == buId).ToList();
-
-                    foreach (var item in lstFBStars)
-                    {
-                        clsItemFBStar ItemFBStarSV = item;
-                        ItemFBStarSV.ID = Guid.NewGuid();
-                        ItemFBStarSV.BaravordId = BUSVId;
-                        ItemFBStarSV.ItemZaribStar = null;
-                        _context.ItemFBStars.Add(ItemFBStarSV);
-
-                    }
-
-                    ///ثبت ضرایب 
-                    ///
-                    clsBaravordZaribBalaSari? BA_ZBS = await _context.BaravordZaribBalaSaris.FirstOrDefaultAsync(x => x.BaravordId == buId);
-
-                    if (BA_ZBS != null)
-                    {
-                        _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
-                        {
-                            BaravordId = baravordUserNew.ID,
-                            Monaghese = BA_ZBS.Monaghese,
-                            Tarh = BA_ZBS.Tarh,
-                        });
-                    }
-
-                    clsBaravordZaribManteghe? BA_ZM = await _context.BaravordZaribManteghes.FirstOrDefaultAsync(x => x.BaravordId == buId);
-                    if (BA_ZM != null)
-                    {
-                        _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
-                        {
-                            BaravordId = baravordUserNew.ID,
-                            OstanId = BA_ZM.OstanId,
-                            ShahrId = BA_ZM.ShahrId,
-                            BakhshId = BA_ZM.BakhshId
-                        });
-                    }
-
-                    await _context.SaveChangesAsync();
-
-                    return new JsonResult("OK_" + baravordUserNew.ID + "_" + (int)Type);
-                }
-                else
-                    return new JsonResult("NOK_");
+                    ID = Guid.NewGuid(),
+                    BarAvordId = baravordUserNew.ID,
+                    NoeFBId = item.NoeFBId,
+                    Shomareh = item.Shomareh,
+                    BahayeVahedZarib = item.BahayeVahedZarib,
+                    ItemZarib = null,
+                    BahayeVahedSharh = item.BahayeVahedSharh,
+                    BahayeVahedNew = item.BahayeVahedNew,
+                    SumRizMetre = null
+                });
             }
-            else
-                return new JsonResult("NOK_");
 
+            // کپی آیتم‌های ستاره‌دار به‌صورت Entity مستقل؛ ریزمتره‌های ستاره‌دار کپی نمی‌شوند.
+            List<clsItemFBStar> contractFBStars = await _context.ItemFBStars
+                .AsNoTracking()
+                .Where(x => x.BaravordId == contract.ID)
+                .ToListAsync();
+
+            foreach (var item in contractFBStars)
+            {
+                _context.ItemFBStars.Add(new clsItemFBStar
+                {
+                    ID = Guid.NewGuid(),
+                    BaravordId = baravordUserNew.ID,
+                    NoeFBId = item.NoeFBId,
+                    Shomareh = item.Shomareh,
+                    BahayeVahed = item.BahayeVahed,
+                    VahedId = item.VahedId,
+                    Sharh = item.Sharh,
+                    blnKharidTajhizat = item.blnKharidTajhizat,
+                    ItemZaribStar = null
+                });
+            }
+
+            // ضرایب قرارداد برای صورت‌وضعیت جدید نیز مقداردهی اولیه می‌شوند.
+            clsBaravordZaribBalaSari? BA_ZBS = await _context.BaravordZaribBalaSaris
+                .FirstOrDefaultAsync(x => x.BaravordId == contract.ID);
+
+            if (BA_ZBS != null)
+            {
+                _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
+                {
+                    BaravordId = baravordUserNew.ID,
+                    Monaghese = BA_ZBS.Monaghese,
+                    Tarh = BA_ZBS.Tarh
+                });
+            }
+
+            clsBaravordZaribManteghe? BA_ZM = await _context.BaravordZaribManteghes
+                .FirstOrDefaultAsync(x => x.BaravordId == contract.ID);
+
+            if (BA_ZM != null)
+            {
+                _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
+                {
+                    BaravordId = baravordUserNew.ID,
+                    OstanId = BA_ZM.OstanId,
+                    ShahrId = BA_ZM.ShahrId,
+                    BakhshId = BA_ZM.BakhshId
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return new JsonResult(
+                $"OK_{baravordUserNew.ID}_{(int)baravordUserNew.Type}");
         }
-        catch (Exception e)
+        catch
         {
-
+            await transaction.RollbackAsync();
             throw;
         }
-
     }
-
 
     [HttpPost]
     public async Task<JsonResult> CreateNewBU([FromBody] CreateNewBUInputDto request)
