@@ -300,9 +300,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (selectedUsers == null || selectedUsers.Count == 0)
             return new JsonResult(new { success = false, message = "حداقل یک پیمانکار را انتخاب کنید." });
 
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
         try
         {
-            // ایجاد و بستن Projectionها فقط در StartWorkflowAsync انجام می‌شود.
+            // شروع گردش و آماده‌سازی اطلاعات پیمانکاران در یک تراکنش انجام می‌شود.
             var instanceId = await _workflowRuntimeService.StartWorkflowAsync(
                 workflow.ID,
                 entityId,
@@ -352,7 +355,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 await _context.SaveChangesAsync();
             }
 
-
+            await transaction.CommitAsync();
 
             return new JsonResult(new
             {
@@ -362,6 +365,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         }
         catch (Exception ex)
         {
+            await transaction.RollbackAsync();
             return new JsonResult(new { success = false, message = ex.Message });
         }
     }
