@@ -714,7 +714,8 @@ function CheckCurrentStepForNeedUsers(id,proccesType)
                     DoSubmit(id, null, proccesType);
                 }
                 else if (proccesType == 3) {
-                    SendToContractors(id, null);
+                    // پیشنهاد قیمت بدون نمایش انتخاب پیمانکار نباید ارسال شود.
+                    toastr.error("مرحله اول گردش پیشنهاد قیمت برای انتخاب پیمانکار آماده نشده است.");
                 }
                 return;
             }
