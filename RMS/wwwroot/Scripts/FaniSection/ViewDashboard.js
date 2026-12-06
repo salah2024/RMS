@@ -605,8 +605,7 @@ function ViewBarAvordClick() {
                 // ثبت و مشاهده صورت‌وضعیت فقط برای پیمانکارِ دارای دسترسی به قرارداد
                 if ($(this)[0].canCreateSooratVaziat) {
                     actions += `
-                    <a href="javascript:void(0)"
-                        onclick="GetSooratVaziat('${$(this)[0].buId}'); return false;">
+                    <a href="javascript:void(0)">
                         <i class="fa fa-file-text-o text-primary"></i> صورت وضعیت
                     </a>`;
                 }
