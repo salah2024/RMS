@@ -334,13 +334,12 @@ public class WorkflowRuntimeController : Controller
                 message = "مرحله اول گردش کار تعریف نشده است."
             });
 
+        // در گردش پیشنهاد قیمت، مرحله اول همیشه مرحله انتخاب پیمانکار است.
         if (!firstStep.NeedSelectReceiver)
-            return Json(new
-            {
-                success = false,
-                needSelectReceiver = false,
-                message = "گام اول گردش پیشنهاد قیمت باید نیازمند انتخاب پیمانکار باشد."
-            });
+        {
+            firstStep.NeedSelectReceiver = true;
+            await _context.SaveChangesAsync();
+        }
 
         var users = await GetStepReceiverUsersAsync(firstStep.ID);
 
