@@ -26,6 +26,35 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         return View();
     }
 
+    // اصلاح داده‌های قدیمی: در نسخه‌های قبلی ممکن بود گردش اولیه تمام شده باشد
+    // اما Projection آن همچنان IsComplete=false باقی مانده باشد.
+    // فقط خود Projection اصلاح می‌شود؛ به رکورد برآورد دست زده نمی‌شود.
+    private async Task EnsureCompletedInitialProjectionsAsync()
+    {
+        var completedProjections = await _context.BarAvordProjectionWorkFlows
+            .Where(p =>
+                p.proccesType == ProccesType.BarAvordAvalieh &&
+                !p.IsComplete &&
+                p.IsDeleted != true &&
+                _context.WorkflowInstances
+                    .Where(w =>
+                        w.EntityId == p.BarAvordUserId &&
+                        w.EntityType == nameof(clsBaravordUser) &&
+                        w.Workflow.proccesType == ProccesType.BarAvordAvalieh)
+                    .OrderByDescending(w => w.InsertDateTime)
+                    .Select(w => (WorkflowInstanceStatus?)w.Status)
+                    .FirstOrDefault() == WorkflowInstanceStatus.Completed)
+            .ToListAsync();
+
+        if (completedProjections.Count == 0)
+            return;
+
+        foreach (var projection in completedProjections)
+            projection.IsComplete = true;
+
+        await _context.SaveChangesAsync();
+    }
+
     // GET: BaravordUser
     [HttpPost]
     public async Task<JsonResult> List()
@@ -33,6 +62,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         var user = await _userManager.GetUserAsync(User);
         if (user != null)
         {
+            await EnsureCompletedInitialProjectionsAsync();
+
             Guid UserId = Guid.Parse(user?.Id);
             bool isPaymankar = await _userManager.IsInRoleAsync(user, "peymankar");
 
@@ -218,6 +249,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser == null)
             return new JsonResult(new { success = false, message = "کاربر جاری شناسایی نشد." });
+
+        await EnsureCompletedInitialProjectionsAsync();
 
         clsBaravordUser? baravordExists = await _context.BaravordUsers
             .FirstOrDefaultAsync(x => x.ID == entityId);
