@@ -176,15 +176,27 @@ public class WorkflowRuntimeService
         {
             instance.Status = WorkflowInstanceStatus.Completed;
 
-            var baravord = await _context.BaravordUsers
-                .FirstOrDefaultAsync(x => x.ID == instance.EntityId);
-
-            // فقط پایان گردش برآورد اولیه، نوع برآورد را به پیشنهاد قیمت تغییر می‌دهد.
-            // پایان گردش پیشنهاد قیمت نباید به‌صورت خودکار آن را به قرارداد تبدیل کند.
-            if (baravord != null &&
-                instance.Workflow.proccesType == ProccesType.BarAvordAvalieh)
+            // با پایان گردش برآورد اولیه فقط Projection همان گردش بسته می‌شود.
+            // وضعیت IsComplete خود رکورد برآورد تغییر داده نمی‌شود.
+            if (instance.Workflow.proccesType == ProccesType.BarAvordAvalieh)
             {
-                baravord.Type++;
+                var initialProjection = await _context.BarAvordProjectionWorkFlows
+                    .SingleOrDefaultAsync(x =>
+                        x.BarAvordUserId == instance.EntityId &&
+                        x.proccesType == ProccesType.BarAvordAvalieh &&
+                        !x.IsComplete &&
+                        x.IsDeleted != true);
+
+                if (initialProjection == null)
+                    throw new Exception("Projection فعال گردش برآورد اولیه یافت نشد.");
+
+                initialProjection.IsComplete = true;
+
+                var baravord = await _context.BaravordUsers
+                    .FirstOrDefaultAsync(x => x.ID == instance.EntityId);
+
+                if (baravord != null)
+                    baravord.Type++;
             }
 
             await ChangeProjectAccessToReadOnly(instance.EntityId);
