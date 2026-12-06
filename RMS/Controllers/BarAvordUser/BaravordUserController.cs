@@ -93,11 +93,18 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                           BU.Type == NoeBarAvord.PishnahadGhaimat &&
                                           _context.BarAvordProjectionWorkFlows.Any(p =>
                                               p.BarAvordUserId == BU.ID &&
-                                              !p.IsComplete &&
+                                              p.IsComplete &&
+                                              p.IsDeleted != true &&
                                               p.proccesType == ProccesType.BarAvordAvalieh) &&
+                                          !_context.BarAvordProjectionWorkFlows.Any(p =>
+                                              p.BarAvordUserId == BU.ID &&
+                                              !p.IsComplete &&
+                                              p.IsDeleted != true &&
+                                              p.proccesType == ProccesType.PishnahadGhaimat) &&
                                           _context.WorkflowInstances
                                               .Where(w =>
                                                   w.EntityId == BU.ID &&
+                                                  w.EntityType == nameof(clsBaravordUser) &&
                                                   w.Workflow.proccesType == ProccesType.BarAvordAvalieh)
                                               .OrderByDescending(w => w.InsertDateTime)
                                               .Select(w => w.Status)
@@ -218,32 +225,49 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (baravordExists == null)
             return new JsonResult(new { success = false, message = "برآورد موردنظر یافت نشد." });
 
-        // گردش پیشنهاد قیمت تنها بعد از اتمام گردش برآورد اولیه قابل شروع است.
-        var currentProjection = await _context.BarAvordProjectionWorkFlows
+        // گردش برآورد اولیه پس از خاتمه با IsComplete=true نگهداری می‌شود.
+        var initialProjection = await _context.BarAvordProjectionWorkFlows
             .Where(p =>
                 p.BarAvordUserId == entityId &&
-                !p.IsComplete &&
+                p.proccesType == ProccesType.BarAvordAvalieh &&
+                p.IsComplete &&
                 p.IsDeleted != true)
             .OrderByDescending(p => p.InsertDateTime)
             .FirstOrDefaultAsync();
 
-        var currentInitialInstance = currentProjection?.proccesType == ProccesType.BarAvordAvalieh
-            ? await _context.WorkflowInstances
+        var currentInitialInstance = initialProjection == null
+            ? null
+            : await _context.WorkflowInstances
                 .Where(w =>
                     w.EntityId == entityId &&
                     w.EntityType == nameof(clsBaravordUser) &&
-                    w.Workflow.proccesType == currentProjection.proccesType)
+                    w.Workflow.proccesType == ProccesType.BarAvordAvalieh)
                 .OrderByDescending(w => w.InsertDateTime)
-                .FirstOrDefaultAsync()
-            : null;
+                .FirstOrDefaultAsync();
 
-        if (currentProjection?.proccesType != ProccesType.BarAvordAvalieh ||
+        var hasActiveProposalProjection = await _context.BarAvordProjectionWorkFlows
+            .AnyAsync(p =>
+                p.BarAvordUserId == entityId &&
+                p.proccesType == ProccesType.PishnahadGhaimat &&
+                !p.IsComplete &&
+                p.IsDeleted != true);
+
+        if (initialProjection == null ||
             currentInitialInstance?.Status != WorkflowInstanceStatus.Completed)
         {
             return new JsonResult(new
             {
                 success = false,
                 message = "ابتدا باید گردش برآورد اولیه به‌طور کامل تایید و خاتمه یابد."
+            });
+        }
+
+        if (hasActiveProposalProjection)
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "گردش پیشنهاد قیمت این برآورد قبلاً آغاز شده است."
             });
         }
 
@@ -291,7 +315,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             /////////////////
             ///
 
-            if (currentProjection?.proccesType != ProccesType.PishnahadGhaimat)
             {
 
                 if (baravordExists != null)
