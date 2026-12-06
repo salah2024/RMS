@@ -311,13 +311,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 selectedUsers);
 
 
-            ///////////////
-            /////////////////
-            ///
-
-            {
-
-                if (baravordExists != null)
+            // آماده‌سازی داده‌های موردنیاز پیمانکاران منتخب
+            if (baravordExists != null)
                 {
                     string NoeFBs = baravordExists.NoeFBs;
 
@@ -354,11 +349,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         await barAvordUserCommon.PrePareToConvert(PrePareToConvert, _context, CompanyId, currentUserId);
                     }
 
-                    await _context.SaveChangesAsync();
-                }
+                await _context.SaveChangesAsync();
             }
-            //////////
-            ///////////////
 
 
 
