@@ -248,29 +248,51 @@ public class WorkflowRuntimeController : Controller
     {
         if (proccesType == (int)ProccesType.PishnahadGhaimat)
         {
-            // گردش مبنا برای شروع پیشنهاد قیمت باید همان Projection جاری برآورد اولیه باشد.
-            var currentProjection = await GetCurrentProjectionAsync(entityId);
-            if (currentProjection == null ||
-                currentProjection.proccesType != ProccesType.BarAvordAvalieh)
+            // گردش برآورد اولیه پس از خاتمه، Projection تکمیل‌شده دارد.
+            var initialProjection = await _context.BarAvordProjectionWorkFlows
+                .Where(x =>
+                    x.BarAvordUserId == entityId &&
+                    x.proccesType == ProccesType.BarAvordAvalieh &&
+                    x.IsComplete &&
+                    x.IsDeleted != true)
+                .OrderByDescending(x => x.InsertDateTime)
+                .FirstOrDefaultAsync();
+
+            if (initialProjection == null)
             {
                 return Json(new
                 {
                     success = false,
                     needSelectReceiver = false,
-                    message = "گردش جاری برآورد اولیه یافت نشد یا قبلاً به گردش دیگری منتقل شده است."
+                    message = "Projection تکمیل‌شده گردش برآورد اولیه یافت نشد."
                 });
             }
 
-            var initialInstance = await GetProjectionInstanceAsync(currentProjection);
-            var lastInitialWorkflowStatus = initialInstance?.Status;
-
-            if (lastInitialWorkflowStatus != WorkflowInstanceStatus.Completed)
+            var initialInstance = await GetProjectionInstanceAsync(initialProjection);
+            if (initialInstance?.Status != WorkflowInstanceStatus.Completed)
             {
                 return Json(new
                 {
                     success = false,
                     needSelectReceiver = false,
                     message = "ابتدا باید گردش برآورد اولیه به‌طور کامل تایید و خاتمه یابد."
+                });
+            }
+
+            var hasActiveProposalProjection = await _context.BarAvordProjectionWorkFlows
+                .AnyAsync(x =>
+                    x.BarAvordUserId == entityId &&
+                    x.proccesType == ProccesType.PishnahadGhaimat &&
+                    !x.IsComplete &&
+                    x.IsDeleted != true);
+
+            if (hasActiveProposalProjection)
+            {
+                return Json(new
+                {
+                    success = false,
+                    needSelectReceiver = false,
+                    message = "گردش پیشنهاد قیمت این برآورد قبلاً آغاز شده است."
                 });
             }
         }
