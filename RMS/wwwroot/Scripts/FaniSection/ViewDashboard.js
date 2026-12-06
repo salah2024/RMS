@@ -695,7 +695,6 @@ function ViewBarAvordClick() {
 
 function CheckCurrentStepForNeedUsers(id,proccesType)
 {
-    debugger;
     $.ajax({
         url: "/WorkflowRuntime/CheckCurrentStepForNeedUsers",
         type: "POST",
@@ -704,7 +703,6 @@ function CheckCurrentStepForNeedUsers(id,proccesType)
             proccesType: proccesType
         },
         success: function(res) {
-            debugger;
             if (!res.success) {
                 toastr.error(res.message);
                 return;
@@ -723,14 +721,13 @@ function CheckCurrentStepForNeedUsers(id,proccesType)
 
             ShowReceiverDialog(id, res.users, proccesType);
         },
-        error: function() {
-            toastr.error("خطا در انجام عملیات");
+        error: function(xhr) {
+            toastr.error(xhr.responseJSON?.message || "خطا در بررسی گیرندگان");
         }
     });
 }
 
 function SendToContractors(id, receiversUserId) {
-    debugger;
 
     $.ajax({
         url: "/BaravordUser/PishnahadGhyamatWorkFlow",
@@ -741,7 +738,6 @@ function SendToContractors(id, receiversUserId) {
             selectedUsers: receiversUserId
         },
         success: function (res) {
-            debugger;
             if (res.success) {
                 toastr.success("گردش پیشنهاد قیمت با موفقیت آغاز شد.");
                 ViewBarAvordClick();
@@ -750,8 +746,8 @@ function SendToContractors(id, receiversUserId) {
             }
 
         },
-        error: function () {
-            toastr.error("خطا در انجام عملیات");
+        error: function (xhr) {
+            toastr.error(xhr.responseJSON?.message || "خطا در ارسال به پیمانکار");
         }
     });
 
@@ -865,9 +861,6 @@ function SubmitWorkflow(id, proccesType) {
 
 function ShowReceiverDialog(entityId, users, proccesType) {
 
-
-    debugger;
-
     let html = "";
 
     html += "<div id='receiverList' style='max-height:300px; overflow-y:auto;'>";
@@ -909,8 +902,6 @@ function ShowReceiverDialog(entityId, users, proccesType) {
                         bootbox.alert("لطفاً حداقل یک گیرنده انتخاب کنید.");
                         return false;
                     }
-
-                    debugger;
 
                     if (proccesType == 1) {
                         DoSubmit(
