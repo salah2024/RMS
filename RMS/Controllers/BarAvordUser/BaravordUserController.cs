@@ -323,12 +323,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (firstStep == null)
             return new JsonResult(new { success = false, message = "گام اول گردش پیشنهاد قیمت تعریف نشده است." });
 
+        // در گردش پیشنهاد قیمت، مرحله اول همیشه مرحله انتخاب پیمانکار است.
         if (!firstStep.NeedSelectReceiver)
-            return new JsonResult(new
-            {
-                success = false,
-                message = "گام اول گردش پیشنهاد قیمت باید روی انتخاب پیمانکاران تنظیم شده باشد."
-            });
+        {
+            firstStep.NeedSelectReceiver = true;
+            await _context.SaveChangesAsync();
+        }
 
         if (selectedUsers == null || selectedUsers.Count == 0)
             return new JsonResult(new { success = false, message = "حداقل یک پیمانکار را انتخاب کنید." });
