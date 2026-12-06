@@ -456,7 +456,7 @@ function SaveInTableSooratVaziat(btn, buId) {
         buId: buId,
         Title: Title,
         Year: Year,
-        Type: 3,
+        Type: 4,
         UserName: "salah",
         FromDate: FromDateEn,
         ToDate: ToDateEn
@@ -602,6 +602,15 @@ function ViewBarAvordClick() {
                     </a>`;
                 }
 
+                // ثبت و مشاهده صورت‌وضعیت فقط برای پیمانکارِ دارای دسترسی به قرارداد
+                if ($(this)[0].canCreateSooratVaziat) {
+                    actions += `
+                    <a href="javascript:void(0)"
+                        onclick="event.stopPropagation(); GetSooratVaziat('${$(this)[0].buId}')">
+                        <i class="fa fa-file-text-o text-primary"></i> صورت وضعیت
+                    </a>`;
+                }
+
                 // ویرایش عنوان فقط برای مالک برآوردهای نوع ۱
                 if ($(this)[0].buType == 1 && $(this)[0].isOwner) {
                     actions += `
@@ -631,7 +640,7 @@ function ViewBarAvordClick() {
 
 
                 var row =
-                    $(`<tr data-noefb="${$(this)[0].buNoeFB || ''}" onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(${$(this)[0].buType},'${$(this)[0].buName}')">
+                    $(`<tr data-noefb="${$(this)[0].buNoeFB || ''}" data-can-create-soorat-vaziat="${$(this)[0].canCreateSooratVaziat ? 'true' : 'false'}" onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(${$(this)[0].buType},'${$(this)[0].buName}')">
                 <td style='display:none'></td>
                 <td width="5%"></td>
                 <td width="35%" style="text-wrap:auto;"></td>
@@ -1164,7 +1173,7 @@ function MainTableClick(Obj, Type) {
     var currentProjectTitle = projectYear + " - " + projectTitle;
     $('#aCurrentProject, #spanProjectTitle').text(currentProjectTitle);
 
-    if (Type == 2) {
+    if (Type == 3 && $row.attr("data-can-create-soorat-vaziat") === "true") {
         GetSooratVaziat(projectId);
     }
 }
