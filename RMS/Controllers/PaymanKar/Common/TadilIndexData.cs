@@ -51,6 +51,10 @@ public class TadilIndexData
      DateTime pghDate,
      List<CourseInfo> courses)
     {
+        // PersianCalendar از DateTime.MinValue پشتیبانی نمی‌کند.
+        if (pghDate < new DateTime(622, 3, 22))
+            return null;
+
         int pghYear = pc.GetYear(pghDate);
         int pghMonth = pc.GetMonth(pghDate);
 
