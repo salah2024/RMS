@@ -107,8 +107,35 @@
         position: sticky !important;
         top: 110px;
         z-index: 1050;
-        background: #fff;
-        padding-top: 6px;
+        width: calc(100% - 40px);
+        box-sizing: border-box;
+        background: #fff !important;
+        padding: 6px 0 0;
+        isolation: isolate;
+        box-shadow: 0 0 0 20px #fff;
+    }
+
+    .contractor-assistant-tabs-sticky .contractor-assistant-tab,
+    .contractor-assistant-tabs-sticky .contractor-assistant-tab:hover,
+    .contractor-assistant-tabs-sticky .contractor-assistant-tab:focus {
+        cursor: pointer;
+        border: 0 !important;
+        border-bottom: 3px solid transparent !important;
+        border-radius: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: #fff !important;
+        color: #555;
+    }
+
+    .contractor-assistant-tabs-sticky .contractor-assistant-tab.active,
+    .contractor-assistant-tabs-sticky .contractor-assistant-tab.active:hover,
+    .contractor-assistant-tabs-sticky .contractor-assistant-tab.active:focus {
+        border: 0 !important;
+        border-bottom: 3px solid #2675a8 !important;
+        background: #fff !important;
+        color: #185b85 !important;
+        font-weight: bold;
     }
       
 
@@ -571,12 +598,7 @@
                         role: 'tab',
                         'aria-selected': index === 0 ? 'true' : 'false'
                     }).css({
-                        border: '1px solid #d5dce5',
-                        borderBottom: index === 0 ? '3px solid #2675a8' : '1px solid #d5dce5',
-                        borderRadius: '7px 7px 0 0',
-                        color: index === 0 ? '#185b85' : '#555',
-                        background: index === 0 ? '#eef7fc' : '#fff',
-                        fontWeight: index === 0 ? 'bold' : 'normal'
+                        cursor: 'pointer'
                     }).text(item.title).data('assistant-tab', item);
 
                     $tabs.append($tab);
@@ -606,19 +628,29 @@
             .removeClass('active')
             .attr('aria-selected', 'false')
             .css({
-                borderBottom: '1px solid #d5dce5',
+                border: '0',
+                borderBottom: '3px solid transparent',
+                borderRadius: '0',
+                outline: 'none',
+                boxShadow: 'none',
                 color: '#555',
                 background: '#fff',
-                fontWeight: 'normal'
+                fontWeight: 'normal',
+                cursor: 'pointer'
             });
 
         $tab.addClass('active')
             .attr('aria-selected', 'true')
             .css({
+                border: '0',
                 borderBottom: '3px solid #2675a8',
+                borderRadius: '0',
+                outline: 'none',
+                boxShadow: 'none',
                 color: '#185b85',
-                background: '#eef7fc',
-                fontWeight: 'bold'
+                background: '#fff',
+                fontWeight: 'bold',
+                cursor: 'pointer'
             });
 
         $('#HDFBarAvordUserID').val(item.id);
