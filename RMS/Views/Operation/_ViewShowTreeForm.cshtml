@@ -622,7 +622,7 @@
                 // همان صورت‌وضعیت به‌صورت پیش‌فرض انتخاب شود.
                 var activeItem = response.items.find(function (item) {
                     return String(item.id).toLowerCase() === String(response.activeId || contractId).toLowerCase();
-                }) || response.items[0];
+                }) || response.items[response.items.length - 1];
 
                 var activeIndex = response.items.indexOf(activeItem);
                 ActivateContractorAssistantTab(activeItem, $tabs.children().eq(activeIndex));
