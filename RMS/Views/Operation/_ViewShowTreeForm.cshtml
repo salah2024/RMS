@@ -670,7 +670,7 @@
     if (!window.contractorAssistantReadOnlyCaptureInstalled) {
         document.addEventListener('click', function (event) {
             if (window.contractorAssistantReadOnly !== true) return;
-            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"], .jstree-contextmenu a')) {
+            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"], .jstree-contextmenu a, #jstree button, #jstree input, #jstree select, #jstree textarea, .modal .btn-primary')) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
             }
