@@ -215,11 +215,22 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
 
     public async Task<JsonResult> GetJameCurrentFasl([FromBody] JameCurrentFaslDto Request)
     {
+        if (Request is null
+            || Request.BarAvordUserId == Guid.Empty
+            || Request.Year <= 0
+            || string.IsNullOrWhiteSpace(Request.Shomareh)
+            || Request.Shomareh.Trim().Length < 2
+            || string.IsNullOrWhiteSpace(Request.Code))
+        {
+            return new JsonResult("NOK");
+        }
+
         int Year = Request.Year;
         Guid BarAvordId = Request.BarAvordUserId;
         NoeFehrestBaha NoeFBId = Request.NoeFBId;
-        string FBShomareh = Request.Shomareh;
-        string Code = Request.Code;
+        string FBShomareh = Request.Shomareh.Trim();
+        string Code = Request.Code.Trim();
+        string chapterPrefix = FBShomareh[..2];
 
         //clsFB? FB = _context.FBs.Where(x => x.BarAvordId == BarAvordId && x.NoeFBId == NoeFBId && x.Shomareh == FBShomareh).FirstOrDefault();
 
@@ -234,7 +245,7 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
         ///
         //decimal SumMeghdarFasl = 0;
 
-        List<clsFehrestBahaItemsReplace> lstfehrestBahaItemsReplace = await _context.FehrestBahaItemsReplaces.Where(x => x.FBShomarehNew.Substring(0, 2) == FBShomareh.Substring(0, 2) && x.NoeFB == NoeFBId && x.Year == Year).ToListAsync();
+        List<clsFehrestBahaItemsReplace> lstfehrestBahaItemsReplace = await _context.FehrestBahaItemsReplaces.Where(x => x.FBShomarehNew.StartsWith(chapterPrefix) && x.NoeFB == NoeFBId && x.Year == Year).ToListAsync();
 
 
         // اول FBs رو فیلتر و گروه‌بندی کن (در حافظه)
