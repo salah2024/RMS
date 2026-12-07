@@ -576,6 +576,7 @@
     }
 
     function LoadContractorAssistantTabs(contractId) {
+        window.contractorAssistantReadOnly = false;
         $('#contractorAssistantTabs').hide().empty();
 
         $.ajax({
@@ -670,7 +671,8 @@
     if (!window.contractorAssistantReadOnlyCaptureInstalled) {
         document.addEventListener('click', function (event) {
             if (window.contractorAssistantReadOnly !== true) return;
-            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"], .jstree-contextmenu a, #jstree button, #jstree input, #jstree select, #jstree textarea, .modal .btn-primary')) {
+            if (!event.target.closest('#jstree')) return;
+            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"], .jstree-contextmenu a, #jstree button, #jstree input, #jstree select, #jstree textarea')) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
             }
