@@ -586,6 +586,8 @@
 
     function LoadContractorAssistantTabs(contractId) {
         window.contractorAssistantReadOnly = false;
+        $('#jstree').removeClass('contractor-assistant-readonly');
+        $('#contractorAssistantReadOnlyNote').hide();
         $('#contractorAssistantTabs').hide().empty();
 
         $.ajax({
