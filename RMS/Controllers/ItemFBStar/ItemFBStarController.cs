@@ -553,10 +553,15 @@ public class ItemFBStarController(ApplicationDbContext context) : Controller
         {
             string FBShomareh = request.FBShomareh;
             int Year = request.Year;
-            if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, request.BarAvordId))
+            Guid actualOwnerBarAvordId = await _context.RizMetreStars
+                .Where(x => x.ID == request.Id)
+                .Select(x => x.ItemFBStar.BaravordId)
+                .FirstOrDefaultAsync();
+            if (actualOwnerBarAvordId == Guid.Empty ||
+                await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, actualOwnerBarAvordId))
                 return new JsonResult("READONLY");
 
-            Guid BarAvordUserId = request.BarAvordId;
+            Guid BarAvordUserId = actualOwnerBarAvordId;
             NoeFehrestBaha NoeFBId = request.NoeFBId;
 
             clsRizMetreStar? entity = context.RizMetreStars.Find(request.Id);
