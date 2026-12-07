@@ -11,7 +11,14 @@
     #fosoulTable.contractor-readonly .SaveRMUStyle { opacity:.35 !important; cursor:not-allowed !important; }
     #fosoulTable.contractor-readonly #FaslBody input:not([type=radio]),
     #fosoulTable.contractor-readonly #FaslBody select,
-    #fosoulTable.contractor-readonly #FaslBody textarea { background:#f4f4f4 !important; }
+    #fosoulTable.contractor-readonly #FaslBody textarea {
+        background:#f4f4f4 !important;
+        pointer-events:none !important;
+        user-select:none !important;
+    }
+    #fosoulTable.contractor-readonly #FaslBody .ButtonRowsSaveStyle,
+    #fosoulTable.contractor-readonly #FaslBody .DelRMUStyle,
+    #fosoulTable.contractor-readonly #FaslBody .SaveRMUStyle { pointer-events:none !important; }
 
 	
 	/* نشانگر موس برای کل ردیف‌ها */
