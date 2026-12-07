@@ -1,6 +1,17 @@
 ﻿
 
 <style>
+    #contractorBarAvordTabsHost { margin: 8px 0 14px; }
+    .contractor-baravord-tabs { display:flex; flex-wrap:wrap; gap:22px; border-bottom:1px solid #ddd; }
+    .contractor-baravord-tab { border:0; border-bottom:3px solid transparent; background:#fff; padding:9px 3px; cursor:pointer; color:#555; }
+    .contractor-baravord-tab.active { border-bottom-color:#2675a8; color:#185b85; font-weight:bold; }
+    .contractor-baravord-readonly-note { display:none; color:#8a6d3b; background:#fcf8e3; padding:7px 12px; margin:8px 0; border-radius:4px; }
+    #fosoulTable.contractor-readonly .ButtonRowsSaveStyle,
+    #fosoulTable.contractor-readonly .DelRMUStyle,
+    #fosoulTable.contractor-readonly .SaveRMUStyle { opacity:.35 !important; cursor:not-allowed !important; }
+    #fosoulTable.contractor-readonly #FaslBody input:not([type=radio]),
+    #fosoulTable.contractor-readonly #FaslBody select,
+    #fosoulTable.contractor-readonly #FaslBody textarea { background:#f4f4f4 !important; }
 
 	
 	/* نشانگر موس برای کل ردیف‌ها */
@@ -131,13 +142,100 @@
 							 //  $(this).find("Year").text());
 							 //  //$('#HDFNoeFB').val($(this).find("NoeFB").text());
 						  // });
-						  GetFosoul();
+						  LoadContractorAssistantTabs(viewBag.baId, function () { GetFosoul(); });
 					  },
 					  error: function (response) {
 						  toastr.error('خطا', 'خطا');
 					  }
 		  });
 	}
+
+    function LoadContractorAssistantTabs(barAvordId, done) {
+        $.get('/Operation/GetContractorAssistantTabs', { contractId: barAvordId })
+            .done(function (response) {
+                if (!response || !response.success || !response.items || !response.items.length) {
+                    $('#contractorBarAvordTabsHost').empty().hide();
+                    window.contractorBarAvordReadOnly = false;
+                    if (done) done();
+                    return;
+                }
+                $('#contractorBarAvordTabsHost').show();
+                window.contractorBarAvordTabs = response.items;
+                var html = '<div class="contractor-baravord-tabs">';
+                response.items.forEach(function (item) {
+                    html += '<button type="button" class="contractor-baravord-tab" data-id="' + item.id + '">' +
+                        $('<div/>').text(item.title || '').html() + '</button>';
+                });
+                html += '</div><div id="contractorBarAvordReadOnlyNote" class="contractor-baravord-readonly-note">این رکورد قبلی است و فقط امکان مشاهده دارد.</div>';
+                $('#contractorBarAvordTabsHost').html(html);
+                var active = response.items.find(x => x.id === response.activeId) || response.items[response.items.length - 1];
+                ActivateBarAvordAssistantTab(active, false);
+                if (done) done();
+            })
+            .fail(function () {
+                $('#contractorBarAvordTabsHost').empty().hide();
+                window.contractorBarAvordReadOnly = false;
+                if (done) done();
+            });
+    }
+
+    function ActivateBarAvordAssistantTab(item, reload) {
+        if (!item) return;
+        window.contractorBarAvordReadOnly = item.isEditable !== true;
+        $('#contractorBarAvordTabsHost .contractor-baravord-tab').removeClass('active')
+            .filter('[data-id="' + item.id + '"]').addClass('active');
+        $('#HDFBarAvordUserID').val(item.id);
+        $('#HDFYear').val(item.year);
+        $('#HDFBAType').val(item.type);
+        $('#spanProjectTitle').html($('<div/>').text(item.title || '').html());
+        $('#contractorBarAvordReadOnlyNote').toggle(window.contractorBarAvordReadOnly);
+
+        var map = { '232': 22, '233': 11, '234': 21, '235': 13, '236': 12, '237': 16 };
+        var radios = '';
+        var values = (item.noeFBs || '').split(',').map(x => x.trim()).filter(Boolean);
+        values.forEach(function (value, index) {
+            var id = map[value];
+            if (!id) return;
+            var checked = index === 0 ? 'checked' : '';
+            radios += '<label style="margin-right:10px;"><input type="radio" name="radType" onchange="FBChange(' + id + ')" value="' + id + '" ' + checked + '/> ' + getNoeFBTitle(id) + '</label>';
+        });
+        $('#divFB').html(radios);
+        var selected = $('#divFB input[name="radType"]:checked').val();
+        $('#HDFNoeFB').val(selected || '');
+        ApplyContractorReadOnlyState();
+        if (reload) GetFosoul();
+    }
+
+    function getNoeFBTitle(id) {
+        var names = { 22: 'راهداری', 11: 'ابنیه', 21: 'راه، راه‌آهن و باند فرودگاه', 13: 'تاسیسات برقی', 12: 'تاسیسات مکانیکی', 16: 'مرمت بناهای تاریخی' };
+        return names[id] || '';
+    }
+
+    function ApplyContractorReadOnlyState() {
+        var readOnly = window.contractorBarAvordReadOnly === true;
+        $('#fosoulTable').toggleClass('contractor-readonly', readOnly);
+        $('#FaslBody').find('input,select,textarea,button').prop('disabled', readOnly);
+        $('#divFB input[type="radio"], #chkNonZeroMeghdarFasl').prop('disabled', false);
+        $('#contractorBarAvordReadOnlyNote').toggle(readOnly);
+    }
+
+    $(document).off('click.contractorBarAvordTabs')
+        .on('click.contractorBarAvordTabs', '.contractor-baravord-tab', function () {
+            var id = $(this).data('id');
+            var item = (window.contractorBarAvordTabs || []).find(x => x.id === id);
+            ActivateBarAvordAssistantTab(item, true);
+        });
+
+    if (!window.contractorReadOnlyCaptureInstalled) {
+        document.addEventListener('click', function (event) {
+            if (window.contractorBarAvordReadOnly !== true) return;
+            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"]')) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+        window.contractorReadOnlyCaptureInstalled = true;
+    }
 
 	function FBChange(selectedId)
 	{
@@ -146,6 +244,7 @@
 	}
 </script>
 
+<div id="contractorBarAvordTabsHost" style="display:none"></div>
 <div class="row" style="margin-top:20px">
 	<div class="col-12">
         <div id="tableWrapper" class="table-responsive">
