@@ -81,6 +81,20 @@ function GetFosoul() {
     NoeFBId = parseInt($('#HDFNoeFB').val());
     Year = parseInt($('#HDFYear').val());
     BAType = $('#HDFBAType').val();
+
+    // از ارسال NaN/null به مدل‌بایندر جلوگیری می‌شود؛ شناسه‌های تب باید
+    // پیش از فراخوانی endpoint به شناسه معتبر enum تبدیل شده باشند.
+    if (!BarAvordUserId || !Number.isInteger(NoeFBId) || !Number.isInteger(Year) || Year <= 0) {
+        console.error('[ShowBarAvord] اطلاعات لازم برای بارگذاری فصول معتبر نیست.', {
+            BarAvordUserId: BarAvordUserId,
+            NoeFBId: $('#HDFNoeFB').val(),
+            Year: $('#HDFYear').val(),
+            BAType: BAType
+        });
+        toastr.error('اطلاعات صورت‌وضعیت یا نوع فهرست‌بها معتبر نیست؛ تب را دوباره انتخاب کنید.', 'خطا');
+        return;
+    }
+
     strUrl = '/BaseInfo/GetFosoulForBarAvord';
     if (BAType != 'BarAvord')
         strUrl = '/BaseInfo/GetFosoulForSooratVaziat';
