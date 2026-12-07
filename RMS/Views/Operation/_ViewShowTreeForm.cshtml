@@ -101,6 +101,15 @@
     .form-control{
         direction:rtl;
     }
+
+    /* Keep contractor assistant tabs visible above the tree while scrolling. */
+    .contractor-assistant-tabs-sticky {
+        position: sticky !important;
+        top: 110px;
+        z-index: 1050;
+        background: #fff;
+        padding-top: 6px;
+    }
       
 
 </style>
@@ -775,7 +784,7 @@
 	</div>
 </div> *@
 
-<div id="contractorAssistantTabs" class="nav nav-tabs" role="tablist"
+<div id="contractorAssistantTabs" class="nav nav-tabs contractor-assistant-tabs-sticky" role="tablist"
      style="display:none; direction:rtl; gap:8px; margin:15px 20px 5px; border-bottom:1px solid #ddd;">
 </div>
 
