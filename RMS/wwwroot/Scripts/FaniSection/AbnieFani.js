@@ -509,6 +509,10 @@ function EzafeBahaAbnieFaniPolClick(Id) {
     }
 }
 
+function IsContractorAssistantReadOnly() {
+    return window.contractorAssistantReadOnly === true || $("#jstree").hasClass("contractor-assistant-readonly");
+}
+
 function ShowExistingPol(BarAvordUserId, OpId) {
     $('#HDFOperationId').val(OpId);
     
@@ -587,7 +591,7 @@ function ShowExistingPol(BarAvordUserId, OpId) {
                         <div class="col-2">
                             ${Des}
                         </div>
-                        ${window.contractorAssistantReadOnly !== true ? `<div class="col-1">
+                        ${!IsContractorAssistantReadOnly() ? `<div class="col-1">
                             <i class="fa fa-trash DelRMUStyle" onclick="DeletePolClick('${PolExistingId}')"></i>
                         </div>` : ''}
                     </div>
@@ -603,7 +607,7 @@ function ShowExistingPol(BarAvordUserId, OpId) {
                 //    + ' دهانه، ' + DahaneAbro + ' متری، موقعیت: X: ' + parseInt(x) + ' ، Y: ' + parseInt(y) + '</a></div>';
             });
 
-            if (window.contractorAssistantReadOnly !== true) {
+            if (!IsContractorAssistantReadOnly()) {
             str += `
                     <div class="row col-12 PolExistBodyStyle"
                         onclick="ShowSelctionPol(1, 'New', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '${BarAvordUserId}');">
@@ -1357,7 +1361,7 @@ function ShowSelctionPol(IsNew, PolExistingId, PolNum, GetTedadDahaneh, GetDahan
       </div>
     </div>
 
-    ${window.contractorAssistantReadOnly !== true ? `<div class="row" style="margin-top:20px">
+    ${!IsContractorAssistantReadOnly() ? `<div class="row" style="margin-top:20px">
       <div class="col-md-8">
         <input id="btnAddEditPol-${PolExistingId}" type="button" value="ثبت نهایی پل" onclick="PolInfoInsert()" class="btnSavePlanStyle">
       </div>
@@ -1374,6 +1378,11 @@ function ShowSelctionPol(IsNew, PolExistingId, PolNum, GetTedadDahaneh, GetDahan
 
             //$('#AbnieShow').find('#ViewPol').html(str);
             $('#PolShow-' + PolExistingId).html(str);
+
+            if (IsContractorAssistantReadOnly()) {
+                $("#PolShow-" + PolExistingId).find("[id^='btnAddEditPol-']").closest(".row").remove();
+                $("#PolShow-" + PolExistingId).find(".DelRMUStyle").remove();
+            }
 
 
             $('#ViewEzafeBahaPol-' + PolExistingId).css('display', 'block');
