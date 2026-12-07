@@ -54,39 +54,27 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         var currentEntity = await _context.BaravordUsers
             .AsNoTracking()
-            .Where(x => x.ID == contractId && x.IsDeleted != true)
-            .Select(x => new
-            {
-                x.ID, x.Name, x.Year, x.Type, x.ParentId, x.UserId, x.NoeFBs
-            })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(x => x.ID == contractId && x.IsDeleted != true);
 
         if (currentEntity == null)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
         // Walk up the ParentId chain to find the original estimate and contract.
-        var chain = new List<dynamic>();
-        dynamic cursor = currentEntity;
-        chain.Add(cursor);
-        Guid? parentId = currentEntity.ParentId;
-        while (parentId.HasValue && chain.Count < 6)
+        var chain = new List<clsBaravordUser> { currentEntity };
+        clsBaravordUser cursor = currentEntity;
+        while (cursor.ParentId.HasValue && chain.Count < 6)
         {
             var parent = await _context.BaravordUsers
                 .AsNoTracking()
-                .Where(x => x.ID == parentId.Value && x.IsDeleted != true)
-                .Select(x => new
-                {
-                    x.ID, x.Name, x.Year, x.Type, x.ParentId, x.UserId, x.NoeFBs
-                })
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(x => x.ID == cursor.ParentId.Value && x.IsDeleted != true);
             if (parent == null) break;
             chain.Add(parent);
+            cursor = parent;
             if (parent.Type == NoeBarAvord.BarAvord) break;
-            parentId = parent.ParentId;
         }
 
-        var estimate = chain.FirstOrDefault(x => x.Type == NoeBarAvord.BarAvord);
-        var contract = chain.FirstOrDefault(x => x.Type == NoeBarAvord.Gharardad);
+        clsBaravordUser? estimate = chain.FirstOrDefault(x => x.Type == NoeBarAvord.BarAvord);
+        clsBaravordUser? contract = chain.FirstOrDefault(x => x.Type == NoeBarAvord.Gharardad);
 
         // When opened from the original estimate, find its proposal/contract descendants.
         if (contract == null && currentEntity.Type == NoeBarAvord.BarAvord)
@@ -104,10 +92,6 @@ public class OperationController(ApplicationDbContext context) : Controller
                                 x.Type == NoeBarAvord.Gharardad &&
                                 x.IsDeleted != true)
                     .OrderByDescending(x => x.InsertDateTime)
-                    .Select(x => new
-                    {
-                        x.ID, x.Name, x.Year, x.Type, x.ParentId, x.UserId, x.NoeFBs
-                    })
                     .FirstOrDefaultAsync();
         }
 
