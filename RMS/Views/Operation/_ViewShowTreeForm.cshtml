@@ -133,7 +133,6 @@
 
 <script>
 
-    var isContractorAssistant = @( (User.IsInRole("پیمانکار") || User.IsInRole("peymankar")).ToString().ToLowerInvariant() );
     var showTreeRequestVersion = 0;
 
     $(document).ready(function () {
@@ -233,12 +232,9 @@
     $('#HDFNoeFB').val(selectedId);
     $('#divFB').html(str);
 
-        if (isContractorAssistant) {
-            LoadContractorAssistantTabs(viewBag.baId);
-        } else {
-            $('#contractorAssistantTabs').hide();
-            ShowTree();
-        }
+        // تشخیص نقش و مجوز در سمت سرور انجام می‌شود؛
+        // در صورت غیرپیمانکار بودن، endpoint پاسخ success=false می‌دهد و درخت عادی نمایش داده می‌شود.
+        LoadContractorAssistantTabs(viewBag.baId);
         }
         else
         toastr.info('هیچ پروژه ای انتخاب نشده است', 'اطلاع');
@@ -578,7 +574,15 @@
                 });
 
                 $tabs.show();
-                ActivateContractorAssistantTab(response.items[0], $tabs.children().first());
+
+                // اگر دستیار از داخل گردش یک صورت‌وضعیت باز شده باشد،
+                // همان صورت‌وضعیت به‌صورت پیش‌فرض انتخاب شود.
+                var activeItem = response.items.find(function (item) {
+                    return String(item.id).toLowerCase() === String(response.activeId || contractId).toLowerCase();
+                }) || response.items[0];
+
+                var activeIndex = response.items.indexOf(activeItem);
+                ActivateContractorAssistantTab(activeItem, $tabs.children().eq(activeIndex));
             },
             error: function () {
                 $('#contractorAssistantTabs').hide().empty();
