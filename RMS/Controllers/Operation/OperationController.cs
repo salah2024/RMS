@@ -94,13 +94,24 @@ public class OperationController(ApplicationDbContext context) : Controller
                     .OrderByDescending(x => x.InsertDateTime)
                     .FirstOrDefaultAsync();
         }
+        else if (contract == null && currentEntity.Type == NoeBarAvord.PishnahadGhaimat)
+        {
+            contract = await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.ParentId == currentEntity.ID &&
+                            x.Type == NoeBarAvord.Gharardad &&
+                            x.IsDeleted != true)
+                .OrderByDescending(x => x.InsertDateTime)
+                .FirstOrDefaultAsync();
+        }
 
         Guid accessRootId = contract?.ID ?? (estimate?.ID ?? currentEntity.ID);
         bool canAccess =
             (contract != null && contract.UserId == userId) ||
             (estimate != null && estimate.UserId == userId) ||
             await _context.BaravordUserAccesses.AnyAsync(x =>
-                x.BaravordUserId == accessRootId &&
+                (x.BaravordUserId == accessRootId ||
+                 (estimate != null && x.BaravordUserId == estimate.ID) ||
+                 (contract != null && x.BaravordUserId == contract.ID)) &&
                 x.UserId == currentUserId &&
                 x.IsDeleted != true) ||
             await _context.WorkflowAssignments.AnyAsync(a =>
