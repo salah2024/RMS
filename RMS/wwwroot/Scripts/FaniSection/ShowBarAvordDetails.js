@@ -1574,6 +1574,10 @@ function refreshBaseItem(object, Shomareh, Code) {
 
     BAType = $('#HDFBAType').val();
 
+    if (!BarAvordUserId || !Number.isInteger(NoeFBId) || !Number.isInteger(Year) || Year <= 0) {
+        console.warn('[ShowBarAvord] درخواست به‌روزرسانی فصل به‌دلیل شناسه یا سال نامعتبر ارسال نشد.');
+        return;
+    }
 
     var vardata = new Object();
     vardata.BarAvordUserId = BarAvordUserId;
