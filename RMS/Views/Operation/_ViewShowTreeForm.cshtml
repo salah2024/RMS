@@ -657,6 +657,8 @@
         $('#HDFBAType').val(item.type);
         $('#HDFYear').val(item.year);
         $('#spanProjectTitle').text(item.title);
+        window.contractorAssistantReadOnly = item.isEditable !== true;
+        $('#contractorAssistantReadOnlyNote').toggle(window.contractorAssistantReadOnly);
         ShowTree();
     }
 
@@ -664,6 +666,17 @@
         var item = $(this).data('assistant-tab');
         if (item) ActivateContractorAssistantTab(item, $(this));
     });
+
+    if (!window.contractorAssistantReadOnlyCaptureInstalled) {
+        document.addEventListener('click', function (event) {
+            if (window.contractorAssistantReadOnly !== true) return;
+            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"], .jstree-contextmenu a')) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+        window.contractorAssistantReadOnlyCaptureInstalled = true;
+    }
 
     function GetTreeForOneOperation() {
     debugger;
@@ -816,6 +829,7 @@
 	</div>
 </div> *@
 
+<div id="contractorAssistantReadOnlyNote" style="display:none;color:#8a6d3b;margin:4px 20px;">این رکورد قبلی است و فقط امکان مشاهده دارد.</div>
 <div id="contractorAssistantTabs" class="nav nav-tabs contractor-assistant-tabs-sticky" role="tablist"
      style="display:none; direction:rtl; gap:8px; margin:15px 20px 5px; border-bottom:1px solid #ddd;">
 </div>
