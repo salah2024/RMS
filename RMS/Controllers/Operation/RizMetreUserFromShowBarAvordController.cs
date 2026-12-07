@@ -1017,6 +1017,9 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
                     await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, FB.BarAvordId))
                     return new JsonResult("READONLY");
 
+                if (FB != null)
+                    BarAvordUserId = FB.BarAvordId;
+
                 decimal dBahayeVahed = 0;
 
                 if (FB != null)
