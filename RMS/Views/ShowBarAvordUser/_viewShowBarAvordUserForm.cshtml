@@ -195,7 +195,7 @@
         $('#HDFBAType').val(item.type);
         $('#spanProjectTitle').html($('<div/>').text(item.title || '').html());
 
-        var map = { '232': 22, '233': 11, '234': 21, '235': 13, '236': 12, '237': 16 };
+        var map = { '22': 22, '11': 11, '21': 21, '13': 13, '12': 12, '16': 16, '232': 22, '233': 11, '234': 21, '235': 13, '236': 12, '237': 16 };
         var radios = '';
         var values = (item.noeFBs || '').split(',').map(x => x.trim()).filter(Boolean);
         values.forEach(function (value, index) {
