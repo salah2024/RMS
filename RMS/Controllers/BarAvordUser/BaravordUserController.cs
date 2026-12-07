@@ -690,6 +690,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         Guid FBId = new Guid();
         int Year = request.Year;
         Guid BarAvordId = request.BarAvordId;
+        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
+            return new JsonResult("READONLY");
         NoeFehrestBaha NoeFB = request.NoeFB;
         clsFB? currentFb = new clsFB();
         if (request.FBId == "")
@@ -774,6 +776,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         try
         {
             Guid BarAvordId = request.BarAvordUserId;
+            if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
+                return new JsonResult("READONLY");
             int Year = request.Year;
             string Shomareh = request.itemFbShomareh.Trim();
             string Code = Shomareh.Substring(0, 2);
@@ -955,6 +959,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         try
         {
             Guid BarAvordId = request.BarAvordUserId;
+            if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
+                return new JsonResult("READONLY");
             int Year = request.Year;
             string Shomareh = request.itemFbShomareh.Trim();
             string Code = Shomareh.Substring(0, 2);
@@ -1140,6 +1146,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
 
             clsItemFBStar? itemFBStar = _context.ItemFBStars.FirstOrDefault(x => x.ID == ItemStarId);
+            if (itemFBStar != null &&
+                await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, itemFBStar.BaravordId))
+                return new JsonResult("READONLY");
             if (itemFBStar != null)
             {
                 itemFBStar.ItemZaribStar = ItemZarib;
