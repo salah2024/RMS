@@ -425,7 +425,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         var sooratVaziat = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
             x.ID == request.Id &&
             x.Type == NoeBarAvord.SooratVaziat &&
-            x.UserId == currentUserId &&
             (x.IsDeleted == false || x.IsDeleted == null));
 
         if (sooratVaziat == null || !sooratVaziat.ParentId.HasValue)
@@ -528,8 +527,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                   BUType = BU.Type,
                                   FromDate = BU.FromDate,
                                   ToDate = BU.ToDate,
-                                  CanEdit = BU.UserId == currentUserId &&
-                                      !_context.BarAvordProjectionWorkFlows
+                                  CanEdit = !_context.BarAvordProjectionWorkFlows
                                           .Where(p => p.BarAvordUserId == BU.ID && p.IsDeleted != true)
                                           .OrderByDescending(p => p.InsertDateTime)
                                           .Select(p => p.IsComplete)
