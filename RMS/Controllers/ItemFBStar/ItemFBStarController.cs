@@ -239,9 +239,6 @@ public class ItemFBStarController(ApplicationDbContext context) : Controller
     [HttpPost]
     public JsonResult GetCurrentRizMetreStarForShowBarAvord([FromBody] GetCurrentRizMetreStarForShowBarAvordDto request)
     {
-        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordUserId))
-            return new JsonResult("READONLY");
-
         Guid BarAvordUserId = request.BarAvordUserId;
         string ItemFBShomareh = request.ItemFBShomareh.Trim();
         NoeFehrestBaha NoeFBId = request.NoeFBId;
