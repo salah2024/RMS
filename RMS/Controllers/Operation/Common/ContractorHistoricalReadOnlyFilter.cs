@@ -40,6 +40,31 @@ public sealed class ContractorHistoricalReadOnlyFilter(ApplicationDbContext cont
             return;
         }
 
+        foreach (var actionArgument in contextExecuting.ActionArguments)
+        {
+            if (!OwnerPropertyNames.Any(name =>
+                    string.Equals(name, actionArgument.Key, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            Guid directOwnerId = actionArgument.Value switch
+            {
+                Guid guid => guid,
+                string text when Guid.TryParse(text, out Guid parsed) => parsed,
+                _ => Guid.Empty
+            };
+
+            if (directOwnerId != Guid.Empty &&
+                await ContractorBarAvordEditGuard.IsReadOnlyAsync(
+                    context, contextExecuting.HttpContext.User, directOwnerId))
+            {
+                contextExecuting.Result = new JsonResult("READONLY")
+                {
+                    StatusCode = StatusCodes.Status403Forbidden
+                };
+                return;
+            }
+        }
+
         foreach (object? argument in contextExecuting.ActionArguments.Values)
         {
             if (argument == null) continue;
