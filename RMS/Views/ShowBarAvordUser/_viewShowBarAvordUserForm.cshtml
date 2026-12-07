@@ -5,9 +5,13 @@
     .contractor-baravord-tabs { display:flex; flex-wrap:wrap; gap:22px; border-bottom:1px solid #ddd; }
     .contractor-baravord-tab { border:0; border-bottom:3px solid transparent; background:#fff; padding:9px 3px; cursor:pointer; color:#555; }
     .contractor-baravord-tab.active { border-bottom-color:#2675a8; color:#185b85; font-weight:bold; }
-    #fosoulTable.contractor-readonly .ButtonRowsSaveStyle,
-    #fosoulTable.contractor-readonly .DelRMUStyle,
-    #fosoulTable.contractor-readonly .SaveRMUStyle { opacity:.35 !important; cursor:not-allowed !important; }
+    /* در سوابق فقط عملیات تغییردهنده حذف می‌شوند؛ ابزارهای مشاهده باقی می‌مانند. */
+    #fosoulTable.contractor-readonly #FaslBody .ButtonRowsSaveStyle,
+    #fosoulTable.contractor-readonly #FaslBody .DelRMUStyle,
+    #fosoulTable.contractor-readonly #FaslBody i.fa-save.SaveRMUStyle,
+    #fosoulTable.contractor-readonly #FaslBody [onclick*="Delete"],
+    #fosoulTable.contractor-readonly #FaslBody [onclick*="Save"],
+    #fosoulTable.contractor-readonly #FaslBody [onclick*="Update"] { display:none !important; }
     #fosoulTable.contractor-readonly #FaslBody input:not([type=radio]),
     #fosoulTable.contractor-readonly #FaslBody select,
     #fosoulTable.contractor-readonly #FaslBody textarea {
@@ -219,7 +223,8 @@
     function ApplyContractorReadOnlyState() {
         var readOnly = window.contractorBarAvordReadOnly === true;
         $('#fosoulTable').toggleClass('contractor-readonly', readOnly);
-        $('#FaslBody').find('input,select,textarea,button').prop('disabled', readOnly);
+        // کنترل‌های ورود اطلاعات قفل می‌شوند؛ دکمه‌های مشاهده نباید غیرفعال شوند.
+        $('#FaslBody').find('input,select,textarea').prop('disabled', readOnly);
         $('#divFB input[type="radio"], #chkNonZeroMeghdarFasl').prop('disabled', false);
     }
 
@@ -234,7 +239,7 @@
         document.addEventListener('click', function (event) {
             if (window.contractorBarAvordReadOnly !== true) return;
             if (!event.target.closest('#fosoulTable, #PopupShowSelectTajmie, #PopupViewDes')) return;
-            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"]')) {
+            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, i.fa-save.SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"]')) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
             }
