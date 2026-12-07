@@ -123,18 +123,23 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         var tabs = new List<object>();
 
-        // برآورد اولیه باید در کنار صورت‌وضعیت‌ها به‌صورت تب قابل مشاهده باشد.
-        if (estimate != null)
+        // در ساختار فعلی، رکورد برآورد اولیه پس از تأیید نهایی پیشنهاد قیمت
+        // به‌جای ایجاد رکورد جدید، به قرارداد تبدیل می‌شود (Type همان رکورد تغییر می‌کند).
+        // بنابراین اگر ancestor مستقلی با Type=BarAvord وجود نداشت، خود رکورد قرارداد
+        // همان برآورد اولیه است و باید به‌صورت تب فقط‌خواندنی نمایش داده شود.
+        var initialEstimateTab = estimate ?? contract;
+        if (initialEstimateTab != null)
         {
-            bool estimateReadOnly = await ContractorBarAvordEditGuard.IsReadOnlyAsync(
-                _context, User, estimate.ID);
+            bool estimateReadOnly = estimate == null ||
+                await ContractorBarAvordEditGuard.IsReadOnlyAsync(
+                    _context, User, initialEstimateTab.ID);
             tabs.Add(new
             {
-                id = estimate.ID,
-                title = estimate.Name,
-                year = estimate.Year,
-                type = estimate.Type.ToString(),
-                noeFBs = estimate.NoeFBs,
+                id = initialEstimateTab.ID,
+                title = initialEstimateTab.Name,
+                year = initialEstimateTab.Year,
+                type = initialEstimateTab.Type.ToString(),
+                noeFBs = initialEstimateTab.NoeFBs,
                 isEditable = !estimateReadOnly
             });
         }
