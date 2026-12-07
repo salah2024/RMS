@@ -65,10 +65,12 @@
             overflow: visible !important;
         }
 
-        /* نوار دوم در جریان عادی صفحه باقی بماند و زیر منوی پروفایل باشد. */
+        /* نوار منوهای اصلی زیر نوار پروفایل ثابت بماند و همراه محتوای صفحه اسکرول نشود. */
         .modern-ribbon {
-            position: relative !important;
-            z-index: 100 !important;
+            position: sticky !important;
+            top: 50px;
+            z-index: 1100 !important;
+            background-color: #fff;
         }
 
         /* منوهای بازشونده نوار اصلی بالاتر از سایر اجزای صفحه باشند. */
