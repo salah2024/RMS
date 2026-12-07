@@ -587,9 +587,9 @@ function ShowExistingPol(BarAvordUserId, OpId) {
                         <div class="col-2">
                             ${Des}
                         </div>
-                        <div class="col-1">
+                        ${window.contractorAssistantReadOnly !== true ? `<div class="col-1">
                             <i class="fa fa-trash DelRMUStyle" onclick="DeletePolClick('${PolExistingId}')"></i>
-                        </div>
+                        </div>` : ''}
                     </div>
                     <div id="PolShow-${PolExistingId}" style="width:100%"></div>
                     <div style="margin-top:10px" class="row col-12" id="ViewRizMetrePol-${PolExistingId}"></div>
@@ -1357,11 +1357,11 @@ function ShowSelctionPol(IsNew, PolExistingId, PolNum, GetTedadDahaneh, GetDahan
       </div>
     </div>
 
-    <div class="row" style="margin-top:20px">
+    ${window.contractorAssistantReadOnly !== true ? `<div class="row" style="margin-top:20px">
       <div class="col-md-8">
         <input id="btnAddEditPol-${PolExistingId}" type="button" value="ثبت نهایی پل" onclick="PolInfoInsert()" class="btnSavePlanStyle">
       </div>
-    </div>
+    </div>` : ''}
 
   </div>
 
