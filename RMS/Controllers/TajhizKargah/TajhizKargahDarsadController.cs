@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RMS.Controllers.TajhizKargah.Dto;
+using RMS.Controllers.Operation.Common;
 using RMS.Models.Common;
 using RMS.Models.Common.Dto;
 using RMS.Models.Entity;
@@ -72,6 +73,10 @@ public class TajhizKargahDarsadController(ApplicationDbContext context) : Contro
         try
         {
             Guid BarAvordId = request.BarAvordUserId;
+            if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
+                return new JsonResult("READONLY");
+            if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
+                return new JsonResult("READONLY");
             NoeFehrestBaha NoeFBId = request.NoeFB;
             int Year = request.Year;
 
