@@ -130,11 +130,21 @@
 
     #jstree.contractor-assistant-readonly input,
     #jstree.contractor-assistant-readonly select,
-    #jstree.contractor-assistant-readonly textarea,
-    #jstree.contractor-assistant-readonly button {
+    #jstree.contractor-assistant-readonly textarea {
         pointer-events: none !important;
         user-select: none !important;
         opacity: .65;
+    }
+
+    /* حذف کنترل‌های ثبت/ویرایش/حذف از برآورد و صورت‌وضعیت‌های قبلی؛
+       لینک‌ها و کنترل‌های بازکردن جزئیات برای مشاهده حفظ می‌شوند. */
+    #jstree.contractor-assistant-readonly .ButtonRowsSaveStyle,
+    #jstree.contractor-assistant-readonly .DelRMUStyle,
+    #jstree.contractor-assistant-readonly i.fa-save.SaveRMUStyle,
+    #jstree.contractor-assistant-readonly [onclick*="Delete"],
+    #jstree.contractor-assistant-readonly [onclick*="Save"],
+    #jstree.contractor-assistant-readonly [onclick*="Update"] {
+        display: none !important;
     }
 
     .contractor-assistant-tabs-sticky .contractor-assistant-tab.active,
@@ -682,7 +692,7 @@
         document.addEventListener('click', function (event) {
             if (window.contractorAssistantReadOnly !== true) return;
             if (!event.target.closest('#jstree')) return;
-            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"], .jstree-contextmenu a, #jstree [onclick], #jstree a.btn, #jstree .btn, #jstree button, #jstree input, #jstree select, #jstree textarea')) {
+            if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, i.fa-save.SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"]')) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
             }
