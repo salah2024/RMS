@@ -1581,6 +1581,7 @@ function refreshBaseItem(object, Shomareh, Code) {
 
     var vardata = new Object();
     vardata.BarAvordUserId = BarAvordUserId;
+    vardata.Shomareh = Shomareh || "";
     vardata.Code = Code || "";
     vardata.Year = Year;
     vardata.NoeFBId = NoeFBId;
