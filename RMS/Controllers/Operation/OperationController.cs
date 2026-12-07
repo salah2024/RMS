@@ -123,21 +123,6 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         var tabs = new List<object>();
 
-        if (estimate != null)
-        {
-            bool estimateReadOnly = await ContractorBarAvordEditGuard.IsReadOnlyAsync(
-                _context, User, estimate.ID);
-            tabs.Add(new
-            {
-                id = estimate.ID,
-                title = estimate.Name,
-                year = estimate.Year,
-                type = estimate.Type.ToString(),
-                noeFBs = estimate.NoeFBs,
-                isEditable = !estimateReadOnly
-            });
-        }
-
         if (contract != null)
         {
             var statements = await _context.BaravordUsers
