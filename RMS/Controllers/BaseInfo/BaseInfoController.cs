@@ -281,12 +281,30 @@ public class BaseInfoController(ApplicationDbContext context) : Controller
     }
 
     [HttpPost]
-    public async Task<JsonResult> GetFosoulForSooratVaziat([FromBody] GetFosoulForBAAndSVInputDto request)
+    public async Task<IActionResult> GetFosoulForSooratVaziat([FromBody] GetFosoulForBAAndSVInputDto? request)
     {
+        // ممکن است به‌علت درخواست بدون بدنه یا JSON نامعتبر، مدل از Body ساخته نشود.
+        // قبل از دسترسی به فیلدها، درخواست را اعتبارسنجی می‌کنیم تا NullReference رخ ندهد.
+        if (request == null)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = "اطلاعات درخواست بارگذاری فصول صورت‌وضعیت ارسال نشده است."
+            });
+        }
+
+        if (request.BarAvordUserId == Guid.Empty || !Enum.IsDefined(typeof(NoeFehrestBaha), request.NoeFBId) || request.Year <= 0)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = "شناسه صورت‌وضعیت، نوع فهرست‌بها یا سال معتبر نیست."
+            });
+        }
+
         Guid BarAvordUserId = request.BarAvordUserId;
-        NoeFehrestBaha NoeFBId = request.NoeFBId;
-        int Year = request.Year;
-        string Code = request.Code;
+        string? Code = request.Code;
 
         //List<GetFosoulOutputDto> Fosoul = await showBarAvord.AllFosoulBarAvord(request, BaravordUser, _context);
 
@@ -309,10 +327,10 @@ public class BaseInfoController(ApplicationDbContext context) : Controller
         {
 
             ResultGetFosoulForSooratVaziatDto Result = await showBarAvord.fnGetFosoulForSooratVaziat(request, BaravordUser, _context);
-            if (Code != "")
+            if (!string.IsNullOrWhiteSpace(Code))
             {
                 GetFosoulOutputDto? Fasl = Result.Fosoul.FirstOrDefault(x => x.Code == Code);
-                if (Fasl!=null) 
+                if (Fasl != null)
                     Result.CurrentFasl = Fasl;
             }
             return new JsonResult(Result);
