@@ -128,6 +128,15 @@
         color: #555;
     }
 
+    #jstree.contractor-assistant-readonly input,
+    #jstree.contractor-assistant-readonly select,
+    #jstree.contractor-assistant-readonly textarea,
+    #jstree.contractor-assistant-readonly button {
+        pointer-events: none !important;
+        user-select: none !important;
+        opacity: .65;
+    }
+
     .contractor-assistant-tabs-sticky .contractor-assistant-tab.active,
     .contractor-assistant-tabs-sticky .contractor-assistant-tab.active:hover,
     .contractor-assistant-tabs-sticky .contractor-assistant-tab.active:focus {
@@ -660,6 +669,7 @@
         $('#spanProjectTitle').text(item.title);
         window.contractorAssistantReadOnly = item.isEditable !== true;
         $('#contractorAssistantReadOnlyNote').toggle(window.contractorAssistantReadOnly);
+        $('#jstree').toggleClass('contractor-assistant-readonly', window.contractorAssistantReadOnly);
         ShowTree();
     }
 
