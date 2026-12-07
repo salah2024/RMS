@@ -407,6 +407,77 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
     }
 
     [HttpPost]
+    public async Task<JsonResult> UpdateSooratVaziat([FromBody] UpdateSooratVaziatDto request)
+    {
+        if (request == null || request.Id == Guid.Empty || string.IsNullOrWhiteSpace(request.Title))
+            return new JsonResult(new { success = false, message = "عنوان صورت وضعیت الزامی است." });
+
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null ||
+            !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
+            return new JsonResult(new { success = false, message = "دسترسی لازم برای ویرایش صورت وضعیت را ندارید." });
+
+        Guid currentUserId = Guid.Parse(currentUser.Id);
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+        var sooratVaziat = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
+            x.ID == request.Id &&
+            x.Type == NoeBarAvord.SooratVaziat &&
+            x.UserId == currentUserId &&
+            (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (sooratVaziat == null || !sooratVaziat.ParentId.HasValue)
+        {
+            await transaction.RollbackAsync();
+            return new JsonResult(new { success = false, message = "صورت وضعیت موردنظر یافت نشد یا متعلق به شما نیست." });
+        }
+
+        var contract = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
+            x.ID == sooratVaziat.ParentId.Value &&
+            x.Type == NoeBarAvord.Gharardad &&
+            (x.IsDeleted == false || x.IsDeleted == null));
+
+        bool canAccessContract = contract != null &&
+            (contract.UserId == currentUserId ||
+             await _context.BaravordUserAccesses.AnyAsync(a =>
+                 a.BaravordUserId == contract.ID &&
+                 a.UserId == currentUser.Id &&
+                 (a.IsDeleted == false || a.IsDeleted == null)));
+
+        if (!canAccessContract)
+        {
+            await transaction.RollbackAsync();
+            return new JsonResult(new { success = false, message = "دسترسی به قرارداد والد صورت وضعیت وجود ندارد." });
+        }
+
+        var latestProjection = await _context.BarAvordProjectionWorkFlows
+            .Where(p => p.BarAvordUserId == sooratVaziat.ID && p.IsDeleted != true)
+            .OrderByDescending(p => p.InsertDateTime)
+            .FirstOrDefaultAsync();
+
+        if (latestProjection?.IsComplete == true)
+        {
+            await transaction.RollbackAsync();
+            return new JsonResult(new
+            {
+                success = false,
+                message = "پس از تکمیل گردش صورت وضعیت، ویرایش عنوان و تاریخ امکان‌پذیر نیست."
+            });
+        }
+
+        sooratVaziat.Name = request.Title.Trim();
+        sooratVaziat.FromDate = string.IsNullOrWhiteSpace(request.FromDate) ? null : request.FromDate.Trim();
+        sooratVaziat.ToDate = string.IsNullOrWhiteSpace(request.ToDate) ? null : request.ToDate.Trim();
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return new JsonResult(new { success = true, message = "اطلاعات صورت وضعیت با موفقیت ویرایش شد." });
+    }
+
+    [HttpPost]
     public async Task<JsonResult> ListSooratVaziat([FromBody] ListSooratVaziatDto request)
     {
         var currentUser = await _userManager.GetUserAsync(User);
@@ -457,6 +528,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                   BUType = BU.Type,
                                   FromDate = BU.FromDate,
                                   ToDate = BU.ToDate,
+                                  CanEdit = BU.UserId == currentUserId &&
+                                      !_context.BarAvordProjectionWorkFlows
+                                          .Where(p => p.BarAvordUserId == BU.ID && p.IsDeleted != true)
+                                          .OrderByDescending(p => p.InsertDateTime)
+                                          .Select(p => p.IsComplete)
+                                          .FirstOrDefault()
                               }).OrderBy(x => x.BUNum).ToListAsync();
 
         List<ResultCalculateBarAvordDto> lstCalBA = new List<ResultCalculateBarAvordDto>();
