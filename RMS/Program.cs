@@ -7,6 +7,7 @@ using QuestPDF.Drawing;
 using QuestPDF.Infrastructure;
 using RMS.Controllers.RegisterInPanel.Dto;
 using RMS.Interfaces.Workflow;
+using RMS.Controllers.Operation.Common;
 using RMS.Services.Workflow;
 using System.Security.Claims;
 
@@ -80,8 +81,10 @@ builder.Services.AddControllersWithViews(options =>
         .Build();
 
     options.Filters.Add(new AuthorizeFilter(policy));
+    options.Filters.AddService<ContractorHistoricalReadOnlyFilter>();
 });
 
+builder.Services.AddScoped<ContractorHistoricalReadOnlyFilter>();
 builder.Services.AddScoped<IWorkflowQueryService, WorkflowQueryService>();
 builder.Services.AddScoped<IWorkflowCommandService, WorkflowCommandService>();
 builder.Services.AddScoped<IWorkflowStepCommandService,WorkflowStepCommandService>();
