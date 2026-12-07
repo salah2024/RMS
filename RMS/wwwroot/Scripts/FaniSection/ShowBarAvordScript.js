@@ -101,6 +101,7 @@ function GetFosoul() {
             Fosoul = response.fosoul;
             lstVaheds = response.lstVaheds;
             renderTableFosoul(response);
+            if (typeof ApplyContractorReadOnlyState === 'function') ApplyContractorReadOnlyState();
 
 
             if (BAType != 'BarAvord') {
