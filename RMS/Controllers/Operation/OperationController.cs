@@ -107,7 +107,8 @@ public class OperationController(ApplicationDbContext context) : Controller
             (contract != null && contract.UserId == userId) ||
             (estimate != null && estimate.UserId == userId) ||
             await _context.BaravordUserAccesses.AnyAsync(x =>
-                (x.BaravordUserId == accessRootId ||
+                (x.BaravordUserId == currentEntity.ID ||
+                 x.BaravordUserId == accessRootId ||
                  (estimate != null && x.BaravordUserId == estimate.ID) ||
                  (contract != null && x.BaravordUserId == contract.ID)) &&
                 x.UserId == currentUserId &&
