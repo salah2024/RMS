@@ -41,69 +41,110 @@ public class OperationController(ApplicationDbContext context) : Controller
         if (!Guid.TryParse(currentUserId, out Guid userId))
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
-        var contract = await _context.BaravordUsers
+        // شناسه‌ای که از GetViewBag می‌آید ممکن است قرارداد یا خود صورت‌وضعیت جاری باشد.
+        var currentEntity = await _context.BaravordUsers
             .AsNoTracking()
-            .Where(x => x.ID == contractId &&
-                        x.Type == NoeBarAvord.Gharardad &&
+            .Where(x => x.ID == contractId && x.IsDeleted != true)
+            .Select(x => new
+            {
+                x.ID,
+                x.Name,
+                x.Year,
+                x.Type,
+                x.ParentId,
+                x.UserId
+            })
+            .FirstOrDefaultAsync();
+
+        if (currentEntity == null)
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        Guid rootId = currentEntity.Type == NoeBarAvord.SooratVaziat
+            ? currentEntity.ParentId ?? Guid.Empty
+            : currentEntity.ID;
+
+        if (rootId == Guid.Empty)
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        var root = await _context.BaravordUsers
+            .AsNoTracking()
+            .Where(x => x.ID == rootId &&
+                        (x.Type == NoeBarAvord.Gharardad ||
+                         x.Type == NoeBarAvord.PishnahadGhaimat ||
+                         x.Type == NoeBarAvord.BarAvord) &&
                         x.IsDeleted != true)
             .Select(x => new
             {
                 x.ID,
                 x.Name,
                 x.Year,
+                x.Type,
                 x.UserId
             })
             .FirstOrDefaultAsync();
 
-        if (contract == null)
+        if (root == null)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
-        bool canAccessContract = contract.UserId == userId ||
+        bool canAccessRoot =
+            root.UserId == userId ||
             await _context.BaravordUserAccesses.AnyAsync(x =>
-                x.BaravordUserId == contractId &&
+                x.BaravordUserId == rootId &&
                 x.UserId == currentUserId &&
-                x.IsDeleted != true);
+                x.IsDeleted != true) ||
+            await _context.WorkflowAssignments.AnyAsync(a =>
+                a.WorkflowInstance.EntityId == currentEntity.ID &&
+                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                a.UserId == currentUserId);
 
-        if (!canAccessContract)
+        if (!canAccessRoot)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
-
-        var sooratVaziats = await _context.BaravordUsers
-            .AsNoTracking()
-            .Where(x => x.ParentId == contractId &&
-                        x.Type == NoeBarAvord.SooratVaziat &&
-                        x.IsDeleted != true)
-            .OrderBy(x => x.Num)
-            .ThenBy(x => x.InsertDateTime)
-            .Select(x => new
-            {
-                x.ID,
-                x.Name,
-                x.Year
-            })
-            .ToListAsync();
 
         var tabs = new List<object>
         {
             new
             {
-                id = contract.ID,
-                title = "برآورد " + contract.Name,
-                year = contract.Year,
-                type = NoeBarAvord.Gharardad.ToString()
+                id = root.ID,
+                title = "برآورد " + root.Name,
+                year = root.Year,
+                type = root.Type.ToString()
             }
         };
 
-        tabs.AddRange(sooratVaziats.Select(x => (object)new
+        // صورت‌وضعیت‌ها فقط زیر قرارداد قرار می‌گیرند.
+        if (root.Type == NoeBarAvord.Gharardad)
         {
-            id = x.ID,
-            title = "صورت وضعیت " + x.Name,
-            year = x.Year,
-            type = NoeBarAvord.SooratVaziat.ToString()
-        }));
+            var sooratVaziats = await _context.BaravordUsers
+                .AsNoTracking()
+                .Where(x => x.ParentId == root.ID &&
+                            x.Type == NoeBarAvord.SooratVaziat &&
+                            x.IsDeleted != true)
+                .OrderBy(x => x.Num)
+                .ThenBy(x => x.InsertDateTime)
+                .Select(x => new
+                {
+                    x.ID,
+                    x.Name,
+                    x.Year
+                })
+                .ToListAsync();
 
-        return new JsonResult(new { success = true, items = tabs });
+            tabs.AddRange(sooratVaziats.Select(x => (object)new
+            {
+                id = x.ID,
+                title = "صورت وضعیت " + x.Name,
+                year = x.Year,
+                type = NoeBarAvord.SooratVaziat.ToString()
+            }));
+        }
+
+        return new JsonResult(new
+        {
+            success = true,
+            activeId = currentEntity.ID,
+            items = tabs
+        });
     }
-
 
     public JsonResult GetTree([FromBody] GetTreeInputDto request)
     {
