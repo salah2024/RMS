@@ -50,5 +50,6 @@ public class SVToShowDto
     public string BUInsertDateSolar { get; set; }
     public NoeBarAvord BUType { get; set; }
     public ResultCalculateBarAvordDto CalculateBarAvord { get; set;  }
+    public bool CanEdit { get; set; }
 
 }
