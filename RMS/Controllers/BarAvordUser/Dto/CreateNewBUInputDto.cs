@@ -20,4 +20,13 @@ namespace RMS.Controllers.BarAvordUser.Dto
         public string? FromDate { get; set;  }
         public string? ToDate { get; set; }
     }
+
+    public class UpdateSooratVaziatDto
+    {
+        public Guid Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string? FromDate { get; set; }
+        public string? ToDate { get; set; }
+    }
+
 }
