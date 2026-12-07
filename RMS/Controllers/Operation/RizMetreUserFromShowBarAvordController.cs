@@ -738,9 +738,6 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
         int LevelNumber = request.LevelNumber;
 
         int Year = request.Year;
-        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, request.BarAvordUserId))
-            return new JsonResult("READONLY");
-
         Guid BarAvordId = request.BarAvordUserId;
         NoeFehrestBaha NoeFBId = request.NoeFBId;
         string Code = request.Code;
@@ -760,6 +757,14 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
         clsRizMetreUsers? entity = await context.RizMetreUserses.FirstOrDefaultAsync(x => x.ID == Id);
         if (entity == null)
             return new JsonResult("NOK");
+
+        clsFB? currentFb = await context.FBs.FirstOrDefaultAsync(x => x.ID == entity.FBId);
+        if (currentFb == null)
+            return new JsonResult("NOK");
+
+        BarAvordId = currentFb.BarAvordId;
+        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
+            return new JsonResult("READONLY");
 
         entity.Sharh = Sharh;
         entity.TajmieItem = TajmieItem;
@@ -787,7 +792,6 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
 
         decimal dBahayeVahed = 0;
 
-        clsFB? currentFb = await context.FBs.FirstOrDefaultAsync(x => x.ID == entity.FBId);
         if (currentFb != null)
         {
 
@@ -1009,6 +1013,10 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
             if (entity != null)
             {
                 clsFB? FB = context.FBs.FirstOrDefault(x => x.ID == entity.FBId);
+                if (FB != null &&
+                    await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, FB.BarAvordId))
+                    return new JsonResult("READONLY");
+
                 decimal dBahayeVahed = 0;
 
                 if (FB != null)
