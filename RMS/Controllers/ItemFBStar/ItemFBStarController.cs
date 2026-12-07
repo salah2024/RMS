@@ -67,11 +67,9 @@ public class ItemFBStarController(ApplicationDbContext context) : Controller
     public async Task<JsonResult> UpdateItemFBStar([FromBody] UpdateItemFBStarDto request)
     {
         int Year = request.Year;
-        if (itemFBStar != null && await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, itemFBStar.BaravordId))
-            return new JsonResult("READONLY");
-        if (itemFBStar != null && await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, itemFBStar.BaravordId))
-            return new JsonResult("READONLY");
         clsItemFBStar? itemFBStar = _context.ItemFBStars.FirstOrDefault(x => x.ID == request.Id);
+        if (itemFBStar != null && await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, itemFBStar.BaravordId))
+            return new JsonResult("READONLY");
         if (itemFBStar != null)
         {
             _context.Entry(itemFBStar).CurrentValues.SetValues(new
@@ -154,6 +152,8 @@ public class ItemFBStarController(ApplicationDbContext context) : Controller
     {
         int Year = request.Year;
         clsItemFBStar? itemFBStar = _context.ItemFBStars.FirstOrDefault(x => x.ID == request.Id);
+        if (itemFBStar != null && await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, itemFBStar.BaravordId))
+            return new JsonResult("READONLY");
         if (itemFBStar != null)
         {
             _context.ItemFBStars.Remove(itemFBStar);
@@ -272,6 +272,8 @@ public class ItemFBStarController(ApplicationDbContext context) : Controller
         string FBShomareh = request.Shomareh.Trim();
         int Year = request.Year;
         Guid BarAvordUserId = request.BarAvordUserId;
+        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordUserId))
+            return new JsonResult("READONLY");
         NoeFehrestBaha NoeFBId = request.NoeFBId;
 
 
@@ -409,6 +411,7 @@ public class ItemFBStarController(ApplicationDbContext context) : Controller
         int Year = request.Year;
         NoeFehrestBaha NoeFBId = request.NoeFB;
 
+        Guid Id = request.Id;
         Guid ownerBarAvordId = await _context.RizMetreStars
             .Where(x => x.ID == Id)
             .Select(x => x.ItemFBStar.BaravordId)
@@ -416,8 +419,6 @@ public class ItemFBStarController(ApplicationDbContext context) : Controller
         if (ownerBarAvordId == Guid.Empty ||
             await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, ownerBarAvordId))
             return new JsonResult("READONLY");
-
-        Guid Id = request.Id;
         string Sharh = request.Sharh;
         string? TajmieItem = request.TajmieItem;
         decimal? Tedad = request.Tedad;
@@ -549,7 +550,7 @@ public class ItemFBStarController(ApplicationDbContext context) : Controller
     }
 
     [HttpPost]
-    public ActionResult DeleteRizMetreStar([FromBody] DeleteRizMetreInputStarFromShowBarAvordDto request)
+    public async Task<ActionResult> DeleteRizMetreStar([FromBody] DeleteRizMetreInputStarFromShowBarAvordDto request)
     {
         try
         {
