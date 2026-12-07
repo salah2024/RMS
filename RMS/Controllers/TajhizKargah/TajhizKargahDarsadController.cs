@@ -75,8 +75,6 @@ public class TajhizKargahDarsadController(ApplicationDbContext context) : Contro
             Guid BarAvordId = request.BarAvordUserId;
             if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
                 return new JsonResult("READONLY");
-            if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
-                return new JsonResult("READONLY");
             NoeFehrestBaha NoeFBId = request.NoeFB;
             int Year = request.Year;
 
