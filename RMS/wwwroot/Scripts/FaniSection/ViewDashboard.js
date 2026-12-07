@@ -607,7 +607,7 @@ function ViewBarAvordClick() {
                     actions += `
                     <a href="javascript:void(0)"
                         onclick="OpenSooratVaziatFromMenu(this); return false;">
-                        <i class="fa fa-file-text-o text-primary"></i> صورت وضعیت
+                        <i class="fa fa-file-text text-primary"></i> صورت وضعیت
                     </a>`;
                 }
 

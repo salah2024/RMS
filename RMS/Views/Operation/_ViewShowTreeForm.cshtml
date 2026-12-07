@@ -133,6 +133,9 @@
 
 <script>
 
+    var isContractorAssistant = @( (User.IsInRole("پیمانکار") || User.IsInRole("peymankar")).ToString().ToLowerInvariant() );
+    var showTreeRequestVersion = 0;
+
     $(document).ready(function () {
     ///////////
     GetViewBag();
@@ -230,7 +233,12 @@
     $('#HDFNoeFB').val(selectedId);
     $('#divFB').html(str);
 
-        ShowTree();
+        if (isContractorAssistant) {
+            LoadContractorAssistantTabs(viewBag.baId);
+        } else {
+            $('#contractorAssistantTabs').hide();
+            ShowTree();
+        }
         }
         else
         toastr.info('هیچ پروژه ای انتخاب نشده است', 'اطلاع');
@@ -394,6 +402,7 @@
     }
 
     function ShowTree() {
+        var requestVersion = ++showTreeRequestVersion;
         var vardata = {
             Year: parseInt($('#HDFYear').val()),
             BarAvordUserId: $('#HDFBarAvordUserID').val(),
@@ -401,6 +410,7 @@
             ParentId: 0
         };
 
+        $('#jstree').html('<div class="text-muted p-3">در حال بارگذاری درخت...</div>');
         var __treeAjaxStart = performance.now();
         $.ajax({
             type: "POST",
@@ -409,6 +419,7 @@
             contentType: "application/json; charset=utf-8",
             dataType: "json",
             success: function (data) {
+                if (requestVersion !== showTreeRequestVersion) return;
                 var __treeAjaxEnd = performance.now();
                 if (!data || !data.newOperation) {
                     $('#jstree').empty();
@@ -525,11 +536,89 @@
                 console.groupEnd();
             },
             error: function (response) {
+                if (requestVersion !== showTreeRequestVersion) return;
                 toastr('danger', 'خطا', 'مشکلی بوجود آمده، مجددا بعدا امتحان نمایید');
                 //console.error('GetTree root loading failed:', response);
             }
         });
     }
+
+    function LoadContractorAssistantTabs(contractId) {
+        $('#contractorAssistantTabs').hide().empty();
+
+        $.ajax({
+            type: 'GET',
+            url: '/Operation/GetContractorAssistantTabs',
+            data: { contractId: contractId },
+            dataType: 'json',
+            success: function (response) {
+                if (!response || !response.success || !response.items || response.items.length === 0) {
+                    ShowTree();
+                    return;
+                }
+
+                var $tabs = $('#contractorAssistantTabs').empty();
+
+                response.items.forEach(function (item, index) {
+                    var $tab = $('<button>', {
+                        type: 'button',
+                        class: 'nav-link contractor-assistant-tab' + (index === 0 ? ' active' : ''),
+                        role: 'tab',
+                        'aria-selected': index === 0 ? 'true' : 'false'
+                    }).css({
+                        border: '1px solid #d5dce5',
+                        borderBottom: index === 0 ? '3px solid #2675a8' : '1px solid #d5dce5',
+                        borderRadius: '7px 7px 0 0',
+                        color: index === 0 ? '#185b85' : '#555',
+                        background: index === 0 ? '#eef7fc' : '#fff',
+                        fontWeight: index === 0 ? 'bold' : 'normal'
+                    }).text(item.title).data('assistant-tab', item);
+
+                    $tabs.append($tab);
+                });
+
+                $tabs.show();
+                ActivateContractorAssistantTab(response.items[0], $tabs.children().first());
+            },
+            error: function () {
+                $('#contractorAssistantTabs').hide().empty();
+                ShowTree();
+                toastr.error('دریافت فهرست برآوردها و صورت‌وضعیت‌ها ناموفق بود.', 'خطا');
+            }
+        });
+    }
+
+    function ActivateContractorAssistantTab(item, $tab) {
+        $('#contractorAssistantTabs .contractor-assistant-tab')
+            .removeClass('active')
+            .attr('aria-selected', 'false')
+            .css({
+                borderBottom: '1px solid #d5dce5',
+                color: '#555',
+                background: '#fff',
+                fontWeight: 'normal'
+            });
+
+        $tab.addClass('active')
+            .attr('aria-selected', 'true')
+            .css({
+                borderBottom: '3px solid #2675a8',
+                color: '#185b85',
+                background: '#eef7fc',
+                fontWeight: 'bold'
+            });
+
+        $('#HDFBarAvordUserID').val(item.id);
+        $('#HDFBAType').val(item.type);
+        $('#HDFYear').val(item.year);
+        $('#spanProjectTitle').text(item.title);
+        ShowTree();
+    }
+
+    $(document).on('click', '#contractorAssistantTabs .contractor-assistant-tab', function () {
+        var item = $(this).data('assistant-tab');
+        if (item) ActivateContractorAssistantTab(item, $(this));
+    });
 
     function GetTreeForOneOperation() {
     debugger;
@@ -681,6 +770,10 @@
 		</div>
 	</div>
 </div> *@
+
+<div id="contractorAssistantTabs" class="nav nav-tabs" role="tablist"
+     style="display:none; direction:rtl; gap:8px; margin:15px 20px 5px; border-bottom:1px solid #ddd;">
+</div>
 
 <div id="jstree" style="margin:20px;margin-top:10px;">
 </div>

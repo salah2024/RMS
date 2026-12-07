@@ -8,6 +8,7 @@ using RMS.Models.Common;
 using RMS.Models.Dto.ItemsFieldsDto;
 using RMS.Models.Entity;
 using System.Numerics;
+using System.Security.Claims;
 using static RMS.Models.Common.EnumForEntity;
 using static Stimulsoft.Report.StiRecentConnections;
 
@@ -28,6 +29,79 @@ public class OperationController(ApplicationDbContext context) : Controller
             return PartialView("_ViewShowTreeForm");
 
         return View();
+    }
+
+    [HttpGet]
+    public async Task<JsonResult> GetContractorAssistantTabs(Guid contractId)
+    {
+        if (!User.IsInRole("پیمانکار") && !User.IsInRole("peymankar"))
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        string? currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(currentUserId, out Guid userId))
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        var contract = await _context.BaravordUsers
+            .AsNoTracking()
+            .Where(x => x.ID == contractId &&
+                        x.Type == NoeBarAvord.Gharardad &&
+                        x.IsDeleted != true)
+            .Select(x => new
+            {
+                x.ID,
+                x.Name,
+                x.Year,
+                x.UserId
+            })
+            .FirstOrDefaultAsync();
+
+        if (contract == null)
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        bool canAccessContract = contract.UserId == userId ||
+            await _context.BaravordUserAccesses.AnyAsync(x =>
+                x.BaravordUserId == contractId &&
+                x.UserId == currentUserId &&
+                x.IsDeleted != true);
+
+        if (!canAccessContract)
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        var sooratVaziats = await _context.BaravordUsers
+            .AsNoTracking()
+            .Where(x => x.ParentId == contractId &&
+                        x.Type == NoeBarAvord.SooratVaziat &&
+                        x.IsDeleted != true)
+            .OrderBy(x => x.Num)
+            .ThenBy(x => x.InsertDateTime)
+            .Select(x => new
+            {
+                x.ID,
+                x.Name,
+                x.Year
+            })
+            .ToListAsync();
+
+        var tabs = new List<object>
+        {
+            new
+            {
+                id = contract.ID,
+                title = "برآورد " + contract.Name,
+                year = contract.Year,
+                type = NoeBarAvord.Gharardad.ToString()
+            }
+        };
+
+        tabs.AddRange(sooratVaziats.Select(x => (object)new
+        {
+            id = x.ID,
+            title = "صورت وضعیت " + x.Name,
+            year = x.Year,
+            type = NoeBarAvord.SooratVaziat.ToString()
+        }));
+
+        return new JsonResult(new { success = true, items = tabs });
     }
 
 
