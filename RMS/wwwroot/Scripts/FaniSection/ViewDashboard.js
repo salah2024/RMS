@@ -708,6 +708,8 @@ function CheckCurrentStepForNeedUsers(id,proccesType)
                 return;
             }
 
+            
+
             if (!res.needSelectReceiver) {
 
                 if (proccesType == 1) {
