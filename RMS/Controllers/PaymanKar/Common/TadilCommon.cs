@@ -42,13 +42,14 @@ public class TadilCommon
 
             if (zaribPishnahadiPaymanKar != null)
             {
-                DateTime insertedDate = zaribPishnahadiPaymanKar.InsertDateTime;
+                DateTime? insertedDate = zaribPishnahadiPaymanKar.InsertDateTime;
 
-                // اگر تاریخ ثبت‌شده مقدار پیش‌فرض دیتابیس باشد، تاریخ مبنای معتبر حفظ می‌شود.
-                if (insertedDate >= new DateTime(622, 3, 22))
+                // اگر تاریخ ثبت‌شده تهی یا خارج از محدوده PersianCalendar باشد،
+                // تاریخ مبنای معتبر پیش‌فرض حفظ می‌شود.
+                if (insertedDate.HasValue && insertedDate.Value >= new DateTime(622, 3, 22))
                 {
-                    DTPGHDate = insertedDate;
-                    strPGHDate = SolarDate.ToPersian(insertedDate);
+                    DTPGHDate = insertedDate.Value;
+                    strPGHDate = SolarDate.ToPersian(insertedDate.Value);
                 }
             }
 
