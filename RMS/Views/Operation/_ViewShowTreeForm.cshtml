@@ -128,12 +128,20 @@
         color: #555;
     }
 
-    #jstree.contractor-assistant-readonly input,
+    #jstree.contractor-assistant-readonly input:not([type="button"]):not([type="submit"]):not([type="reset"]),
     #jstree.contractor-assistant-readonly select,
     #jstree.contractor-assistant-readonly textarea {
         pointer-events: none !important;
         user-select: none !important;
         opacity: .65;
+    }
+
+    /* تب‌های نمایشی ابنیه فنی در حالت فقط‌مشاهده نیز باید قابل انتخاب باشند. */
+    #jstree.contractor-assistant-readonly input[type="button"][id^="tabPol-"],
+    #jstree.contractor-assistant-readonly input[type="button"][id^="tabPlan-"] {
+        pointer-events: auto !important;
+        cursor: pointer !important;
+        opacity: 1 !important;
     }
 
     /* حذف کنترل‌های ثبت/ویرایش/حذف از برآورد و صورت‌وضعیت‌های قبلی؛
