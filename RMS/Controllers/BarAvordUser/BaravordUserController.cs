@@ -434,6 +434,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             return new JsonResult(new { success = false, message = "صورت وضعیت موردنظر یافت نشد یا قابل ویرایش نیست." });
         }
 
+        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, sooratVaziat.ID))
+        {
+            await transaction.RollbackAsync();
+            return new JsonResult(new { success = false, message = "صورت وضعیت‌های قبلی فقط قابل مشاهده هستند." });
+        }
+
         var contract = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
             x.ID == sooratVaziat.ParentId.Value &&
             x.Type == NoeBarAvord.Gharardad &&
