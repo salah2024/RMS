@@ -587,7 +587,6 @@
     function LoadContractorAssistantTabs(contractId) {
         window.contractorAssistantReadOnly = false;
         $('#jstree').removeClass('contractor-assistant-readonly');
-        $('#contractorAssistantReadOnlyNote').hide();
         $('#contractorAssistantTabs').hide().empty();
 
         $.ajax({
@@ -670,7 +669,6 @@
         $('#HDFYear').val(item.year);
         $('#spanProjectTitle').text(item.title);
         window.contractorAssistantReadOnly = item.isEditable !== true;
-        $('#contractorAssistantReadOnlyNote').toggle(window.contractorAssistantReadOnly);
         $('#jstree').toggleClass('contractor-assistant-readonly', window.contractorAssistantReadOnly);
         ShowTree();
     }
@@ -843,7 +841,6 @@
 	</div>
 </div> *@
 
-<div id="contractorAssistantReadOnlyNote" style="display:none;color:#8a6d3b;margin:4px 20px;">این رکورد قبلی است و فقط امکان مشاهده دارد.</div>
 <div id="contractorAssistantTabs" class="nav nav-tabs contractor-assistant-tabs-sticky" role="tablist"
      style="display:none; direction:rtl; gap:8px; margin:15px 20px 5px; border-bottom:1px solid #ddd;">
 </div>
