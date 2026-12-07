@@ -603,6 +603,7 @@ function ShowExistingPol(BarAvordUserId, OpId) {
                 //    + ' دهانه، ' + DahaneAbro + ' متری، موقعیت: X: ' + parseInt(x) + ' ، Y: ' + parseInt(y) + '</a></div>';
             });
 
+            if (window.contractorAssistantReadOnly !== true) {
             str += `
                     <div class="row col-12 PolExistBodyStyle"
                         onclick="ShowSelctionPol(1, 'New', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '${BarAvordUserId}');">
@@ -624,6 +625,7 @@ function ShowExistingPol(BarAvordUserId, OpId) {
                     </div>
                     <div id="PolShow-New" style="width:100%"></div>
                     `;
+            }
 
             //<a class='NewPolStyle' onclick="ShowSelctionPol(1,0,0,0,0,0,0,0,0,0,0,'${NoeBanaii}','${NahveEjraDal}','${BarAvordUserId}')">
             //                ایجاد (آبرو/پل) جدید</a>
