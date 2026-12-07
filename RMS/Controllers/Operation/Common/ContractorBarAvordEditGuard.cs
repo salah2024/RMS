@@ -59,14 +59,16 @@ public static class ContractorBarAvordEditGuard
             if (latestStatementId != entity.ID)
                 return true;
 
-            // A statement is editable only while its current projection is open.
-            bool hasOpenProjection = await context.BarAvordProjectionWorkFlows
+            // Match the dashboard rule: only a completed latest projection locks editing.
+            // If no projection exists yet, the current statement is not completed.
+            bool latestProjectionIsComplete = await context.BarAvordProjectionWorkFlows
                 .AsNoTracking()
-                .AnyAsync(x => x.BarAvordUserId == entity.ID &&
-                               !x.IsComplete &&
-                               x.IsDeleted != true);
+                .Where(x => x.BarAvordUserId == entity.ID && x.IsDeleted != true)
+                .OrderByDescending(x => x.InsertDateTime)
+                .Select(x => x.IsComplete)
+                .FirstOrDefaultAsync();
 
-            return !hasOpenProjection;
+            return latestProjectionIsComplete;
         }
 
         if (entity.Type == NoeBarAvord.BarAvord)
