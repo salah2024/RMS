@@ -430,7 +430,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (sooratVaziat == null || !sooratVaziat.ParentId.HasValue)
         {
             await transaction.RollbackAsync();
-            return new JsonResult(new { success = false, message = "صورت وضعیت موردنظر یافت نشد یا متعلق به شما نیست." });
+            return new JsonResult(new { success = false, message = "صورت وضعیت موردنظر یافت نشد یا قابل ویرایش نیست." });
         }
 
         var contract = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
