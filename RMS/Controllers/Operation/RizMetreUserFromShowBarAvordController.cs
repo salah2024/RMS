@@ -46,6 +46,9 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
     [HttpPost]
     public async Task<JsonResult> ConfirmRizMetreUsersFromShowBarAvord([FromBody] RizMetreFromShowBarAvordInputDto Request)
     {
+        if (Request != null && await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, Request.BarAvordUserId))
+            return new JsonResult("READONLY");
+
         if (Request is null
             || string.IsNullOrWhiteSpace(Request.Shomareh)
             || Request.BarAvordUserId == Guid.Empty
@@ -735,6 +738,9 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
         int LevelNumber = request.LevelNumber;
 
         int Year = request.Year;
+        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, request.BarAvordUserId))
+            return new JsonResult("READONLY");
+
         Guid BarAvordId = request.BarAvordUserId;
         NoeFehrestBaha NoeFBId = request.NoeFBId;
         string Code = request.Code;
@@ -993,6 +999,9 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
     {
         try
         {
+            if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, request.BarAvordUserId))
+                return new JsonResult("READONLY");
+
             NoeFehrestBaha NoeFBId = request.NoeFBId;
             Guid BarAvordUserId = request.BarAvordUserId;
             int Year = request.Year;
