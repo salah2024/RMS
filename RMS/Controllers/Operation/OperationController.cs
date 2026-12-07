@@ -34,11 +34,22 @@ public class OperationController(ApplicationDbContext context) : Controller
     [HttpGet]
     public async Task<JsonResult> GetContractorAssistantTabs(Guid contractId)
     {
-        if (!User.IsInRole("پیمانکار") && !User.IsInRole("peymankar"))
-            return new JsonResult(new { success = false, items = Array.Empty<object>() });
-
         string? currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!Guid.TryParse(currentUserId, out Guid userId))
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        // نقش از رابطه‌های Identity خوانده می‌شود تا به وجود Role Claim در کوکی وابسته نباشیم.
+        bool isContractor = await (
+            from userRole in _context.UserRoles
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            where userRole.UserId == currentUserId &&
+                  (role.NormalizedName == "PEYMANKAR" ||
+                   role.Name == "peymankar" ||
+                   role.Name == "پیمانکار")
+            select userRole.UserId
+        ).AnyAsync();
+
+        if (!isContractor)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
         // شناسه‌ای که از GetViewBag می‌آید ممکن است قرارداد یا خود صورت‌وضعیت جاری باشد.
