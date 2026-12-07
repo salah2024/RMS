@@ -17,6 +17,8 @@ public class TajhizKargahDarsadController(ApplicationDbContext context) : Contro
     public async Task<JsonResult> TajhizKargahDarsadSave([FromBody] TajhizKargahDarsadDto request)
     {
         Guid BarAvordId = request.BarAvordUserId;
+        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, BarAvordId))
+            return new JsonResult("READONLY");
         NoeFehrestBaha NoeFBId = request.NoeFB;
         int Year = request.Year;
 
