@@ -116,7 +116,7 @@ public class OperationController(ApplicationDbContext context) : Controller
             new
             {
                 id = root.ID,
-                title = "برآورد " + root.Name,
+                title = root.Name,
                 year = root.Year,
                 type = root.Type.ToString()
             }
@@ -143,7 +143,7 @@ public class OperationController(ApplicationDbContext context) : Controller
             tabs.AddRange(sooratVaziats.Select(x => (object)new
             {
                 id = x.ID,
-                title = "صورت وضعیت " + x.Name,
+                title = x.Name,
                 year = x.Year,
                 type = NoeBarAvord.SooratVaziat.ToString()
             }));
