@@ -115,7 +115,8 @@
 
         loadedScripts[fileName] = new Promise(function (resolve, reject) {
             var script = document.createElement("script");
-            script.src = scriptBaseUrl + fileName;
+            // Version query prevents browsers from reusing stale dynamically-loaded operation scripts.
+            script.src = scriptBaseUrl + fileName + "?v=20261207-readonly-fix";
             script.async = false;
             script.onload = function () {
                 resolve();
