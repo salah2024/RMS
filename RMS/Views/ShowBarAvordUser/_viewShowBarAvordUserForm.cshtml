@@ -93,6 +93,7 @@
 		});
 
 	function GetViewBag() {
+        window.contractorBarAvordReadOnly = false;
 		 $.ajax({
 			type: "Get",
 				url: "/BaseInfo/GetViewBag",
@@ -229,6 +230,7 @@
     if (!window.contractorReadOnlyCaptureInstalled) {
         document.addEventListener('click', function (event) {
             if (window.contractorBarAvordReadOnly !== true) return;
+            if (!event.target.closest('#fosoulTable, #PopupShowSelectTajmie, #PopupViewDes')) return;
             if (event.target.closest('.ButtonRowsSaveStyle, .DelRMUStyle, .SaveRMUStyle, [onclick*="Delete"], [onclick*="Save"], [onclick*="Update"]')) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
