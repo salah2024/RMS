@@ -714,6 +714,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         {
             FBId = Guid.Parse(request.FBId);
             currentFb = await _context.FBs.FirstOrDefaultAsync(x => x.ID == FBId);
+            if (currentFb != null &&
+                await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, currentFb.BarAvordId))
+                return new JsonResult("READONLY");
         }
 
         if (currentFb != null)
@@ -845,6 +848,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 else
                 {
                     clsFB? currentFB = await _context.FBs.FirstOrDefaultAsync(x => x.ID == FBId);
+                    if (currentFB != null &&
+                        await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, currentFB.BarAvordId))
+                        return new JsonResult("READONLY");
                     if (currentFB != null)
                     {
                         currentFB.BahayeVahedNew = BahayeVahedNew;
@@ -1028,6 +1034,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 else
                 {
                     clsFB? currentFB = await _context.FBs.FirstOrDefaultAsync(x => x.ID == FBId);
+                    if (currentFB != null &&
+                        await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, currentFB.BarAvordId))
+                        return new JsonResult("READONLY");
                     if (currentFB != null)
                     {
                         currentFB.ItemZarib = ItemZarib;
