@@ -5,7 +5,6 @@
     .contractor-baravord-tabs { display:flex; flex-wrap:wrap; gap:22px; border-bottom:1px solid #ddd; }
     .contractor-baravord-tab { border:0; border-bottom:3px solid transparent; background:#fff; padding:9px 3px; cursor:pointer; color:#555; }
     .contractor-baravord-tab.active { border-bottom-color:#2675a8; color:#185b85; font-weight:bold; }
-    .contractor-baravord-readonly-note { display:none; color:#8a6d3b; background:#fcf8e3; padding:7px 12px; margin:8px 0; border-radius:4px; }
     #fosoulTable.contractor-readonly .ButtonRowsSaveStyle,
     #fosoulTable.contractor-readonly .DelRMUStyle,
     #fosoulTable.contractor-readonly .SaveRMUStyle { opacity:.35 !important; cursor:not-allowed !important; }
@@ -174,7 +173,6 @@
                     html += '<button type="button" class="contractor-baravord-tab" data-id="' + item.id + '">' +
                         $('<div/>').text(item.title || '').html() + '</button>';
                 });
-                html += '</div><div id="contractorBarAvordReadOnlyNote" class="contractor-baravord-readonly-note">این رکورد قبلی است و فقط امکان مشاهده دارد.</div>';
                 $('#contractorBarAvordTabsHost').html(html);
                 var active = response.items.find(x => x.id === response.activeId) || response.items[response.items.length - 1];
                 ActivateBarAvordAssistantTab(active, false);
@@ -196,7 +194,6 @@
         $('#HDFYear').val(item.year);
         $('#HDFBAType').val(item.type);
         $('#spanProjectTitle').html($('<div/>').text(item.title || '').html());
-        $('#contractorBarAvordReadOnlyNote').toggle(window.contractorBarAvordReadOnly);
 
         var map = { '232': 22, '233': 11, '234': 21, '235': 13, '236': 12, '237': 16 };
         var radios = '';
@@ -224,7 +221,6 @@
         $('#fosoulTable').toggleClass('contractor-readonly', readOnly);
         $('#FaslBody').find('input,select,textarea,button').prop('disabled', readOnly);
         $('#divFB input[type="radio"], #chkNonZeroMeghdarFasl').prop('disabled', false);
-        $('#contractorBarAvordReadOnlyNote').toggle(readOnly);
     }
 
     $(document).off('click.contractorBarAvordTabs')
