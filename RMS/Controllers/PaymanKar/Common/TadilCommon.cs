@@ -35,14 +35,20 @@ public class TadilCommon
 
             clsZaribPishnahadiPaymanKar? zaribPishnahadiPaymanKar = _context.ZaribPishnahadiPaymanKars.FirstOrDefault(x => x.BarAvordUserId == BUParent && x.Year == Year && x.CompanyId == CompanyId);
 
-            DateTime? DTPGHDate = new DateTime();
+            // تاریخ مبنای پیش‌فرض؛ DateTime.MinValue برای PersianCalendar معتبر نیست.
+            DateTime defaultPGHDate = SolarDate.ToMiladi(1404, 5, 24);
+            DateTime? DTPGHDate = defaultPGHDate;
             string strPGHDate = "1404/05/24";
+
             if (zaribPishnahadiPaymanKar != null)
             {
-                DTPGHDate = zaribPishnahadiPaymanKar.InsertDateTime;
-                if (DTPGHDate != null)
+                DateTime insertedDate = zaribPishnahadiPaymanKar.InsertDateTime;
+
+                // اگر تاریخ ثبت‌شده مقدار پیش‌فرض دیتابیس باشد، تاریخ مبنای معتبر حفظ می‌شود.
+                if (insertedDate >= new DateTime(622, 3, 22))
                 {
-                    strPGHDate = SolarDate.ToPersian(DTPGHDate.Value);
+                    DTPGHDate = insertedDate;
+                    strPGHDate = SolarDate.ToPersian(insertedDate);
                 }
             }
 
@@ -135,7 +141,7 @@ public class TadilCommon
 
                 TadilIndexData tadilIndexData = new TadilIndexData();
                 CourseInfo? pghPreviousCourse =
-                    tadilIndexData.GetPGHPreviousCourse(DTPGHDate??new DateTime(), coursesForMabnaIndex);
+                    tadilIndexData.GetPGHPreviousCourse(DTPGHDate ?? defaultPGHDate, coursesForMabnaIndex);
 
                 string strMabnaIndex = "";
                 //List<ResultItem> resultForMabnaIndex = TadilIndexData.Calculate(
