@@ -1301,6 +1301,98 @@ function GetPishnahadGhaymat(buId) {
 
 
 ////
+function EditSooratVaziat(btn, id) {
+    var $row = $(btn).closest("tr");
+    if ($row.data("editing")) return;
+
+    var old = {
+        title: $row.find("td:eq(1)").text().trim(),
+        fromDate: $row.find("td:eq(2)").text().trim(),
+        toDate: $row.find("td:eq(3)").text().trim(),
+        actions: $row.find("td:eq(7)").html()
+    };
+
+    $row.data("editing", true);
+
+    var $title = $("<input>", { type: "text", class: "form-control form-control-sm", maxlength: 250 }).val(old.title);
+    var $from = $("<input>", { type: "text", class: "form-control form-control-sm", placeholder: "از تاریخ" }).val(old.fromDate);
+    var $to = $("<input>", { type: "text", class: "form-control form-control-sm", placeholder: "تا تاریخ" }).val(old.toDate);
+
+    $row.find("td:eq(1)").empty().append($title);
+    $row.find("td:eq(2)").empty().append($from);
+    $row.find("td:eq(3)").empty().append($to);
+
+    var $actions = $row.find("td:eq(7)").empty();
+    var $save = $("<button>", { type: "button", class: "ButtonRowsSaveStyle", title: "ذخیره" })
+        .html('<i class="fa fa-save SaveRMUStyle"></i>');
+    var $cancel = $("<button>", { type: "button", class: "ButtonRowsSaveStyle", title: "انصراف" })
+        .html('<i class="fa fa-times text-danger"></i>');
+    $actions.append($save, $cancel);
+
+    if ($.fn.persianDatepicker) {
+        $from.persianDatepicker({
+            format: "YYYY/MM/DD", autoClose: true, initialValue: false,
+            observer: true, theme: "light", maxDate: new persianDate().valueOf()
+        });
+        $to.persianDatepicker({
+            format: "YYYY/MM/DD", autoClose: true, initialValue: false,
+            observer: true, theme: "light", maxDate: new persianDate().valueOf()
+        });
+    }
+
+    $cancel.on("click", function () {
+        $row.find("td:eq(1)").text(old.title);
+        $row.find("td:eq(2)").text(old.fromDate);
+        $row.find("td:eq(3)").text(old.toDate);
+        $row.find("td:eq(7)").html(old.actions);
+        $row.removeData("editing");
+    });
+
+    $save.on("click", function () {
+        var title = $title.val().trim();
+        var fromDate = convertPersianToEnglish($from.val().trim());
+        var toDate = convertPersianToEnglish($to.val().trim());
+
+        if (!title) {
+            toastr.warning("عنوان صورت وضعیت نمی‌تواند خالی باشد.");
+            $title.trigger("focus");
+            return;
+        }
+        if (fromDate && toDate && fromDate > toDate) {
+            toastr.warning("تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.");
+            return;
+        }
+
+        $save.prop("disabled", true);
+        $.ajax({
+            type: "POST",
+            url: "/BaravordUser/UpdateSooratVaziat",
+            data: JSON.stringify({ id: id, title: title, fromDate: fromDate, toDate: toDate }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response && response.success) {
+                    $row.find("td:eq(1)").text(title);
+                    $row.find("td:eq(2)").text(fromDate ? toPersianDigits(fromDate) : "");
+                    $row.find("td:eq(3)").text(toDate ? toPersianDigits(toDate) : "");
+                    $row.find("td:eq(7)").html(old.actions);
+                    $row.removeData("editing");
+                    toastr.success(response.message || "صورت وضعیت ویرایش شد.");
+                } else {
+                    $save.prop("disabled", false);
+                    toastr.error(response && response.message ? response.message : "ویرایش صورت وضعیت انجام نشد.");
+                }
+            },
+            error: function (xhr) {
+                $save.prop("disabled", false);
+                toastr.error(xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : "خطا در ذخیره اطلاعات صورت وضعیت.");
+            }
+        });
+    });
+}
+
 function GetSooratVaziat(buId) {
 
     CompanyId = $('#HDFCompanyID').val();
@@ -1430,6 +1522,9 @@ function GetSooratVaziat(buId) {
                     <td>
                     </td>
                     <td>
+                        ${$(this)[0].canEdit ? `<button type="button" onclick="EditSooratVaziat(this,'${$(this)[0].buId}')" class="ButtonRowsSaveStyle" title="ویرایش صورت وضعیت" style="float:unset;">
+                            <i class="fa fa-pencil text-primary"></i>
+                        </button>` : ''}
                         <button type="button" onclick="Delete(this)" class="ButtonRowsSaveStyle btnDelete" style="float:unset;" data-id="${$(this)[0].buId}">
                             <i id="iSave" class="fa fa-trash DelRMUStyle"></i>
                         </button>
