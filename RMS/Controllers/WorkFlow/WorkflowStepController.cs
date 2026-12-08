@@ -409,7 +409,7 @@ public class WorkflowStepController(ApplicationDbContext context, IWorkflowStepQ
     [HttpGet]
     public async Task<IActionResult> GetUsers([FromQuery] string[]? roleIds)
     {
-        IQueryable<Models.Entity.ApplicationUser> usersQuery = _context.Users;
+        IQueryable<ApplicationUser> usersQuery = _context.Users;
 
         // با انتخاب چند نقش، کاربرانی نمایش داده می‌شوند که حداقل یکی
         // از نقش‌های انتخاب‌شده را داشته باشند.
