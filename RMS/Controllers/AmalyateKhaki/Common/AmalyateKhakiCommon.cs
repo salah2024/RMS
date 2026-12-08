@@ -426,8 +426,6 @@ public class AmalyateKhakiCommon
         if (currentAmalyateKhakiInfoForBarAvord == null)
             return false;
 
-        try
-        {
             Guid operationId = request.KMKhakBardariId;
 
             // جزئیات و وابستگی‌های ریزمتره همین عملیات
@@ -490,10 +488,7 @@ public class AmalyateKhakiCommon
 
             return true;
         }
-        catch
-        {
-            return false;
-        }
+        return true;
     }
 
     public async Task<bool> DeleteAmalyateKhakiInfoEBForBarAvord(DeleteEzafeBahaAKhDto request, ApplicationDbContext _context)
