@@ -410,7 +410,9 @@ public class AmalyateKhakiInfoForBarAvordsController(ApplicationDbContext contex
                 Year = Year,
             };
 
-            clsAmalyateKhakiInfoForBarAvord? currentAmalyateKhakiInfoForBarAvord = _context.AmalyateKhakiInfoForBarAvords.FirstOrDefault(x => x.BaravordUserId == BarAvordUserId && x.KMNum == Num);
+            clsAmalyateKhakiInfoForBarAvord? currentAmalyateKhakiInfoForBarAvord = _context.AmalyateKhakiInfoForBarAvords.FirstOrDefault(x => x.ID == KMKhakBardariId && x.BaravordUserId == BarAvordUserId && x.KMNum == Num);
+            if (currentAmalyateKhakiInfoForBarAvord == null)
+                return new JsonResult("NOK_RECORD_NOT_FOUND");
 
 
             /////////
