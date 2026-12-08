@@ -10,9 +10,10 @@ using static RMS.Models.Common.EnumForEntity;
 
 namespace RMS.Controllers.AmalyateKhaki;
 
-public class AmalyateKhakiInfoForBarAvordsController(ApplicationDbContext context) : Controller
+public class AmalyateKhakiInfoForBarAvordsController(ApplicationDbContext context, ILogger<AmalyateKhakiInfoForBarAvordsController> logger) : Controller
 {
     private readonly ApplicationDbContext _context = context;
+    private readonly ILogger<AmalyateKhakiInfoForBarAvordsController> _logger = logger;
 
     public JsonResult ReturnNoeKhakBardari([FromBody] ReturnNoeKhakBardariDto request)
     {
@@ -310,7 +311,9 @@ public class AmalyateKhakiInfoForBarAvordsController(ApplicationDbContext contex
             if (bln)
                 _context.AmalyateKhakiInfoForBarAvords.RemoveRange(currentAmalyateKhakiInfoForBarAvord);
 
-            //clsAmalyateKhakiInfoForBarAvord? currentAmalyateKhakiInfoForBarAvord = _context.AmalyateKhakiInfoForBarAvords.FirstOrDefault(x => x.BaravordUserId == BarAvordUserId && x.KMNum == Num);
+            //clsAmalyateKhakiInfoForBarAvord? currentAmalyateKhakiInfoForBarAvord = _context.AmalyateKhakiInfoForBarAvords.FirstOrDefault(x => x.ID == KMKhakBardariId && x.BaravordUserId == BarAvordUserId && x.KMNum == Num);
+            if (currentAmalyateKhakiInfoForBarAvord == null)
+                return new JsonResult("NOK_RECORD_NOT_FOUND");
 
             ///////
             ///////دریافت اضافه بهاهای درج شده
@@ -415,6 +418,8 @@ public class AmalyateKhakiInfoForBarAvordsController(ApplicationDbContext contex
             /////////
             AmalyateKhakiCommon khakiCommon = new AmalyateKhakiCommon();
             bool bln = await khakiCommon.DeleteAmalyateKhakiInfoForBarAvord(request1, currentAmalyateKhakiInfoForBarAvord, _context);
+            if (!bln)
+                throw new InvalidOperationException("حذف اطلاعات قبلی عملیات خاکبرداری ناموفق بود.");
             ///////////
             //////////////
             if (bln)
@@ -669,8 +674,9 @@ public class AmalyateKhakiInfoForBarAvordsController(ApplicationDbContext contex
             }
             return new JsonResult("OK_");
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "خطا در ویرایش عملیات خاکبرداری. BarAvordUserId={BarAvordUserId}, KMKhakBardariId={KMKhakBardariId}, KMNum={KMNum}", request?.BarAvordUserId, request?.KMKhakBardariId, request?.KMNum);
             return new JsonResult("NOK_");
         }
     }
