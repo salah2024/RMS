@@ -449,7 +449,7 @@ public class AmalyateKhakiCommon
         var detailSourceHamlLinks = detailRizIds.Count == 0
             ? new List<clsBarAvordHamlRizMetre>()
             : await _context.BarAvordHamlRizMetres
-                .Where(x => detailRizIds.Contains(x.SourceRizMetreId))
+                .Where(x => x.SourceRizMetreId.HasValue && detailRizIds.Contains(x.SourceRizMetreId.Value))
                 .ToListAsync();
 
         // اگر یکی از ریزمتره‌های در حال حذف، خودِ آیتم حمل باشد،
@@ -506,7 +506,7 @@ public class AmalyateKhakiCommon
         var extraSourceHamlLinks = extraRizIds.Count == 0
             ? new List<clsBarAvordHamlRizMetre>()
             : await _context.BarAvordHamlRizMetres
-                .Where(x => extraRizIds.Contains(x.SourceRizMetreId))
+                .Where(x => x.SourceRizMetreId.HasValue && extraRizIds.Contains(x.SourceRizMetreId.Value))
                 .ToListAsync();
 
         var extraTransportHamlLinks = extraRizIds.Count == 0
