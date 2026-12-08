@@ -426,68 +426,58 @@ public class AmalyateKhakiCommon
         if (currentAmalyateKhakiInfoForBarAvord == null)
             return false;
 
-            Guid operationId = request.KMKhakBardariId;
+        Guid operationId = currentAmalyateKhakiInfoForBarAvord.ID;
 
-            // جزئیات و وابستگی‌های ریزمتره همین عملیات
-            var details = await _context.AmalyateKhakiInfoForBarAvordDetailses
-                .Where(x => x.AmalyateKhakiInfoForBarAvordId == operationId)
-                .ToListAsync();
+        var details = await _context.AmalyateKhakiInfoForBarAvordDetailses
+            .Where(x => x.AmalyateKhakiInfoForBarAvordId == operationId)
+            .ToListAsync();
+        var detailIds = details.Select(x => x.ID).ToList();
 
-            var detailIds = details.Select(x => x.ID).ToList();
+        var detailMore = await _context.AmalyateKhakiInfoForBarAvordDetailsMores
+            .Where(x => detailIds.Contains(x.AmalyateKhakiInfoForBarAvordDetailsId))
+            .ToListAsync();
+        var detailRizLinks = await _context.AmalyateKhakiInfoForBarAvordDetailsRizMetres
+            .Where(x => detailIds.Contains(x.AmalyateKhakiInfoForBarAvordDetailsId))
+            .ToListAsync();
+        var detailRizIds = detailRizLinks.Select(x => x.RizMetreUserId).Distinct().ToList();
+        var detailRizRows = await _context.RizMetreUserses
+            .Where(x => detailRizIds.Contains(x.ID))
+            .ToListAsync();
 
-            var detailMore = await _context.AmalyateKhakiInfoForBarAvordDetailsMores
-                .Where(x => detailIds.Contains(x.AmalyateKhakiInfoForBarAvordDetailsId))
-                .ToListAsync();
+        _context.AmalyateKhakiInfoForBarAvordDetailsMores.RemoveRange(detailMore);
+        _context.AmalyateKhakiInfoForBarAvordDetailsRizMetres.RemoveRange(detailRizLinks);
+        _context.RizMetreUserses.RemoveRange(detailRizRows);
+        _context.AmalyateKhakiInfoForBarAvordDetailses.RemoveRange(details);
 
-            var detailRizLinks = await _context.AmalyateKhakiInfoForBarAvordDetailsRizMetres
-                .Where(x => detailIds.Contains(x.AmalyateKhakiInfoForBarAvordDetailsId))
-                .ToListAsync();
+        var operationMore = await _context.AmalyateKhakiInfoForBarAvordMores
+            .Where(x => x.AmalyateKhakiInfoForBarAvordId == operationId)
+            .ToListAsync();
+        _context.AmalyateKhakiInfoForBarAvordMores.RemoveRange(operationMore);
 
-            var detailRizIds = detailRizLinks.Select(x => x.RizMetreUserId).Distinct().ToList();
-            var detailRizRows = await _context.RizMetreUserses
-                .Where(x => detailRizIds.Contains(x.ID))
-                .ToListAsync();
+        var extraBahaRows = await _context.AmalyateKhakiInfoForBarAvordEzafeBahas
+            .Where(x => x.AmalyateKhakiInfoForBarAvordId == operationId)
+            .ToListAsync();
+        var extraBahaIds = extraBahaRows.Select(x => x.ID).ToList();
 
-            _context.AmalyateKhakiInfoForBarAvordDetailsMores.RemoveRange(detailMore);
-            _context.AmalyateKhakiInfoForBarAvordDetailsRizMetres.RemoveRange(detailRizLinks);
-            _context.RizMetreUserses.RemoveRange(detailRizRows);
-            _context.AmalyateKhakiInfoForBarAvordDetailses.RemoveRange(details);
+        var extraRizLinks = await _context.AmalyateKhakiInfoForBarAvordEzafeBahaRizMetres
+            .Where(x => extraBahaIds.Contains(x.AmalyateKhakiInfoForBarAvordEzafeBahaId))
+            .ToListAsync();
+        var extraHamlLinks = await _context.AmalyateKhakiInfoForBarAvordEzafeBahaHamlRizMetres
+            .Where(x => extraBahaIds.Contains(x.AmalyateKhakiInfoForBarAvordEzafeBahaId))
+            .ToListAsync();
+        var extraRizIds = extraRizLinks.Select(x => x.RizMetreUserId)
+            .Concat(extraHamlLinks.Select(x => x.RizMetreId))
+            .Distinct()
+            .ToList();
+        var extraRizRows = await _context.RizMetreUserses
+            .Where(x => extraRizIds.Contains(x.ID))
+            .ToListAsync();
 
-            var operationMore = await _context.AmalyateKhakiInfoForBarAvordMores
-                .Where(x => x.AmalyateKhakiInfoForBarAvordId == operationId)
-                .ToListAsync();
-            _context.AmalyateKhakiInfoForBarAvordMores.RemoveRange(operationMore);
+        _context.AmalyateKhakiInfoForBarAvordEzafeBahaRizMetres.RemoveRange(extraRizLinks);
+        _context.AmalyateKhakiInfoForBarAvordEzafeBahaHamlRizMetres.RemoveRange(extraHamlLinks);
+        _context.RizMetreUserses.RemoveRange(extraRizRows);
+        _context.AmalyateKhakiInfoForBarAvordEzafeBahas.RemoveRange(extraBahaRows);
 
-            // فقط اضافه‌بهای متعلق به همین عملیات؛ از حذف اطلاعات سایر عملیات جلوگیری می‌شود.
-            var extraBahaRows = await _context.AmalyateKhakiInfoForBarAvordEzafeBahas
-                .Where(x => x.AmalyateKhakiInfoForBarAvordId == currentAmalyateKhakiInfoForBarAvord.ID)
-                .ToListAsync();
-            var extraBahaIds = extraBahaRows.Select(x => x.ID).ToList();
-
-            var extraRizLinks = await _context.AmalyateKhakiInfoForBarAvordEzafeBahaRizMetres
-                .Where(x => extraBahaIds.Contains(x.AmalyateKhakiInfoForBarAvordEzafeBahaId))
-                .ToListAsync();
-            var extraHamlLinks = await _context.AmalyateKhakiInfoForBarAvordEzafeBahaHamlRizMetres
-                .Where(x => extraBahaIds.Contains(x.AmalyateKhakiInfoForBarAvordEzafeBahaId))
-                .ToListAsync();
-
-            var extraRizIds = extraRizLinks.Select(x => x.RizMetreUserId)
-                .Concat(extraHamlLinks.Select(x => x.RizMetreId))
-                .Distinct()
-                .ToList();
-
-            var extraRizRows = await _context.RizMetreUserses
-                .Where(x => extraRizIds.Contains(x.ID))
-                .ToListAsync();
-
-            // ابتدا جداول واسط و سپس رکوردهای وابسته حذف می‌شوند تا FK نقض نشود.
-            _context.AmalyateKhakiInfoForBarAvordEzafeBahaRizMetres.RemoveRange(extraRizLinks);
-            _context.AmalyateKhakiInfoForBarAvordEzafeBahaHamlRizMetres.RemoveRange(extraHamlLinks);
-            _context.RizMetreUserses.RemoveRange(extraRizRows);
-            _context.AmalyateKhakiInfoForBarAvordEzafeBahas.RemoveRange(extraBahaRows);
-
-            return true;
-        }
         return true;
     }
 
