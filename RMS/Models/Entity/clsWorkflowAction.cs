@@ -11,7 +11,7 @@ namespace RMS.Models.Entity;
 public class clsWorkflowAction
 {
     [Key]
-    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    [DatabaseGenerated(DatabaseGeneratedOption.None)]
     public int ID { get; set; }
     /// <summary>
     /// عنوان عملیات
