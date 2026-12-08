@@ -444,8 +444,36 @@ public class AmalyateKhakiCommon
             .Where(x => detailRizIds.Contains(x.ID))
             .ToListAsync();
 
+        // هر ریزمتره خاکبرداری ممکن است مبدأ یک یا چند رکورد حمل باشد.
+        // قبل از حذف ریزمتره مبدأ، تمام FKهای SourceRizMetreId باید حذف شوند.
+        var detailSourceHamlLinks = detailRizIds.Count == 0
+            ? new List<clsBarAvordHamlRizMetre>()
+            : await _context.BarAvordHamlRizMetres
+                .Where(x => detailRizIds.Contains(x.SourceRizMetreId))
+                .ToListAsync();
+
+        // اگر یکی از ریزمتره‌های در حال حذف، خودِ آیتم حمل باشد،
+        // لینک‌های اشاره‌کننده به RizMetreId آن نیز باید حذف شوند.
+        var detailTransportHamlLinks = detailRizIds.Count == 0
+            ? new List<clsBarAvordHamlRizMetre>()
+            : await _context.BarAvordHamlRizMetres
+                .Where(x => detailRizIds.Contains(x.RizMetreId))
+                .ToListAsync();
+
+        var detailHamlLinksToDelete = detailSourceHamlLinks
+            .Concat(detailTransportHamlLinks)
+            .GroupBy(x => x.ID)
+            .Select(g => g.First())
+            .ToList();
+
+        _context.BarAvordHamlRizMetres.RemoveRange(detailHamlLinksToDelete);
         _context.AmalyateKhakiInfoForBarAvordDetailsMores.RemoveRange(detailMore);
         _context.AmalyateKhakiInfoForBarAvordDetailsRizMetres.RemoveRange(detailRizLinks);
+
+        // حذف لینک‌ها را قبل از DELETE ریزمتره‌ها در دیتابیس قطعی می‌کنیم.
+        if (detailHamlLinksToDelete.Count > 0)
+            await _context.SaveChangesAsync();
+
         _context.RizMetreUserses.RemoveRange(detailRizRows);
         _context.AmalyateKhakiInfoForBarAvordDetailses.RemoveRange(details);
 
@@ -473,8 +501,33 @@ public class AmalyateKhakiCommon
             .Where(x => extraRizIds.Contains(x.ID))
             .ToListAsync();
 
+        // پاک‌سازی ارتباط حمل برای ریزمتره‌های اضافه‌بها نیز ضروری است؛
+        // در غیر این صورت FK_SourceRizMetreId مانع حذف آن‌ها خواهد شد.
+        var extraSourceHamlLinks = extraRizIds.Count == 0
+            ? new List<clsBarAvordHamlRizMetre>()
+            : await _context.BarAvordHamlRizMetres
+                .Where(x => extraRizIds.Contains(x.SourceRizMetreId))
+                .ToListAsync();
+
+        var extraTransportHamlLinks = extraRizIds.Count == 0
+            ? new List<clsBarAvordHamlRizMetre>()
+            : await _context.BarAvordHamlRizMetres
+                .Where(x => extraRizIds.Contains(x.RizMetreId))
+                .ToListAsync();
+
+        var extraHamlLinksToDelete = extraSourceHamlLinks
+            .Concat(extraTransportHamlLinks)
+            .GroupBy(x => x.ID)
+            .Select(g => g.First())
+            .ToList();
+
+        _context.BarAvordHamlRizMetres.RemoveRange(extraHamlLinksToDelete);
         _context.AmalyateKhakiInfoForBarAvordEzafeBahaRizMetres.RemoveRange(extraRizLinks);
         _context.AmalyateKhakiInfoForBarAvordEzafeBahaHamlRizMetres.RemoveRange(extraHamlLinks);
+
+        if (extraHamlLinksToDelete.Count > 0)
+            await _context.SaveChangesAsync();
+
         _context.RizMetreUserses.RemoveRange(extraRizRows);
         _context.AmalyateKhakiInfoForBarAvordEzafeBahas.RemoveRange(extraBahaRows);
 
