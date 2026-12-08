@@ -407,26 +407,37 @@ public class WorkflowStepController(ApplicationDbContext context, IWorkflowStepQ
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetUsers()
+    public async Task<IActionResult> GetUsers([FromQuery] string[]? roleIds)
     {
+        IQueryable<Models.Entity.ApplicationUser> usersQuery = _context.Users;
 
-        var users = await _context.Users
-            .Select(
-            x => new
+        // با انتخاب چند نقش، کاربرانی نمایش داده می‌شوند که حداقل یکی
+        // از نقش‌های انتخاب‌شده را داشته باشند.
+        if (roleIds != null && roleIds.Length > 0)
+        {
+            var userIds = _context.UserRoles
+                .Where(x => roleIds.Contains(x.RoleId))
+                .Select(x => x.UserId);
+
+            usersQuery = usersQuery.Where(x => userIds.Contains(x.Id));
+        }
+
+        var users = await usersQuery
+            .Select(x => new
             {
                 id = x.Id,
                 name = x.UserName,
-                fullName = x.UserDetail.FirstName + " " + x.UserDetail.LastName,
-                CompanyName = x.UserDetail == null
-             ? ""
-             : x.UserDetail.Company == null
-                 ? ""
-                 : x.UserDetail.Company.CompanyName
+                fullName = x.UserDetail == null
+                    ? (x.UserName ?? "")
+                    : ((x.UserDetail.FirstName ?? "") + " " + (x.UserDetail.LastName ?? "")).Trim(),
+                companyName = x.UserDetail == null || x.UserDetail.Company == null
+                    ? ""
+                    : x.UserDetail.Company.CompanyName
             })
+            .OrderBy(x => x.fullName)
             .ToListAsync();
 
         return Json(users);
-
     }
 
 
