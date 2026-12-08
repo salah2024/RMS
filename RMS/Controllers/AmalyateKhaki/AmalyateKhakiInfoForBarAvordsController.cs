@@ -301,7 +301,9 @@ public class AmalyateKhakiInfoForBarAvordsController(ApplicationDbContext contex
             long Year = request.Year;
             int Num = request.KMNum;
 
-            clsAmalyateKhakiInfoForBarAvord? currentAmalyateKhakiInfoForBarAvord = _context.AmalyateKhakiInfoForBarAvords.FirstOrDefault(x => x.BaravordUserId == BarAvordUserId && x.KMNum == Num);
+            clsAmalyateKhakiInfoForBarAvord? currentAmalyateKhakiInfoForBarAvord = await _context.AmalyateKhakiInfoForBarAvords.FirstOrDefaultAsync(x => x.ID == KMKhakBardariId && x.BaravordUserId == BarAvordUserId && x.KMNum == Num);
+            if (currentAmalyateKhakiInfoForBarAvord == null)
+                return new JsonResult("NOK_");
 
             AmalyateKhakiCommon khakiCommon = new AmalyateKhakiCommon();
             bool bln = await khakiCommon.DeleteAmalyateKhakiInfoForBarAvord(request, currentAmalyateKhakiInfoForBarAvord, _context);
