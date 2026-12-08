@@ -5269,43 +5269,60 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
         Guid FBId = request.FBId;
         Guid RMForDelId = request.Id;
         Guid BarAvordUserId = request.BarAvordUserId;
-        clsRizMetreUsers? entity = context.RizMetreUserses.Find(RMForDelId);
+        clsRizMetreUsers? entity = await context.RizMetreUserses
+            .FirstOrDefaultAsync(x => x.ID == RMForDelId);
         if (entity != null)
         {
-            context.RizMetreUserses.Remove(entity);
-            // context.SaveChanges();
-
-            clsFB? FB = context.FBs.FirstOrDefault(x => x.ID == entity.FBId);
+            clsFB? FB = await context.FBs.FirstOrDefaultAsync(x => x.ID == entity.FBId);
             decimal dBahayeVahed = 0;
 
             if (FB != null)
             {
-                clsFehrestBaha? fehrestBaha = await _context.FehrestBahas.Where(x => x.Sal == Year && x.NoeFB == NoeFB && x.Shomareh == FB.Shomareh).FirstOrDefaultAsync();
+                clsFehrestBaha? fehrestBaha = await _context.FehrestBahas
+                    .FirstOrDefaultAsync(x => x.Sal == Year && x.NoeFB == NoeFB && x.Shomareh == FB.Shomareh);
                 if (fehrestBaha != null)
                 {
-                    dBahayeVahed = decimal.Parse((fehrestBaha.BahayeVahed != null && fehrestBaha.BahayeVahed != "") ? fehrestBaha.BahayeVahed : "0");
+                    dBahayeVahed = decimal.Parse(
+                        (fehrestBaha.BahayeVahed != null && fehrestBaha.BahayeVahed != "")
+                            ? fehrestBaha.BahayeVahed
+                            : "0");
                 }
 
                 if (FB.BahayeVahedNew != 0)
-                {
                     dBahayeVahed = FB.BahayeVahedNew;
-                }
+            }
 
-                ///////////
-                //حذف حمل//
-                ///////////
-
+            // حذف وابستگی‌های حمل باید مستقل از وجود FB انجام شود؛
+            // در غیر این صورت FK_SourceRizMetreId مانع حذف ریزمتره مبدأ می‌شود.
+            if (entity.Type != "3")
+            {
                 DeleteHamlDto deleteHaml = new DeleteHamlDto
                 {
-                    RIzMetreId = RMForDelId,
+                    RIzMetreId = entity.ID,
                     BarAvordId = BarAvordUserId,
-                    FBShomareh = FB.Shomareh,
+                    FBShomareh = FB?.Shomareh ?? string.Empty,
                     RMShomareh = entity.Shomareh,
                     NoeFBId = NoeFB,
                     ConditionContextId = entity.ConditionContextId
                 };
+
                 await HamlCommon.DeleteHaml(deleteHaml, context);
             }
+            else
+            {
+                // اگر خود ردیف حمل مستقیماً حذف می‌شود، لینکِ اشاره‌کننده به آن
+                // نیز باید پیش از حذف ردیف پاک شود.
+                var transportLinks = await context.BarAvordHamlRizMetres
+                    .IgnoreQueryFilters()
+                    .Where(x => x.RizMetreId == entity.ID)
+                    .ToListAsync();
+
+                if (transportLinks.Count > 0)
+                    context.BarAvordHamlRizMetres.RemoveRange(transportLinks);
+            }
+
+            // فقط پس از پاک‌سازی لینک‌های FK، ریزمتره حذف می‌شود.
+            context.RizMetreUserses.Remove(entity);
             /////////////
             //////////////
             //////////////
