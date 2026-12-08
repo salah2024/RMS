@@ -4,7 +4,7 @@ $(function () {
     loadWorkflows();
     loadRoles();
 
-    loadUsers();
+    loadUsers([]);
 });
 
 
@@ -151,6 +151,16 @@ function clearWorkflowForm() {
 
 }
 
+$(document).on("change", "#StepRoles", function () {
+    loadUsers($(this).val() || [], $("#StepUsers").val() || []);
+});
+
+$("#btnCancelStep").on("click", function () {
+    $("#stepForm").slideUp();
+    clearStepForm();
+    loadUsers([]);
+});
+
 $("#btnAddStep").click(function () {
 
     clearStepForm();
@@ -230,6 +240,7 @@ $("#btnSaveStep").click(function () {
                 $("#stepForm").slideUp();
 
                 clearStepForm();
+                loadUsers([]);
 
                 loadSteps(model.workflowId);
 
@@ -1209,11 +1220,7 @@ function editStep(id) {
             $("#StepRoles")
                 .val(item.roleIds);
 
-            $("#StepRoles").trigger("change");
-
-            $("#StepUsers")
-                .val(item.userIds);
-            $("#StepUsers").trigger("change");
+            loadUsers(item.roleIds || [], item.userIds || []);
 
             $("#stepForm").slideDown();
 
@@ -1322,34 +1329,28 @@ function loadRoles() {
 }
 
 
-function loadUsers() {
+function loadUsers(roleIds = [], selectedUserIds = []) {
+    const query = (roleIds || []).map(id => "roleIds=" + encodeURIComponent(id)).join("&");
+    $("#StepUsers").prop("disabled", true).html('<option>در حال دریافت کاربران...</option>');
 
-    $.get("/WorkflowStep/GetUsers",
-        function (data) {
-
-            let html = "";
-
-
+    $.get("/WorkflowStep/GetUsers" + (query ? "?" + query : ""), function (data) {
+        let html = "";
+        if (!data || data.length === 0) {
+            html = '<option disabled>کاربری با نقش انتخاب‌شده یافت نشد.</option>';
+        } else {
             $.each(data, function (i, item) {
-
-                html += `
-
-        <option value="${item.id}">
-            ${item.fullName} - (${item.companyName})
-        </option>
-
-        `;
-
+                const company = item.companyName ? " - " + item.companyName : "";
+                html += '<option value="' + item.id + '">' + (item.fullName || item.name) + company + '</option>';
             });
-
-
-            $("#StepUsers")
-                .html(html);
-
-
-        });
-
-
+        }
+        $("#StepUsers").html(html).val(selectedUserIds).prop("disabled", false);
+        $("#userFilterHint").text(roleIds && roleIds.length
+            ? "فقط کاربران دارای حداقل یکی از نقش‌های انتخاب‌شده نمایش داده می‌شوند."
+            : "همه کاربران نمایش داده شده‌اند؛ برای محدودکردن فهرست، یک یا چند نقش انتخاب کنید.");
+    }).fail(function () {
+        $("#StepUsers").html('<option disabled>خطا در دریافت کاربران</option>');
+        toastr.error("دریافت کاربران با خطا مواجه شد.");
+    });
 }
 
 function showStepModal(id) {
