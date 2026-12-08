@@ -160,27 +160,28 @@ public class WorkflowStepCommandService
 
     private async Task UpdateStepRelations(Guid workflowId)
     {
+        // از ردیابی موجودیت‌ها خودداری می‌کنیم؛ به‌روزرسانی set-based
+        // مانع ارسال UPDATE با مقادیر قدیمی ChangeTracker می‌شود.
         var steps = await _context.WorkflowSteps
+            .AsNoTracking()
             .Where(x => x.WorkflowId == workflowId &&
                         (x.IsDeleted == false || x.IsDeleted == null))
             .OrderBy(x => x.Order)
+            .ThenBy(x => x.InsertDateTime)
+            .Select(x => x.ID)
             .ToListAsync();
 
         for (int i = 0; i < steps.Count; i++)
         {
-            steps[i].PreviousStepId =
-                i == 0
-                    ? null
-                    : steps[i - 1].ID;
+            Guid? previousStepId = i == 0 ? null : steps[i - 1];
+            Guid? nextStepId = i == steps.Count - 1 ? null : steps[i + 1];
 
-            steps[i].NextStepId =
-                i == steps.Count - 1
-                    ? null
-                    : steps[i + 1].ID;
+            await _context.WorkflowSteps
+                .Where(x => x.ID == steps[i])
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.PreviousStepId, previousStepId)
+                    .SetProperty(x => x.NextStepId, nextStepId));
         }
-
-
-        await _context.SaveChangesAsync();
     }
 
     public async Task<bool> DeleteAsync(Guid id)
@@ -244,20 +245,29 @@ public class WorkflowStepCommandService
                 return false;
             }
 
-            // اصلاح ترتیب مراحل باقی‌مانده
-            var steps = await _context.WorkflowSteps
-                .Where(x => x.WorkflowId == workflowId)
+            // اصلاح ترتیب مراحل باقی‌مانده بدون ردیابی و SaveChanges؛
+            // چون حذف مرحله با ExecuteDelete انجام شده، ادامه عملیات نیز
+            // set-based می‌ماند و به وضعیت قدیمی ChangeTracker وابسته نیست.
+            var remainingStepIds = await _context.WorkflowSteps
+                .AsNoTracking()
+                .Where(x => x.WorkflowId == workflowId &&
+                            (x.IsDeleted == false || x.IsDeleted == null))
                 .OrderBy(x => x.Order)
+                .ThenBy(x => x.InsertDateTime)
+                .Select(x => x.ID)
                 .ToListAsync();
 
-            int order = 1;
-            foreach (var item in steps)
-                item.Order = order++;
+            for (int i = 0; i < remainingStepIds.Count; i++)
+            {
+                int newOrder = i + 1;
 
-            if (steps.Count > 0)
-                await _context.SaveChangesAsync();
+                await _context.WorkflowSteps
+                    .Where(x => x.ID == remainingStepIds[i])
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(x => x.Order, newOrder));
+            }
 
-            // به‌روزرسانی روابط مراحل
+            // به‌روزرسانی روابط مراحل نیز به‌صورت set-based انجام می‌شود.
             await UpdateStepRelations(workflowId);
 
             await transaction.CommitAsync();
