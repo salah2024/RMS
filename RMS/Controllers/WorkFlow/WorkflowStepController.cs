@@ -456,7 +456,23 @@ public class WorkflowStepController(ApplicationDbContext context, IWorkflowStepQ
     [HttpPost]
     public async Task<IActionResult> DeleteStep(Guid id)
     {
-        var currentWFS = await _context.WorkflowSteps.FirstAsync(x => x.ID == id);
+        // فقط شناسه گردش کار خوانده می‌شود؛ موجودیت مرحله نباید در
+        // ChangeTracker باقی بماند، چون حذف در سرویس با ExecuteDelete انجام می‌شود.
+        var workflowId = await _context.WorkflowSteps
+            .AsNoTracking()
+            .Where(x => x.ID == id)
+            .Select(x => (Guid?)x.WorkflowId)
+            .FirstOrDefaultAsync();
+
+        if (workflowId == null)
+        {
+            return Json(new
+            {
+                success = false,
+                data = "مرحله یافت نشد."
+            });
+        }
+
         bool result = await _WorkflowStepCommand.DeleteAsync(id);
 
         if (result)
@@ -464,17 +480,15 @@ public class WorkflowStepController(ApplicationDbContext context, IWorkflowStepQ
             return Json(new
             {
                 success = true,
-                data = currentWFS.WorkflowId
+                data = workflowId.Value
             });
         }
-        else
+
+        return Json(new
         {
-            return Json(new
-            {
-                success = false,
-                data = "مرحله دارای نمونه هستش"
-            });
-        }
+            success = false,
+            data = "این مرحله در نمونه‌ای از گردش کار استفاده شده و قابل حذف نیست."
+        });
     }
 
 }
