@@ -185,91 +185,89 @@ public class WorkflowStepCommandService
 
     public async Task<bool> DeleteAsync(Guid id)
     {
-        bool blnCheck = true;
+        // مرحله باید در ابتدای عملیات وجود داشته باشد.
         var step = await _context.WorkflowSteps
-            .Include(x => x.Roles)
-            .Include(x => x.Users)
+            .AsNoTracking()
             .FirstOrDefaultAsync(x => x.ID == id);
 
         if (step == null)
-        {    
-            blnCheck = false;
             return false;
-        }
 
         await using var transaction =
             await _context.Database.BeginTransactionAsync();
 
-        //try
-        //{
-        Guid workflowId = step.WorkflowId;
+        try
+        {
+            Guid workflowId = step.WorkflowId;
 
-        // بررسی استفاده مرحله در نمونه‌های گردش کار
-        bool hasInstances = await _context.WorkflowInstances
-            .AnyAsync(x => x.CurrentStepId == id);
+            // مرحله‌ای که در حال حاضر به‌عنوان مرحله جاری یک نمونه استفاده می‌شود
+            // قابل حذف نیست. فیلترهای نرم‌حذف عمداً نادیده گرفته می‌شوند تا
+            // نمونه‌های قدیمی نیز مانع حذف ناخواسته شوند.
+            bool hasInstances = await _context.WorkflowInstances
+                .IgnoreQueryFilters()
+                .AnyAsync(x => x.CurrentStepId == id);
 
-        if (hasInstances)
+            if (hasInstances)
+            {
+                await transaction.RollbackAsync();
+                return false;
+            }
+
+            // وابستگی‌ها به‌صورت مستقیم و در همان تراکنش حذف می‌شوند.
+            // این روش از نگهداری نسخه‌های قدیمی این رکوردها در ChangeTracker
+            // و بروز خطای concurrency هنگام SaveChanges جلوگیری می‌کند.
+            await _context.WorkflowAssignments
+                .IgnoreQueryFilters()
+                .Where(x => x.WorkflowStepId == id)
+                .ExecuteDeleteAsync();
+
+            await _context.WorkflowStepRoles
+                .IgnoreQueryFilters()
+                .Where(x => x.WorkflowStepId == id)
+                .ExecuteDeleteAsync();
+
+            await _context.WorkflowStepUsers
+                .IgnoreQueryFilters()
+                .Where(x => x.WorkflowStepId == id)
+                .ExecuteDeleteAsync();
+
+            // حذف خود مرحله به‌صورت شرطی؛ اگر درخواست دیگری هم‌زمان آن را
+            // حذف کرده باشد، تعداد ردیف‌های حذف‌شده صفر خواهد بود.
+            int deletedRows = await _context.WorkflowSteps
+                .IgnoreQueryFilters()
+                .Where(x => x.ID == id)
+                .ExecuteDeleteAsync();
+
+            if (deletedRows == 0)
+            {
+                await transaction.RollbackAsync();
+                return false;
+            }
+
+            // اصلاح ترتیب مراحل باقی‌مانده
+            var steps = await _context.WorkflowSteps
+                .Where(x => x.WorkflowId == workflowId)
+                .OrderBy(x => x.Order)
+                .ToListAsync();
+
+            int order = 1;
+            foreach (var item in steps)
+                item.Order = order++;
+
+            if (steps.Count > 0)
+                await _context.SaveChangesAsync();
+
+            // به‌روزرسانی روابط مراحل
+            await UpdateStepRelations(workflowId);
+
+            await transaction.CommitAsync();
+            return true;
+        }
+        catch
         {
             await transaction.RollbackAsync();
-            blnCheck = false;
-            return false;
+            throw;
         }
-
-        // حذف تخصیص‌های وابسته به مرحله
-        var assignments = await _context.WorkflowAssignments
-            .Where(x => x.WorkflowStepId == id)
-            .ToListAsync();
-
-        if (assignments.Any())
-        {
-            _context.WorkflowAssignments.RemoveRange(assignments);
-        }
-
-        // حذف نقش‌های مرحله
-        if (step.Roles.Any())
-        {
-            _context.WorkflowStepRoles.RemoveRange(step.Roles);
-        }
-
-        // حذف کاربران مرحله
-        if (step.Users.Any())
-        {
-            _context.WorkflowStepUsers.RemoveRange(step.Users);
-        }
-
-        // حذف مرحله
-        _context.WorkflowSteps.Remove(step);
-
-        await _context.SaveChangesAsync();
-
-        // اصلاح ترتیب مراحل باقی‌مانده
-        var steps = await _context.WorkflowSteps
-            .Where(x => x.WorkflowId == workflowId)
-            .OrderBy(x => x.Order)
-            .ToListAsync();
-
-        int order = 1;
-
-        foreach (var item in steps)
-        {
-            item.Order = order++;
-        }
-
-        await _context.SaveChangesAsync();
-
-        // به‌روزرسانی روابط مراحل
-        await UpdateStepRelations(workflowId);
-
-        await transaction.CommitAsync();
-        blnCheck = true;
-
-        return blnCheck;
-        //}
-        //catch
-        //{
-        //    await transaction.RollbackAsync();
-        //    throw;
-        //}
     }
 
     //public async Task<bool> DeleteAsync(Guid id)
