@@ -704,7 +704,10 @@ function ViewBarAvordClick() {
 
                 row.find("td:nth-child(8)").html(item.buNoeFB);
                 if (item.buType == 4 && item.parentId) row.css({"background-color":"#f7f9fc","border-right":"4px solid #8aa6c1"});
-                if (isContextOnly) row.css({"background-color":"#f1f3f5","font-weight":"600"});
+                if (isContextOnly) {
+                    row.css({"background-color":"#f1f3f5","font-weight":"600"});
+                    row.removeAttr("onclick ondblclick").find(".action-menu").remove();
+                }
                 $("[id*=tableBody]").append(row);
 
                 var rowFree = $(`<tr>
