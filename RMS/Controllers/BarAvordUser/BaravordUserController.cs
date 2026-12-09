@@ -562,20 +562,14 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     message = "در مراحل فعال گردش صورت وضعیت، کاربر یا نقش ناظر مشخص نشده است."
                 });
 
-            var strategy = _context.Database.CreateExecutionStrategy();
-            Guid workflowInstanceId = Guid.Empty;
-
-            await strategy.ExecuteAsync(async () =>
-            {
-                workflowInstanceId = await _workflowRuntimeService.StartWorkflowAsync(
-                    workflow.ID,
-                    statement.ID,
-                    nameof(clsBaravordUser),
-                    currentUserId,
-                    new List<string> { nazerUserId },
-                    nazerStep.ID,
-                    forceInitialReceiverSelection: true);
-            });
+            Guid workflowInstanceId = await _workflowRuntimeService.StartWorkflowAsync(
+                workflow.ID,
+                statement.ID,
+                nameof(clsBaravordUser),
+                currentUserId,
+                new List<string> { nazerUserId },
+                nazerStep.ID,
+                forceInitialReceiverSelection: true);
 
             return Json(new
             {
