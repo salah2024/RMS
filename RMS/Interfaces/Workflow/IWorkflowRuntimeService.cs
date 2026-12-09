@@ -37,7 +37,9 @@ public interface IWorkflowRuntimeService
     Guid entityId,
     string entityType,
     Guid senderUserId,
-    List<string>? selectedUsers = null);
+    List<string>? selectedUsers = null,
+    Guid? initialStepId = null,
+    bool forceInitialReceiverSelection = false);
 
 
 
