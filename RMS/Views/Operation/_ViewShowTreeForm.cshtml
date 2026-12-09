@@ -168,24 +168,6 @@
       
 
 
-    /* تنظیم یکپارچه عرض ستون‌های ریزمتره در دستیار:
-       پنج فیلد عددی هرکدام یک‌سوم باریک‌تر شده و فضای آزادشده به شرح منتقل می‌شود.
-       انتخاب بر اساس ترتیب ستون‌هاست تا هدر، ردیف‌های ثبت‌شده و ردیف افزودن جدید
-       بدون وابستگی به نحوه تولید HTML، دقیقاً هم‌عرض بمانند. */
-    @media (min-width: 768px) {
-        .styleHeaderTable > div:nth-child(2),
-        .styleRowTable > div:nth-child(2) {
-            flex: 0 0 30.5556% !important;
-            max-width: 30.5556% !important;
-        }
-
-        .styleHeaderTable > div:nth-child(n+3):nth-child(-n+7),
-        .styleRowTable > div:nth-child(n+3):nth-child(-n+7) {
-            flex: 0 0 5.5556% !important;
-            max-width: 5.5556% !important;
-        }
-    }
-
 </style>
 
 
