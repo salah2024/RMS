@@ -1351,191 +1351,168 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
         Guid currentUserId = Guid.Parse(currentUser.Id);
 
-        using var transaction =
-            await _context.Database.BeginTransactionAsync();
+        // با فعال بودن EnableRetryOnFailure، کل تراکنش باید داخل Execution Strategy اجرا شود.
+        var strategy = _context.Database.CreateExecutionStrategy();
 
-        try
+        string result = await strategy.ExecuteAsync(async () =>
         {
-            //--------------------------------------------------
-            // شماره پروژه
-            //--------------------------------------------------
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
 
-            long lastNum =
-                await _context.BaravordUsers
-                .Where(x =>
-                    x.UserId == currentUserId &&
-                    x.Type == request.Type &&
-                    x.Year == request.Year)
-                .MaxAsync(x => (long?)x.Num) ?? 0;
-
-            //--------------------------------------------------
-            // ایجاد پروژه
-            //--------------------------------------------------
-
-            clsBaravordUser project =
-                new clsBaravordUser
-                {
-                    ID = Guid.NewGuid(),
-
-                    UserId = currentUserId,
-
-                    Num = lastNum + 1,
-
-                    Name = request.Title,
-
-                    Type = request.Type,
-
-                    Year = request.Year,
-
-                    NoeFBs = request.NoeFBs,
-
-                    InsertDateTime = DateTime.Now
-                };
-
-            _context.BaravordUsers.Add(project);
-
-            //--------------------------------------------------
-            // ضرایب
-            //--------------------------------------------------
-
-            _context.BaravordZaribBalaSaris.Add(
-                new clsBaravordZaribBalaSari
-                {
-                    BaravordId = project.ID,
-                    Monaghese = 3,
-                    Tarh = 1
-                });
-
-            _context.BaravordZaribManteghes.Add(
-                new clsBaravordZaribManteghe
-                {
-                    BaravordId = project.ID,
-                    OstanId = 20,
-                    ShahrId = 2001,
-                    BakhshId = 1034
-                });
-
-            //--------------------------------------------------
-            // مالک پروژه
-            //--------------------------------------------------
-
-            _context.BaravordUserAccesses.Add(
-                new clsBaravordUserAccess
-                {
-                    ID = Guid.NewGuid(),
-
-                    BaravordUserId = project.ID,
-
-                    UserId = currentUser.Id,
-
-                    AccessType = ProjectAccessType.Owner,
-
-                    InsertDateTime = DateTime.Now
-                });
-
-
-            ApplicationUser? user = await _context.Users
-            .Include(x => x.UserDetail)
-            .ThenInclude(x => x.Company)
-            .FirstOrDefaultAsync(x => x.Id == _userManager.GetUserId(User));
-
-            Guid? CompanyId = user?.UserDetail?.CompanyId;
-
-            if (CompanyId != null)
+            try
             {
-                CompanyType? companyType = user?.UserDetail?.Company?.CompanyType;
-                if (companyType != null)
-                {
-                    switch (companyType)
+                //--------------------------------------------------
+                // شماره پروژه
+                //--------------------------------------------------
+
+                long lastNum =
+                    await _context.BaravordUsers
+                    .Where(x =>
+                        x.UserId == currentUserId &&
+                        x.Type == request.Type &&
+                        x.Year == request.Year)
+                    .MaxAsync(x => (long?)x.Num) ?? 0;
+
+                //--------------------------------------------------
+                // ایجاد پروژه
+                //--------------------------------------------------
+
+                clsBaravordUser project =
+                    new clsBaravordUser
                     {
-                        case CompanyType.Moshaver:
-                            {
-                                clsBarAvordMoshaver barAvordMoshaver = new clsBarAvordMoshaver
+                        ID = Guid.NewGuid(),
+                        UserId = currentUserId,
+                        Num = lastNum + 1,
+                        Name = request.Title,
+                        Type = request.Type,
+                        Year = request.Year,
+                        NoeFBs = request.NoeFBs,
+                        InsertDateTime = DateTime.Now
+                    };
+
+                _context.BaravordUsers.Add(project);
+
+                //--------------------------------------------------
+                // ضرایب
+                //--------------------------------------------------
+
+                _context.BaravordZaribBalaSaris.Add(
+                    new clsBaravordZaribBalaSari
+                    {
+                        BaravordId = project.ID,
+                        Monaghese = 3,
+                        Tarh = 1
+                    });
+
+                _context.BaravordZaribManteghes.Add(
+                    new clsBaravordZaribManteghe
+                    {
+                        BaravordId = project.ID,
+                        OstanId = 20,
+                        ShahrId = 2001,
+                        BakhshId = 1034
+                    });
+
+                //--------------------------------------------------
+                // مالک پروژه
+                //--------------------------------------------------
+
+                _context.BaravordUserAccesses.Add(
+                    new clsBaravordUserAccess
+                    {
+                        ID = Guid.NewGuid(),
+                        BaravordUserId = project.ID,
+                        UserId = currentUser.Id,
+                        AccessType = ProjectAccessType.Owner,
+                        InsertDateTime = DateTime.Now
+                    });
+
+                ApplicationUser? user = await _context.Users
+                    .Include(x => x.UserDetail)
+                    .ThenInclude(x => x.Company)
+                    .FirstOrDefaultAsync(x => x.Id == currentUser.Id);
+
+                Guid? CompanyId = user?.UserDetail?.CompanyId;
+
+                if (CompanyId != null)
+                {
+                    CompanyType? companyType = user?.UserDetail?.Company?.CompanyType;
+                    if (companyType != null)
+                    {
+                        switch (companyType)
+                        {
+                            case CompanyType.Moshaver:
+                                _context.BarAvordMoshavers.Add(new clsBarAvordMoshaver
                                 {
                                     BarAvordUserId = project.ID,
                                     MoshaverId = CompanyId.Value,
-                                };
-
-                                _context.BarAvordMoshavers.Add(barAvordMoshaver);
+                                });
                                 break;
-                            }
 
-                        case CompanyType.PayManKar:
-                            {
-                                clsBarAvordPaymanKar barAvordPaymanKar = new clsBarAvordPaymanKar
+                            case CompanyType.PayManKar:
+                                _context.BarAvordPaymanKars.Add(new clsBarAvordPaymanKar
                                 {
                                     BarAvordUserId = project.ID,
                                     PayManKarId = CompanyId.Value,
-                                };
-
-                                _context.BarAvordPaymanKars.Add(barAvordPaymanKar);
+                                });
                                 break;
-                            }
 
-                        case CompanyType.KarFarma:
-                            {
-                                clsBarAvordKarfarma barAvordKarFarma = new clsBarAvordKarfarma
+                            case CompanyType.KarFarma:
+                                _context.BarAvordKarfarmas.Add(new clsBarAvordKarfarma
                                 {
                                     BarAvordUserId = project.ID,
                                     KarFarmaId = CompanyId.Value,
-                                };
-
-                                _context.BarAvordKarfarmas.Add(barAvordKarFarma);
+                                });
                                 break;
-                            }
-                        default:
-                            break;
+                        }
                     }
                 }
-            }
 
-            //--------------------------------------------------
-            // Workflow
-            //--------------------------------------------------
+                //--------------------------------------------------
+                // Workflow
+                //--------------------------------------------------
 
-            clsWorkflow? workflow =
-                await _context.Workflows
-                .Where(x =>
-                    x.proccesType == ProccesType.BarAvordAvalieh &&
-                    x.IsActive)
-                .OrderByDescending(x => x.IsDefault)
-                .ThenByDescending(x => x.InsertDateTime)
-                .FirstOrDefaultAsync();
+                clsWorkflow? workflow =
+                    await _context.Workflows
+                    .Where(x =>
+                        x.proccesType == ProccesType.BarAvordAvalieh &&
+                        x.IsActive)
+                    .OrderByDescending(x => x.IsDefault)
+                    .ThenByDescending(x => x.InsertDateTime)
+                    .FirstOrDefaultAsync();
 
-            if (workflow != null)
-            {
-                bool blnAuto = workflow.Auto == null ? true : workflow.Auto.Value;
-                ///در صورتی که گردش بصورت اتوماتیک باشد بعد از ایجاد برآورد به کاربر بعدی اتوماتیک ارسال میگردد
-                if (blnAuto)
+                if (workflow != null)
                 {
-                    await _workflowRuntimeService.StartWorkflowAsync(
-                        workflow.ID,
-                        project.ID,
-                        nameof(clsBaravordUser),
-                        currentUserId);
+                    bool blnAuto = workflow.Auto == null ? true : workflow.Auto.Value;
+
+                    // در گردش اتوماتیک، پروژه پس از ایجاد به کاربر بعدی ارسال می‌شود.
+                    if (blnAuto)
+                    {
+                        await _workflowRuntimeService.StartWorkflowAsync(
+                            workflow.ID,
+                            project.ID,
+                            nameof(clsBaravordUser),
+                            currentUserId);
+                    }
                 }
-                ///
-                ///در صورتی که گردش بصورت دستی باشد بعد از ایجاد برآورد به کاربر بعدی بایستی از طریق دکمه ارسال گردد
-                ///
+
+                //--------------------------------------------------
+                // ذخیره نهایی
+                //--------------------------------------------------
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return $"OK_{project.ID}_{(int)project.Type}";
             }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
 
-
-            //--------------------------------------------------
-            // ذخیره نهایی
-            //--------------------------------------------------
-
-            await _context.SaveChangesAsync();
-
-            await transaction.CommitAsync();
-
-            return new JsonResult(
-                $"OK_{project.ID}_{(int)project.Type}");
-        }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+        return new JsonResult(result);
     }
 
     // GET: BaravordUser/Create
