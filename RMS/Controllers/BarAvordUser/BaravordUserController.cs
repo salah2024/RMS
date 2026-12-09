@@ -97,6 +97,22 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                                a.BaravordUserId == BU.ID &&
                                                a.UserId == user.Id &&
                                                (a.IsDeleted == false || a.IsDeleted == null))),
+                                      CanReferSooratVaziat =
+                                          isPaymankar &&
+                                          BU.Type == NoeBarAvord.SooratVaziat &&
+                                          BU.UserId == UserId &&
+                                          BU.ParentId.HasValue &&
+                                          !_context.WorkflowInstances.Any(w =>
+                                              w.EntityId == BU.ID &&
+                                              w.EntityType == nameof(clsBaravordUser) &&
+                                              w.Workflow.proccesType == ProccesType.SooratVaziat),
+                                      CanViewSooratVaziat =
+                                          BU.Type == NoeBarAvord.SooratVaziat &&
+                                          (BU.UserId == UserId ||
+                                           _context.BaravordUserAccesses.Any(a =>
+                                               a.BaravordUserId == BU.ID &&
+                                               a.UserId == user.Id &&
+                                               (a.IsDeleted == false || a.IsDeleted == null))),
                                       //IsCompleted = BU.IsCompleted,
                                       CanOpen = true,
                                       hasWorkflow = _context.BarAvordProjectionWorkFlows
@@ -404,6 +420,173 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         {
             await transaction.RollbackAsync();
             return new JsonResult(new { success = false, message = ex.Message });
+        }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ReferSooratVaziatToNazer(Guid entityId)
+    {
+        try
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null ||
+                !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
+                return Unauthorized();
+
+            Guid currentUserId = Guid.Parse(currentUser.Id);
+
+            var statement = await _context.BaravordUsers
+                .FirstOrDefaultAsync(x =>
+                    x.ID == entityId &&
+                    x.Type == NoeBarAvord.SooratVaziat &&
+                    (x.IsDeleted == false || x.IsDeleted == null));
+
+            if (statement == null || !statement.ParentId.HasValue)
+                return Json(new { success = false, message = "صورت وضعیت موردنظر یافت نشد." });
+
+            // فقط پیمانکاری که صورت وضعیت را ایجاد کرده می‌تواند آن را برای ناظر ارسال کند.
+            if (statement.UserId != currentUserId)
+                return Forbid();
+
+            var contract = await _context.BaravordUsers
+                .FirstOrDefaultAsync(x =>
+                    x.ID == statement.ParentId.Value &&
+                    x.Type == NoeBarAvord.Gharardad &&
+                    (x.IsDeleted == false || x.IsDeleted == null));
+
+            if (contract == null)
+                return Json(new { success = false, message = "قرارداد والد صورت وضعیت یافت نشد." });
+
+            bool canAccessContract =
+                contract.UserId == currentUserId ||
+                await _context.BaravordUserAccesses.AnyAsync(a =>
+                    a.BaravordUserId == contract.ID &&
+                    a.UserId == currentUser.Id &&
+                    (a.IsDeleted == false || a.IsDeleted == null));
+
+            if (!canAccessContract)
+                return Forbid();
+
+            bool alreadyStarted = await _context.WorkflowInstances.AnyAsync(w =>
+                w.EntityId == statement.ID &&
+                w.EntityType == nameof(clsBaravordUser) &&
+                w.Workflow.proccesType == ProccesType.SooratVaziat);
+
+            if (alreadyStarted)
+                return Json(new { success = false, message = "گردش صورت وضعیت قبلاً آغاز شده است." });
+
+            var workflow = await _context.Workflows
+                .Where(x =>
+                    x.proccesType == ProccesType.SooratVaziat &&
+                    x.IsActive &&
+                    x.IsDeleted != true)
+                .OrderByDescending(x => x.IsDefault)
+                .ThenByDescending(x => x.InsertDateTime)
+                .FirstOrDefaultAsync();
+
+            if (workflow == null)
+                return Json(new { success = false, message = "گردش کار فعالی برای صورت وضعیت تعریف نشده است." });
+
+            var nazerRoleIds = await _context.Roles
+                .Where(r =>
+                    r.NormalizedName == "NAZER" ||
+                    r.Name == "ناظر" ||
+                    r.Name.ToLower() == "nazer")
+                .Select(r => r.Id)
+                .ToListAsync();
+
+            if (nazerRoleIds.Count == 0)
+                return Json(new { success = false, message = "نقش ناظر در سیستم تعریف نشده است." });
+
+            var activeSteps = await _context.WorkflowSteps
+                .Include(x => x.Users)
+                .Include(x => x.Roles)
+                .Where(x => x.WorkflowId == workflow.ID && x.IsDeleted != true)
+                .OrderBy(x => x.Order)
+                .ThenBy(x => x.InsertDateTime)
+                .ToListAsync();
+
+            clsWorkflowStep? nazerStep = null;
+            string? nazerUserId = null;
+
+            foreach (var step in activeSteps)
+            {
+                var directUserIds = step.Users
+                    .OrderBy(x => x.InsertDateTime)
+                    .Select(x => x.UserId)
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct()
+                    .ToList();
+
+                var stepNazerRoleIds = step.Roles
+                    .Select(x => x.RoleId)
+                    .Where(x => nazerRoleIds.Contains(x))
+                    .Distinct()
+                    .ToList();
+
+                var directNazerUserId = directUserIds.Count == 0
+                    ? null
+                    : await _context.UserRoles
+                        .Where(x =>
+                            directUserIds.Contains(x.UserId) &&
+                            nazerRoleIds.Contains(x.RoleId))
+                        .Select(x => x.UserId)
+                        .FirstOrDefaultAsync();
+
+                var roleNazerUserId = stepNazerRoleIds.Count == 0
+                    ? null
+                    : await _context.UserRoles
+                        .Where(x => stepNazerRoleIds.Contains(x.RoleId))
+                        .Join(
+                            _context.Users,
+                            userRole => userRole.UserId,
+                            appUser => appUser.Id,
+                            (userRole, appUser) => new { userRole.UserId, appUser.FullName })
+                        .OrderBy(x => x.FullName)
+                        .Select(x => x.UserId)
+                        .FirstOrDefaultAsync();
+
+                nazerUserId = directNazerUserId ?? roleNazerUserId;
+
+                if (!string.IsNullOrWhiteSpace(nazerUserId))
+                {
+                    nazerStep = step;
+                    break;
+                }
+            }
+
+            if (nazerStep == null || string.IsNullOrWhiteSpace(nazerUserId))
+                return Json(new
+                {
+                    success = false,
+                    message = "در مراحل فعال گردش صورت وضعیت، کاربر یا نقش ناظر مشخص نشده است."
+                });
+
+            var strategy = _context.Database.CreateExecutionStrategy();
+            Guid workflowInstanceId = Guid.Empty;
+
+            await strategy.ExecuteAsync(async () =>
+            {
+                workflowInstanceId = await _workflowRuntimeService.StartWorkflowAsync(
+                    workflow.ID,
+                    statement.ID,
+                    nameof(clsBaravordUser),
+                    currentUserId,
+                    new List<string> { nazerUserId },
+                    nazerStep.ID,
+                    forceInitialReceiverSelection: true);
+            });
+
+            return Json(new
+            {
+                success = true,
+                workflowInstanceId,
+                message = "صورت وضعیت با موفقیت به ناظر ارجاع شد."
+            });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { success = false, message = ex.Message });
         }
     }
 
