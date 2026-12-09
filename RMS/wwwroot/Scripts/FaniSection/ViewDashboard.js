@@ -564,8 +564,8 @@ function ViewBarAvordClick() {
 
                     actions += `
                         <a href="javascript:void(0)"
-                        onclick="SubmitWorkflow('${$(this)[0].buId}',1)">
-                        <i class="fa fa-check text-success"></i> تایید و ارسال
+                        onclick="SubmitWorkflow('${$(this)[0].buId}',${$(this)[0].buType == 4 ? 2 : ($(this)[0].buType == 2 ? 3 : 1)})">
+                        <i class="fa fa-check text-success"></i> ${$(this)[0].buType == 4 ? "ثبت نظر و ارسال" : "تایید و ارسال"}
                     </a>`;
                 }
 
@@ -735,7 +735,7 @@ function CheckCurrentStepForNeedUsers(id,proccesType)
             if (!res.needSelectReceiver) {
 
                 if (proccesType == 1) {
-                    DoSubmit(id, null, proccesType);
+                    DoSubmit(id, null, proccesType, comment);
                 }
                 else if (proccesType == 3) {
                     // پیشنهاد قیمت بدون نمایش انتخاب پیمانکار نباید ارسال شود.
@@ -744,7 +744,7 @@ function CheckCurrentStepForNeedUsers(id,proccesType)
                 return;
             }
 
-            ShowReceiverDialog(id, res.users, proccesType);
+            ShowReceiverDialog(id, res.users, proccesType, comment);
         },
         error: function(xhr) {
             toastr.error(xhr.responseJSON?.message || "خطا در بررسی گیرندگان");
@@ -843,6 +843,13 @@ function StartWorkflow(id)
 
 function SubmitWorkflow(id, proccesType) {
 
+    let comment = "";
+    if (proccesType == 2) {
+        comment = prompt("نظر یا توضیحات ناظر را وارد کنید (اختیاری):", "");
+        if (comment === null)
+            return;
+    }
+
     $.ajax({
 
         url: "/WorkflowRuntime/CheckNextStepForNeedUsers",
@@ -884,7 +891,7 @@ function SubmitWorkflow(id, proccesType) {
 
 
 
-function ShowReceiverDialog(entityId, users, proccesType) {
+function ShowReceiverDialog(entityId, users, proccesType, comment) {
 
     let html = "";
 
@@ -928,11 +935,12 @@ function ShowReceiverDialog(entityId, users, proccesType) {
                         return false;
                     }
 
-                    if (proccesType == 1) {
+                    if (proccesType == 1 || proccesType == 2) {
                         DoSubmit(
                             entityId,
                             selectedUsers,
-                            proccesType
+                            proccesType,
+                            comment
                         );
                      }
                     else if (proccesType == 3) {
@@ -951,7 +959,7 @@ function ShowReceiverDialog(entityId, users, proccesType) {
     });
 }
 
-function DoSubmit(entityId, receiversUserId, proccesType) {
+function DoSubmit(entityId, receiversUserId, proccesType, comment) {
     debugger;
 
     $.ajax({
@@ -966,7 +974,7 @@ function DoSubmit(entityId, receiversUserId, proccesType) {
 
             receiversUserId: receiversUserId,
 
-            comment: "",
+            comment: comment || "",
 
             proccesType: proccesType
 
