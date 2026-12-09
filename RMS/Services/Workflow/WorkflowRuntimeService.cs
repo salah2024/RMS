@@ -199,6 +199,21 @@ public class WorkflowRuntimeService
                     baravord.Type++;
             }
 
+            else if (instance.Workflow.proccesType == ProccesType.SooratVaziat)
+            {
+                var statementProjection = await _context.BarAvordProjectionWorkFlows
+                    .SingleOrDefaultAsync(x =>
+                        x.BarAvordUserId == instance.EntityId &&
+                        x.proccesType == ProccesType.SooratVaziat &&
+                        !x.IsComplete &&
+                        x.IsDeleted != true);
+
+                if (statementProjection == null)
+                    throw new Exception("Projection فعال گردش صورت وضعیت یافت نشد.");
+
+                statementProjection.IsComplete = true;
+            }
+
             await ChangeProjectAccessToReadOnly(instance.EntityId);
 
             return;
@@ -307,6 +322,23 @@ public class WorkflowRuntimeService
 
 
     private async Task ExecuteActionAsync(
+    Guid workflowInstanceId,
+    string currentUserId,
+    WorkflowAction action,
+    string? comment,
+    List<string>? selectedUsers = null)
+    {
+        var strategy = _context.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(() =>
+            ExecuteActionCoreAsync(
+                workflowInstanceId,
+                currentUserId,
+                action,
+                comment,
+                selectedUsers));
+    }
+
+    private async Task ExecuteActionCoreAsync(
     Guid workflowInstanceId,
     string currentUserId,
     WorkflowAction action,
@@ -609,7 +641,36 @@ public class WorkflowRuntimeService
         Guid entityId,
         string entityType,
         Guid senderUserId,
-        List<string>? selectedUsers = null)
+        List<string>? selectedUsers = null,
+        Guid? initialStepId = null,
+        bool forceInitialReceiverSelection = false)
+    {
+        var strategy = _context.Database.CreateExecutionStrategy();
+        Guid instanceId = Guid.Empty;
+
+        await strategy.ExecuteAsync(async () =>
+        {
+            instanceId = await StartWorkflowCoreAsync(
+                workflowId,
+                entityId,
+                entityType,
+                senderUserId,
+                selectedUsers,
+                initialStepId,
+                forceInitialReceiverSelection);
+        });
+
+        return instanceId;
+    }
+
+    private async Task<Guid> StartWorkflowCoreAsync(
+        Guid workflowId,
+        Guid entityId,
+        string entityType,
+        Guid senderUserId,
+        List<string>? selectedUsers,
+        Guid? initialStepId,
+        bool forceInitialReceiverSelection)
     {
         var workflow = await _context.Workflows
             .FirstOrDefaultAsync(x =>
@@ -622,16 +683,23 @@ public class WorkflowRuntimeService
 
         // اولین مرحله باید از میان مراحل فعال انتخاب شود؛ مرحله حذف‌شده
         // با Order پایین‌تر نباید به‌عنوان مرحله شروع گردش استفاده شود.
-        var firstStep = await _context.WorkflowSteps
+        var activeStepsQuery = _context.WorkflowSteps
             .Include(x => x.Users)
             .Include(x => x.Roles)
-            .Where(x => x.WorkflowId == workflow.ID && x.IsDeleted != true)
-            .OrderBy(x => x.Order)
-            .ThenBy(x => x.InsertDateTime)
-            .FirstOrDefaultAsync();
+            .Where(x => x.WorkflowId == workflow.ID && x.IsDeleted != true);
+
+        var firstStep = initialStepId.HasValue
+            ? await activeStepsQuery.FirstOrDefaultAsync(x => x.ID == initialStepId.Value)
+            : await activeStepsQuery
+                .OrderBy(x => x.Order)
+                .ThenBy(x => x.InsertDateTime)
+                .FirstOrDefaultAsync();
 
         if (firstStep == null)
-            throw new Exception("برای این گردش هیچ مرحله فعالی تعریف نشده است.");
+            throw new Exception("مرحله شروع گردش کار یافت نشد.");
+
+        if (firstStep.WorkflowId != workflow.ID)
+            throw new Exception("مرحله انتخاب‌شده متعلق به این گردش کار نیست.");
 
         // شروع گردش پیشنهاد قیمت بدون انتخاب دستی پیمانکار مجاز نیست.
         // این تضمین در لایه اجرا نیز اعمال می‌شود تا به تنظیمات قدیمی/ناقص وابسته نباشد.
@@ -744,12 +812,14 @@ public class WorkflowRuntimeService
                 instance,
                 firstStep,
                 senderUserId.ToString(),
-                selectedUsers);
+                selectedUsers,
+                forceInitialReceiverSelection);
 
             await UpdateProjectAccessAsync(
                 entityId,
                 firstStep,
-                selectedUsers);
+                selectedUsers,
+                forceInitialReceiverSelection);
 
             await _context.SaveChangesAsync();
 
@@ -773,11 +843,12 @@ public class WorkflowRuntimeService
         clsWorkflowInstance instance,
         clsWorkflowStep step,
         string senderUserId,
-        List<string>? selectedUsers = null)
+        List<string>? selectedUsers = null,
+        bool forceSelectedUsers = false)
     {
         // نقش‌ها فقط فهرست کاربران مجاز برای انتخاب را مشخص می‌کنند؛
         // هیچ‌گاه به‌تنهایی باعث ارجاع خودکار به تمام اعضای نقش نمی‌شوند.
-        var users = await ResolveStepReceiversAsync(step, selectedUsers);
+        var users = await ResolveStepReceiversAsync(step, selectedUsers, forceSelectedUsers);
 
         if (users.Count == 0)
             throw new Exception("برای مرحله اول هیچ گیرنده‌ای تعریف نشده است.");
@@ -854,9 +925,10 @@ public class WorkflowRuntimeService
     /// </summary>
     private async Task<List<string>> ResolveStepReceiversAsync(
         clsWorkflowStep step,
-        List<string>? selectedUsers)
+        List<string>? selectedUsers,
+        bool forceSelectedUsers = false)
     {
-        if (!step.NeedSelectReceiver)
+        if (!step.NeedSelectReceiver && !forceSelectedUsers)
             return await GetStepUsers(step);
 
         if (selectedUsers == null || selectedUsers.Count == 0)
@@ -881,7 +953,8 @@ public class WorkflowRuntimeService
     private async Task UpdateProjectAccessAsync(
     Guid entityId,
     clsWorkflowStep step,
-    List<string>? selectedUsers = null)
+    List<string>? selectedUsers = null,
+    bool forceSelectedUsers = false)
     {
         var accesses = await _context.BaravordUserAccesses
             .Where(x => x.BaravordUserId == entityId)
@@ -903,7 +976,7 @@ public class WorkflowRuntimeService
                 access.AccessType = ProjectAccessType.View;
         }
 
-        var users = await ResolveStepReceiversAsync(step, selectedUsers);
+        var users = await ResolveStepReceiversAsync(step, selectedUsers, forceSelectedUsers);
 
         foreach (var userId in users)
         {
