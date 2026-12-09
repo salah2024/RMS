@@ -70,15 +70,27 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             var barAvord = await (from BU in _context.BaravordUsers
                                   where (BU.IsDeleted == false || BU.IsDeleted == null)
-                                        && (BU.UserId == UserId ||
+                                        && (
+                                            BU.UserId == UserId ||
                                             _context.BaravordUserAccesses.Any(a =>
-                                                a.BaravordUserId == BU.ID &&
-                                                a.UserId == user.Id &&
-                                                (a.IsDeleted == false || a.IsDeleted == null)))
+                                                a.BaravordUserId == BU.ID && a.UserId == user.Id &&
+                                                (a.IsDeleted == false || a.IsDeleted == null)) ||
+                                            (BU.Type == NoeBarAvord.Gharardad &&
+                                             _context.BaravordUsers.Any(child =>
+                                                 child.ParentId == BU.ID && child.Type == NoeBarAvord.SooratVaziat &&
+                                                 (child.IsDeleted == false || child.IsDeleted == null) &&
+                                                 (child.UserId == UserId || _context.BaravordUserAccesses.Any(a =>
+                                                     a.BaravordUserId == child.ID && a.UserId == user.Id &&
+                                                     (a.IsDeleted == false || a.IsDeleted == null)))))
+                                        )
 
                                   select new BaravordUserToShowDto
                                   {
                                       BUId = BU.ID,
+                                      ParentId = BU.ParentId,
+                                      IsContextOnly = BU.UserId != UserId && !_context.BaravordUserAccesses.Any(a =>
+                                          a.BaravordUserId == BU.ID && a.UserId == user.Id &&
+                                          (a.IsDeleted == false || a.IsDeleted == null)),
                                       BUNum = BU.Num,
                                       BUName = BU.Name,
                                       BUInsertDate = BU.InsertDateTime,
