@@ -12,6 +12,8 @@ namespace RMS.Controllers.AmalyateKhaki;
 
 public class AmalyateKhakiInfoForBarAvordsController(ApplicationDbContext context, ILogger<AmalyateKhakiInfoForBarAvordsController> logger) : Controller
 {
+
+
     private readonly ApplicationDbContext _context = context;
     private readonly ILogger<AmalyateKhakiInfoForBarAvordsController> _logger = logger;
 
