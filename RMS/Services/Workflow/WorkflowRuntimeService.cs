@@ -130,11 +130,12 @@ public class WorkflowRuntimeService
     string userId,
     ProjectAccessType accessType)
     {
+        // رکورد حذف‌شده قبلی را بازیابی می‌کنیم تا برای یک پروژه/کاربر
+        // رکورد دسترسی تکراری ساخته نشود.
         var access = await _context.BaravordUserAccesses
             .FirstOrDefaultAsync(x =>
                 x.BaravordUserId == entityId &&
-                x.UserId == userId &&
-                (x.IsDeleted == false || x.IsDeleted == null));
+                x.UserId == userId);
 
         if (access == null)
         {
@@ -144,12 +145,16 @@ public class WorkflowRuntimeService
                 BaravordUserId = entityId,
                 UserId = userId,
                 AccessType = accessType,
+                IsDeleted = false,
                 InsertDateTime = DateTime.Now
             });
         }
-        else if (access.AccessType != ProjectAccessType.Owner)
+        else
         {
-            access.AccessType = accessType;
+            access.IsDeleted = false;
+
+            if (access.AccessType != ProjectAccessType.Owner)
+                access.AccessType = accessType;
         }
     }
 
@@ -970,7 +975,10 @@ public class WorkflowRuntimeService
     List<string>? selectedUsers = null,
     bool forceSelectedUsers = false)
     {
+        // همه رکوردها (حتی دسترسی‌های soft-delete شده) خوانده می‌شوند؛
+        // اگر گیرنده قبلاً دسترسی داشته، همان رکورد بازیابی خواهد شد.
         var accesses = await _context.BaravordUserAccesses
+            .IgnoreQueryFilters()
             .Where(x => x.BaravordUserId == entityId)
             .ToListAsync();
 
@@ -986,7 +994,7 @@ public class WorkflowRuntimeService
 
         foreach (var access in accesses)
         {
-            if (access.AccessType != ProjectAccessType.Owner)
+            if (!access.IsDeleted && access.AccessType != ProjectAccessType.Owner)
                 access.AccessType = ProjectAccessType.View;
         }
 
@@ -1013,6 +1021,9 @@ public class WorkflowRuntimeService
             }
             else
             {
+                // دسترسی حذف‌شده پیمانکار/گیرنده قبلی باید دوباره فعال شود.
+                access.IsDeleted = false;
+
                 if (access.AccessType != ProjectAccessType.Owner)
                     access.AccessType = ProjectAccessType.Edit;
             }
