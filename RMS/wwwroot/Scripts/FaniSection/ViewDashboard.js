@@ -703,20 +703,37 @@ function ViewBarAvordClick() {
                 row.find("td:nth-child(7)").html(toPersianDigits(item.buYear));
 
                 row.find("td:nth-child(8)").html(item.buNoeFB);
-                if (item.buType == 4 && item.parentId) row.css({"background-color":"#f7f9fc","border-right":"4px solid #8aa6c1"});
+                if (item.buType == 4 && item.parentId) {
+                    row.attr("data-parent-id", String(item.parentId).toLowerCase());
+                    row.css({
+                        "display": "none",
+                        "background-color": "#f7f9fc",
+                        "border-right": "4px solid #8aa6c1"
+                    });
+                }
+
                 if (isContextOnly) {
                     row.css({"background-color":"#f1f3f5","font-weight":"600"});
-                    row.removeAttr("onclick ondblclick").find(".action-menu").remove();
+                    // قراردادِ والد باید قابل کلیک بماند تا صورت‌وضعیت‌هایش باز شوند.
+                    if (item.buType == 3) {
+                        row.find(".action-menu").remove();
+                    } else {
+                        row.removeAttr("onclick ondblclick").find(".action-menu").remove();
+                    }
                 }
-                $("[id*=tableBody]").append(row);
 
-                var rowFree = $(`<tr>
-                    <td colspan="8" style="background-color: #efd4f7;padding:0px !important;">
-                    <div style="display:none;margin: 5px;" id="divSooratVaziat_${item.buId}">
-                    </div>
-                    </td>
+                $("#tableBody").append(row);
+
+                // فضای ایجاد صورت‌وضعیت فقط برای ردیف قرارداد ساخته می‌شود.
+                // ردیف‌های صورت‌وضعیت در بارگذاری اولیه مخفی هستند.
+                if (item.buType == 3) {
+                    var rowFree = $(`<tr>
+                        <td colspan="8" style="background-color:#efd4f7;padding:0 !important;">
+                            <div style="display:none;margin:5px;" id="divSooratVaziat_${item.buId}"></div>
+                        </td>
                     </tr>`);
-                $("[id*=tableBody]").append(rowFree);
+                    $("#tableBody").append(rowFree);
+                }
 
             });
         },
@@ -1276,8 +1293,21 @@ function MainTableClick(Obj, Type) {
     var currentProjectTitle = projectYear + " - " + projectTitle;
     $('#aCurrentProject, #spanProjectTitle').text(currentProjectTitle);
 
-    if (Type == 3 && $row.attr("data-can-create-soorat-vaziat") === "true") {
-        GetSooratVaziat(projectId);
+    if (Type == 3) {
+        // فقط صورت‌وضعیت‌هایی که ParentId آن‌ها همین قرارداد است باز/بسته شوند.
+        var contractId = String(projectId).toLowerCase();
+        var $statements = $("#tableBody tr[data-parent-id]").filter(function () {
+            return String($(this).attr("data-parent-id")).toLowerCase() === contractId;
+        });
+
+        if ($statements.length) {
+            var shouldOpen = $statements.first().css("display") === "none";
+            $statements.toggle(shouldOpen);
+        }
+
+        if ($row.attr("data-can-create-soorat-vaziat") === "true") {
+            GetSooratVaziat(projectId);
+        }
     }
 }
 
