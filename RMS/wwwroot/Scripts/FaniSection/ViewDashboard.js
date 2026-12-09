@@ -528,13 +528,26 @@ function ViewBarAvordClick() {
         dataType: "json",
         success: function (response) {
             const rowsById = {};
-            response.forEach(item => { rowsById[String(item.buId).toLowerCase()] = item; });
+            const statementsByParent = {};
+            response.forEach(item => {
+                rowsById[String(item.buId).toLowerCase()] = item;
+                if (item.buType == 4 && item.parentId) {
+                    const parentKey = String(item.parentId).toLowerCase();
+                    (statementsByParent[parentKey] ||= []).push(item);
+                }
+            });
+
+            // صورت‌وضعیت‌های دارای قرارداد والد، در جدول داخلی همان قرارداد قرار می‌گیرند.
             const orderedRows = [];
             response.filter(item => item.buType != 4).forEach(parent => {
                 orderedRows.push(parent);
-                response.filter(item => item.buType == 4 && item.parentId && String(item.parentId).toLowerCase() === String(parent.buId).toLowerCase()).forEach(statement => orderedRows.push(statement));
+                (statementsByParent[String(parent.buId).toLowerCase()] || []).forEach(statement => orderedRows.push(statement));
             });
-            response.filter(item => item.buType == 4 && (!item.parentId || !rowsById[String(item.parentId).toLowerCase()])).forEach(statement => orderedRows.push(statement));
+            response.filter(item => item.buType == 4 &&
+                (!item.parentId || !rowsById[String(item.parentId).toLowerCase()]))
+                .forEach(statement => orderedRows.push(statement));
+
+            const nestedTargets = {};
             $.each(orderedRows, function () {
 
                 let actions = "";
@@ -708,15 +721,49 @@ function ViewBarAvordClick() {
                     row.css({"background-color":"#f1f3f5","font-weight":"600"});
                     row.removeAttr("onclick ondblclick").find(".action-menu").remove();
                 }
-                $("[id*=tableBody]").append(row);
+                const parentKey = item.parentId ? String(item.parentId).toLowerCase() : null;
+                const isNestedStatement = item.buType == 4 && parentKey && nestedTargets[parentKey];
 
-                var rowFree = $(`<tr>
-                    <td colspan="8" style="background-color: #efd4f7;padding:0px !important;">
-                    <div style="display:none;margin: 5px;" id="divSooratVaziat_${item.buId}">
-                    </div>
-                    </td>
+                if (isNestedStatement) {
+                    // ردیف صورت‌وضعیت فقط داخل tbody جدول داخلی درج می‌شود؛
+                    // بنابراین دیگر عضو مستقیم جدول اصلی داشبورد نیست.
+                    row.removeAttr("onclick ondblclick");
+                    row.find("td:nth-child(3)").css({"padding-right":"22px","font-size":"0.95em"});
+                    nestedTargets[parentKey].append(row);
+                } else {
+                    $("[id*=tableBody]").append(row);
+
+                    const childStatements = statementsByParent[String(item.buId).toLowerCase()] || [];
+                    if (item.buType == 3 && childStatements.length) {
+                        const nestedRow = $(`<tr class="soorat-vaziat-group-row">
+                            <td colspan="8" style="padding:4px 12px 8px 12px;background:#f7f9fc;">
+                                <div class="soorat-vaziat-group">
+                                    <div class="soorat-vaziat-group-title">صورت‌وضعیت‌های این قرارداد</div>
+                                    <table class="table table-sm table-hover mb-0 soorat-vaziat-nested-table">
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </td>
+                        </tr>`);
+                        nestedTargets[String(item.buId).toLowerCase()] =
+                            nestedRow.find("tbody");
+                        row.after(nestedRow);
+                    }
+                }
+
+                // فرم ایجاد صورت‌وضعیتِ قرارداد همچنان در ردیف جزئیات مخفی خودش باقی می‌ماند.
+                if (item.buType == 3) {
+                    var rowFree = $(`<tr class="soorat-vaziat-form-row">
+                        <td colspan="8" style="padding:0 !important;">
+                            <div style="display:none;margin:5px;" id="divSooratVaziat_${item.buId}"></div>
+                        </td>
                     </tr>`);
-                $("[id*=tableBody]").append(rowFree);
+                    if (isNestedStatement) {
+                        nestedTargets[parentKey].closest("tr").after(rowFree);
+                    } else {
+                        row.after(rowFree);
+                    }
+                }
 
             });
         },
