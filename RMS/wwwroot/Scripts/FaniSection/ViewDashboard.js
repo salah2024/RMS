@@ -535,7 +535,7 @@ function ViewBarAvordClick() {
 
                 debugger;
                 // مشاهده و شماتیک
-                if ($(this)[0].canOpen) {
+                if ($(this)[0].canOpen && $(this)[0].buType != 4) {
                     actions += `<a href="javascript:void(0)" onclick="OpenWorkflow('${$(this)[0].buId}')">
                                 <i class="fa fa-eye"></i> مشاهده
                     </a>`;
