@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RMS.Controllers.BarAvordUser.Dto;
@@ -8,9 +9,10 @@ using static RMS.Models.Common.EnumForEntity;
 
 namespace RMS.Controllers.BarAvordUser;
 
-public class ShowBarAvordUserController(ApplicationDbContext context) : Controller
+public class ShowBarAvordUserController(ApplicationDbContext context, UserManager<ApplicationUser> userManager) : Controller
 {
     private readonly ApplicationDbContext _context = context;
+    private readonly UserManager<ApplicationUser> _userManager = userManager;
 
     public IActionResult Index()
     {
@@ -22,8 +24,24 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
 
 
 
-    public async Task<JsonResult> GetUserBarAvord([FromBody] ViewUserBarAvordInputDto request)
+    public async Task<IActionResult> GetUserBarAvord([FromBody] ViewUserBarAvordInputDto request)
     {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null)
+            return Unauthorized();
+
+        Guid currentUserId = Guid.Parse(currentUser.Id);
+        bool canAccess = await _context.BaravordUsers.AnyAsync(x =>
+            x.ID == request.BarAvordUserId &&
+            (x.UserId == currentUserId ||
+             _context.BaravordUserAccesses.Any(a =>
+                 a.BaravordUserId == x.ID &&
+                 a.UserId == currentUser.Id &&
+                 (a.IsDeleted == false || a.IsDeleted == null))));
+
+        if (!canAccess)
+            return Forbid();
+
         var perfWatch = System.Diagnostics.Stopwatch.StartNew();
         var perfStages = new Dictionary<string, long>();
         NoeFehrestBaha NoeFBId = request.NoeFBId;
