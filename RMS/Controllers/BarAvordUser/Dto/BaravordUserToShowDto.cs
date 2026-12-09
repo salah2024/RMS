@@ -18,6 +18,8 @@ public class BaravordUserToShowDto
     public NoeBarAvord BUType { get; set; }
     public bool IsOwner { get; set; }
     public bool CanCreateSooratVaziat { get; set; }
+    public bool CanReferSooratVaziat { get; set; }
+    public bool CanViewSooratVaziat { get; set; }
 
     public bool hasWorkflow { get; set; }
 
