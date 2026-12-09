@@ -69,15 +69,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             bool isPaymankar = await _userManager.IsInRoleAsync(user, "peymankar");
 
             var barAvord = await (from BU in _context.BaravordUsers
-                                  where ((BU.IsDeleted == false || BU.IsDeleted == null)
-                                            && BU.Type != NoeBarAvord.SooratVaziat && BU.UserId == UserId
-                                            ||
+                                  where (BU.IsDeleted == false || BU.IsDeleted == null)
+                                        && (BU.UserId == UserId ||
                                             _context.BaravordUserAccesses.Any(a =>
-                                             a.BaravordUserId == BU.ID
-                                                &&
-                                             a.UserId == user.Id
-                                                &&
-                                             (a.IsDeleted == false || a.IsDeleted == null)))
+                                                a.BaravordUserId == BU.ID &&
+                                                a.UserId == user.Id &&
+                                                (a.IsDeleted == false || a.IsDeleted == null)))
 
                                   select new BaravordUserToShowDto
                                   {
@@ -528,14 +525,17 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     .Distinct()
                     .ToList();
 
-                var directNazerUserId = directUserIds.Count == 0
-                    ? null
+                var directNazerUserIds = directUserIds.Count == 0
+                    ? new List<string>()
                     : await _context.UserRoles
                         .Where(x =>
                             directUserIds.Contains(x.UserId) &&
                             nazerRoleIds.Contains(x.RoleId))
                         .Select(x => x.UserId)
-                        .FirstOrDefaultAsync();
+                        .ToListAsync();
+
+                var directNazerUserId = directUserIds
+                    .FirstOrDefault(x => directNazerUserIds.Contains(x));
 
                 var roleNazerUserId = stepNazerRoleIds.Count == 0
                     ? null
