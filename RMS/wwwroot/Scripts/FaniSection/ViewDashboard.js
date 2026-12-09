@@ -736,6 +736,7 @@ function ViewBarAvordClick() {
                                     <table class="table table-sm contract-soorat-table" style="margin:0;background:#fff;">
                                         <thead>
                                             <tr style="background:#e8eef6;color:#34465d;">
+                                                <th style="display:none"></th>
                                                 <th style="width:5%">شماره</th>
                                                 <th style="width:35%">عنوان صورت‌وضعیت</th>
                                                 <th style="width:30%">فهرست بها</th>
