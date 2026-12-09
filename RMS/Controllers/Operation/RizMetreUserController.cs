@@ -570,6 +570,9 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                     CharacterPlus = x.CharacterPlus
                 }).ToList();
 
+
+
+
                 clsItemsHasConditionAddedToFB? itemsHasConditionAddedToFB =
                     _context.ItemsHasConditionAddedToFBs.FirstOrDefault(x => x.FBShomareh == ItemHasCon.FBShomareh &&
                         x.BarAvordId == ItemHasCon.BarAvordId && x.ItemsHasCondition_ConditionContextId == ItemHasCon.Id && x.NoeFB == NoeFBId);
