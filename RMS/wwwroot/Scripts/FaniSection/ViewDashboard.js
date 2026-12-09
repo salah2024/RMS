@@ -527,83 +527,90 @@ function ViewBarAvordClick() {
         contentType: "application/json; charset=utf-8",
         dataType: "json",
         success: function (response) {
-            debugger;
-
-            $.each(response, function () {
+            const rowsById = {};
+            response.forEach(item => { rowsById[String(item.buId).toLowerCase()] = item; });
+            const orderedRows = [];
+            response.filter(item => item.buType != 4).forEach(parent => {
+                orderedRows.push(parent);
+                response.filter(item => item.buType == 4 && item.parentId && String(item.parentId).toLowerCase() === String(parent.buId).toLowerCase()).forEach(statement => orderedRows.push(statement));
+            });
+            response.filter(item => item.buType == 4 && (!item.parentId || !rowsById[String(item.parentId).toLowerCase()])).forEach(statement => orderedRows.push(statement));
+            $.each(orderedRows, function () {
 
                 let actions = "";
-
-                debugger;
+                const item = this;
+                const isContextOnly = item.isContextOnly === true;
+                if (!isContextOnly) {
                 // مشاهده و شماتیک
-                if ($(this)[0].canOpen && $(this)[0].buType != 4) {
-                    actions += `<a href="javascript:void(0)" onclick="OpenWorkflow('${$(this)[0].buId}')">
+                if (item.canOpen && item.buType != 4) {
+                    actions += `<a href="javascript:void(0)" onclick="OpenWorkflow('${item.buId}')">
                                 <i class="fa fa-eye"></i> مشاهده
                     </a>`;
                 }
 
-                if ($(this)[0].hasWorkflow) {
+                if (item.hasWorkflow) {
                     actions += `
                     <a href="javascript:void(0)"
-                        onclick="SchimaStepsForCurrentBaravordUser('${$(this)[0].buId}')">
+                        onclick="SchimaStepsForCurrentBaravordUser('${item.buId}')">
                         <i class="fa fa-sitemap"></i> گردش کار
                     </a>`;
                 }
 
                 // ارسال اولیه
-                if (!$(this)[0].hasWorkflow && $(this)[0].buType != 4) {
+                if (!item.hasWorkflow && item.buType != 4) {
 
                     actions += `
                         <a href="javascript:void(0)"
-                        onclick="StartWorkflow('${$(this)[0].buId}')">
+                        onclick="StartWorkflow('${item.buId}')">
                         <i class="fa fa-check text-success"></i> ارسال
                     </a>`;
                 }
 
                 // تکمیل مرحله
-                if ($(this)[0].canApprove) {
+                if (item.canApprove) {
 
                     actions += `
                         <a href="javascript:void(0)"
-                        onclick="SubmitWorkflow('${$(this)[0].buId}',${$(this)[0].buType == 4 ? 2 : ($(this)[0].buType == 2 ? 3 : 1)})">
-                        <i class="fa fa-check text-success"></i> ${$(this)[0].buType == 4 ? "ثبت نظر و ارسال" : "تایید و ارسال"}
+                        onclick="SubmitWorkflow('${item.buId}',${item.buType == 4 ? 2 : (item.buType == 2 ? 3 : 1)})">
+                        <i class="fa fa-check text-success"></i> ${item.buType == 4 ? "ثبت نظر و ارسال" : "تایید و ارسال"}
                     </a>`;
                 }
 
                 // عدم تکمیل (برگشت)
-                if ($(this)[0].canReturn) {
+                if (item.canReturn) {
 
                     actions += `
                         <a href="javascript:void(0)"
-                        onclick="ReturnWorkflow('${$(this)[0].buId}')">
+                        onclick="ReturnWorkflow('${item.buId}')">
                         <i class="fa fa-undo text-danger"></i> عودت
                         </a>`;
                 }
 
 
                 // ارسال به پیمانکار فقط پس از تکمیل گردش برآورد اولیه فعال می‌شود.
-                if ($(this)[0].buType == 2 && $(this)[0].canSendToContractors) {
+                if (item.buType == 2 && item.canSendToContractors) {
 
                     actions += `
                         <a href="javascript:void(0)"
-                        onclick="CheckCurrentStepForNeedUsers('${$(this)[0].buId}',3)">
+                        onclick="CheckCurrentStepForNeedUsers('${item.buId}',3)">
                         <i class="fa fa-users text-primary"></i>
                         ارسال به پیمانکار جهت پیشنهاد قیمت
                         </a>`;
                 }
 
                 // تبدیل به قرارداد فقط پس از تکمیل گردش پیشنهاد قیمت فعال می‌شود.
-                if ($(this)[0].canConvertToContract) {
+                if (item.canConvertToContract) {
 
                     actions += `
                         <a href="javascript:void(0)"
                         class="btnConvert"
-                        data-id="${$(this)[0].buId}">
+                        data-id="${item.buId}">
                         <i class="fa fa-recycle"></i> تبدیل به قرارداد
                     </a>`;
                 }
 
                 // ثبت و مشاهده صورت‌وضعیت فقط برای پیمانکارِ دارای دسترسی به قرارداد
-                if ($(this)[0].canCreateSooratVaziat) {
+                if (item.canCreateSooratVaziat) {
                     actions += `
                     <a href="javascript:void(0)"
                         onclick="OpenSooratVaziatFromMenu(this); return false;">
@@ -612,48 +619,49 @@ function ViewBarAvordClick() {
                 }
 
                 // صورت وضعیت ارجاع‌شده: مشاهده دستیار و فهرست بها
-                if ($(this)[0].buType == 4 && $(this)[0].canViewSooratVaziat) {
+                if (item.buType == 4 && item.canViewSooratVaziat) {
                     actions += `
                     <a href="javascript:void(0)"
                         class="btnOpenSooratVaziat"
-                        data-id="${$(this)[0].buId}">
+                        data-id="${item.buId}">
                         <i class="fa fa-folder-open text-primary"></i> مشاهده صورت وضعیت
                     </a>`;
                 }
 
                 // ارجاع صورت وضعیت ثبت‌شده توسط پیمانکار به اولین ناظر گردش
-                if ($(this)[0].buType == 4 && $(this)[0].canReferSooratVaziat) {
+                if (item.buType == 4 && item.canReferSooratVaziat) {
                     actions += `
                     <a href="javascript:void(0)"
                         class="btnReferSooratVaziat"
-                        data-id="${$(this)[0].buId}">
+                        data-id="${item.buId}">
                         <i class="fa fa-share text-success"></i> ارجاع به ناظر
                     </a>`;
                 }
 
                 // ویرایش عنوان فقط برای مالک برآوردهای نوع ۱
-                if ($(this)[0].buType == 1 && $(this)[0].isOwner) {
+                if (item.buType == 1 && item.isOwner) {
                     actions += `
                     <a href="javascript:void(0)"
                         class="btnEditBaravordTitle"
-                        data-id="${$(this)[0].buId}">
+                        data-id="${item.buId}">
                         <i class="fa fa-pencil text-primary"></i> ویرایش عنوان
                     </a>`;
                 }
 
                 // حذف فقط برای مالک رکورد نمایش داده شود.
-                if ($(this)[0].isOwner && ($(this)[0].buType != 4 || !$(this)[0].hasWorkflow)) {
+                if (item.isOwner && (item.buType != 4 || !item.hasWorkflow)) {
                     actions += `
                     <a href="javascript:void(0)"
                         onclick="Delete(this)"
-                        data-id="${$(this)[0].buId}">
+                        data-id="${item.buId}">
                         <i class="fa fa-trash text-danger"></i> حذف
                     </a>`;
                 }
 
-                let projectName = $(this)[0].buName;
+                }
+                let projectName = item.buName;
 
-                // if (!$(this)[0].isOwner) {
+                // if (!item.isOwner) {
                 //     projectName +=
                 //         ` <span class="badge bg-warning text-dark">
                 //            ارجاع شده   
@@ -662,7 +670,7 @@ function ViewBarAvordClick() {
 
 
                 var row =
-                    $(`<tr data-noefb="${$(this)[0].buNoeFB || ''}" data-can-create-soorat-vaziat="${$(this)[0].canCreateSooratVaziat ? 'true' : 'false'}" onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(${$(this)[0].buType},'${$(this)[0].buName}')">
+                    $(`<tr data-noefb="${item.buNoeFB || ''}" data-can-create-soorat-vaziat="${item.canCreateSooratVaziat ? 'true' : 'false'}" onclick="MainTableClick(this,${item.buType})" ondblclick="MainTabledblClick(${item.buType},'${item.buName}')">
                 <td style='display:none'></td>
                 <td width="5%"></td>
                 <td width="35%" style="text-wrap:auto;"></td>
@@ -681,25 +689,27 @@ function ViewBarAvordClick() {
                     </div>
                  </td>
                 `)
-                row.find("td:nth-child(1)").html($(this)[0].buId);
-                row.find("td:nth-child(2)").html(toPersianDigits($(this)[0].buNum));
-                row.find("td:nth-child(3)").html(projectName);
-                row.find("td:nth-child(4)").html($(this)[0].noeFBName);
-                row.find("td:nth-child(5)").html(toPersianDigits($(this)[0].buInsertDateSolar));
+                row.find("td:nth-child(1)").html(item.buId);
+                row.find("td:nth-child(2)").html(toPersianDigits(item.buNum));
+                row.find("td:nth-child(3)").html(item.buType == 4 && item.parentId ? "↳ " + projectName : projectName);
+                row.find("td:nth-child(4)").html(item.noeFBName);
+                row.find("td:nth-child(5)").html(toPersianDigits(item.buInsertDateSolar));
                 row.find("td:nth-child(6)").html(
-                    $(this)[0].buType == 1 ? "برآورد" :
-                    $(this)[0].buType == 2 ? "پیشنهاد قیمت" :
-                    $(this)[0].buType == 3 ? "قرارداد" :
-                    $(this)[0].buType == 4 ? "صورت وضعیت" : "نامشخص"
+                    item.buType == 1 ? "برآورد" :
+                    item.buType == 2 ? "پیشنهاد قیمت" :
+                    item.buType == 3 ? "قرارداد" :
+                    item.buType == 4 ? "صورت وضعیت" : "نامشخص"
                 );
-                row.find("td:nth-child(7)").html(toPersianDigits($(this)[0].buYear));
+                row.find("td:nth-child(7)").html(toPersianDigits(item.buYear));
 
-                row.find("td:nth-child(8)").html($(this)[0].buNoeFB);
+                row.find("td:nth-child(8)").html(item.buNoeFB);
+                if (item.buType == 4 && item.parentId) row.css({"background-color":"#f7f9fc","border-right":"4px solid #8aa6c1"});
+                if (isContextOnly) row.css({"background-color":"#f1f3f5","font-weight":"600"});
                 $("[id*=tableBody]").append(row);
 
                 var rowFree = $(`<tr>
                     <td colspan="8" style="background-color: #efd4f7;padding:0px !important;">
-                    <div style="display:none;margin: 5px;" id="divSooratVaziat_${$(this)[0].buId}">
+                    <div style="display:none;margin: 5px;" id="divSooratVaziat_${item.buId}">
                     </div>
                     </td>
                     </tr>`);
@@ -1288,14 +1298,14 @@ function ViewBarAvordReportClick() {
                                       <td width="20%"></td><td width="30%"></td><td width="10%"></td><td width="10%"></td>
                                       <td style="display:none"></td></tr>
                                       `)
-                row.find("td:nth-child(1)").html($(this)[0].ID);
-                row.find("td:nth-child(2)").html($(this)[0].Num);
-                row.find("td:nth-child(3)").html($(this)[0].Name);
-                row.find("td:nth-child(4)").html($(this)[0].NoeFBName);
-                row.find("td:nth-child(5)").html($(this)[0].Date);
-                row.find("td:nth-child(6)").html($(this)[0].Type);
-                row.find("td:nth-child(7)").html($(this)[0].Year);
-                row.find("td:nth-child(8)").html($(this)[0].NoeFB);
+                row.find("td:nth-child(1)").html(item.ID);
+                row.find("td:nth-child(2)").html(item.Num);
+                row.find("td:nth-child(3)").html(item.Name);
+                row.find("td:nth-child(4)").html(item.NoeFBName);
+                row.find("td:nth-child(5)").html(item.Date);
+                row.find("td:nth-child(6)").html(item.Type);
+                row.find("td:nth-child(7)").html(item.Year);
+                row.find("td:nth-child(8)").html(item.NoeFB);
                 $("[id*=table]").append(row);
             });
             $("[id*=table] tr").click(function () {
@@ -1578,38 +1588,38 @@ function GetSooratVaziat(buId) {
             if (barAvord.length != 0) {
 
                 $.each(barAvord, function () {
-                    jameFaslKolInZarib = formatNumber($(this)[0].calculateBarAvord.jameFaslKolInZarib.toFixed(0));
+                    jameFaslKolInZarib = formatNumber(item.calculateBarAvord.jameFaslKolInZarib.toFixed(0));
 
-                    if (parseInt(lastNum) < parseInt($(this)[0].buNum)) {
-                        lastNum = parseInt($(this)[0].buNum);
-                        lastDate = $(this)[0].toDate;
+                    if (parseInt(lastNum) < parseInt(item.buNum)) {
+                        lastNum = parseInt(item.buNum);
+                        lastDate = item.toDate;
                     }
 
                     str += `
-                    <tr ondblclick="goToBarAvordSV('${$(this)[0].buId}',${$(this)[0].buType},'${$(this)[0].buName}')">
-                    <td>${$(this)[0].buNum}
+                    <tr ondblclick="goToBarAvordSV('${item.buId}',${item.buType},'${item.buName}')">
+                    <td>${item.buNum}
                     </td>
-                    <td> ${$(this)[0].buName}
+                    <td> ${item.buName}
                     </td>
-                    <td>${toPersianDigits($(this)[0].fromDate)}
+                    <td>${toPersianDigits(item.fromDate)}
                     </td>
-                    <td>${toPersianDigits($(this)[0].toDate)}
+                    <td>${toPersianDigits(item.toDate)}
                     </td>
                     <td>
-                        <span id="tdJamBarAvordKolWithZarib-${$(this)[0].buId}">
+                        <span id="tdJamBarAvordKolWithZarib-${item.buId}">
                             ${jameFaslKolInZarib}
                         </span>
                     </td>
                     <td>
-                        <span class="spanAllTadilStyle" id="AllTadil-${$(this)[0].buId}" onclick="OnClickShowTadilIndex('${$(this)[0].buId}',${$(this)[0].buType},'${$(this)[0].buName}')"></span>
+                        <span class="spanAllTadilStyle" id="AllTadil-${item.buId}" onclick="OnClickShowTadilIndex('${item.buId}',${item.buType},'${item.buName}')"></span>
                     </td>
                     <td>
                     </td>
                     <td>
-                        ${$(this)[0].canEdit ? `<button type="button" onclick="EditSooratVaziat(this,'${$(this)[0].buId}')" class="ButtonRowsSaveStyle" title="ویرایش صورت وضعیت" style="float:unset;">
+                        ${item.canEdit ? `<button type="button" onclick="EditSooratVaziat(this,'${item.buId}')" class="ButtonRowsSaveStyle" title="ویرایش صورت وضعیت" style="float:unset;">
                             <i class="fa fa-pencil text-primary"></i>
                         </button>` : ''}
-                        <button type="button" onclick="Delete(this)" class="ButtonRowsSaveStyle btnDelete" style="float:unset;" data-id="${$(this)[0].buId}">
+                        <button type="button" onclick="Delete(this)" class="ButtonRowsSaveStyle btnDelete" style="float:unset;" data-id="${item.buId}">
                             <i id="iSave" class="fa fa-trash DelRMUStyle"></i>
                         </button>
                     </td>
@@ -1732,7 +1742,7 @@ function GetSooratVaziat(buId) {
 
             $.each(barAvord, function () {
                 debugger;
-                GetTadilValue($(this)[0].buId);
+                GetTadilValue(item.buId);
             });
         },
         error: function (response) {
