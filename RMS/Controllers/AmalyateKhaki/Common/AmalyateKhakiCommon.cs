@@ -113,7 +113,7 @@ public class AmalyateKhakiCommon
                             RizMetre.Arz = null;
                             RizMetre.Ertefa = null;
                             RizMetre.Vazn = null;
-                            RizMetre.Des = "شماره آیتم اصلی: " + item.FBShomareh.Trim();
+                            RizMetre.Des = "شماره آیتم " + item.FBShomareh.Trim();
                             RizMetre.FBId = gFBId;
                             RizMetre.OperationsOfHamlId = 1;
                             RizMetre.Type = "2";
