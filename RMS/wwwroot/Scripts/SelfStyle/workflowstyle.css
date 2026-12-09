@@ -1,0 +1,207 @@
+/* Compact workflow management UI */
+#workflowManagement {
+    --wf-primary: #426b91;
+    --wf-primary-dark: #345777;
+    --wf-border: #dfe6ed;
+    --wf-text: #344456;
+    color: var(--wf-text);
+    font-size: .88rem;
+}
+#workflowManagement .wf-shell {
+    border: 1px solid var(--wf-border);
+    border-radius: .7rem;
+    overflow: hidden;
+    background: #fff;
+}
+#workflowManagement .wf-main-header {
+    background: #476d91;
+    padding: .75rem 1rem;
+}
+#workflowManagement .wf-main-header h5 { margin: 0; font-size: 1rem; font-weight: 700; }
+#workflowManagement .wf-main-header .btn { background: #fff; color: #405e7a; border: 1px solid #dce5ed; }
+#workflowManagement .card,
+#workflowManagement .wf-panel {
+    border: 1px solid var(--wf-border);
+    border-radius: .6rem;
+    box-shadow: none;
+    overflow: hidden;
+}
+#workflowManagement .card > .card-header {
+    background: #f5f7f9;
+    border-bottom: 1px solid var(--wf-border);
+    padding: .55rem .75rem;
+    color: #40566d;
+    font-size: .86rem;
+    font-weight: 700;
+}
+#workflowManagement .card > .card-body,
+#workflowManagement > .wf-shell > .card-body { padding: .7rem; }
+#workflowManagement .row { --bs-gutter-x: .7rem; --bs-gutter-y: .55rem; }
+#workflowManagement .mb-3 { margin-bottom: .65rem !important; }
+#workflowManagement .form-label { display: block; margin-bottom: .25rem; color: #43566a; font-size: .82rem; font-weight: 650; }
+#workflowManagement .form-control,
+#workflowManagement .form-select {
+    min-height: 35px;
+    padding: .35rem .55rem;
+    border: 1px solid #d5dee7;
+    border-radius: .4rem;
+    font-size: .84rem;
+    box-shadow: none;
+}
+#workflowManagement .form-control:focus,
+#workflowManagement .form-select:focus {
+    border-color: #91abc2;
+    box-shadow: 0 0 0 .13rem rgba(66,107,145,.12);
+}
+#workflowManagement .workflow-editor,
+#workflowManagement .step-editor {
+    padding: .7rem !important;
+    margin-bottom: .65rem !important;
+    background: #f8fafb;
+    border: 1px solid #e1e7ed !important;
+    border-radius: .55rem !important;
+}
+#workflowManagement .wf-form-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .65rem;
+    padding-bottom: .5rem;
+    border-bottom: 1px solid #e3e8ed;
+}
+#workflowManagement .wf-form-heading h6,
+#workflowManagement #stepForm h6 {
+    margin: 0;
+    color: #3c5872;
+    font-size: .88rem;
+    font-weight: 750;
+}
+#workflowManagement #workflowForm > .mb-3 {
+    padding: .5rem;
+    margin-bottom: .5rem !important;
+    background: #fff;
+    border: 1px solid #e7ebef;
+    border-radius: .45rem;
+}
+#workflowManagement #workflowForm > .form-check,
+#workflowManagement #workflowForm .wf-option,
+#workflowManagement #stepForm > .row .form-check {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 33px;
+    margin: .3rem 0;
+    padding: .35rem .5rem;
+    background: #fff;
+    border: 1px solid #e4e9ee;
+    border-radius: .4rem;
+}
+#workflowManagement .form-check-input {
+    float: none;
+    flex: 0 0 auto;
+    margin: 0;
+    cursor: pointer;
+}
+#workflowManagement .form-check-label,
+#workflowManagement #stepForm .form-check label,
+#workflowManagement .wf-option label {
+    margin: 0;
+    color: #4b5d70;
+    font-size: .79rem;
+    font-weight: 550;
+    cursor: pointer;
+}
+#workflowManagement #stepForm > .mb-3:first-of-type {
+    padding: .6rem;
+    background: #fff;
+    border: 1px solid #e5e9ee;
+    border-radius: .45rem;
+}
+#workflowManagement #stepForm > .row {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: .45rem;
+    margin: 0 0 .65rem;
+}
+#workflowManagement #stepForm > .row > div { width: auto; padding: 0; }
+#workflowManagement .role-user-select {
+    min-height: 155px;
+    padding: .3rem;
+    background: #fff;
+}
+#workflowManagement .role-user-select option { padding: .3rem .4rem; }
+#workflowManagement .form-text,
+#workflowManagement .wf-muted {
+    min-height: 0;
+    margin-top: .3rem;
+    color: #788797;
+    font-size: .74rem;
+    line-height: 1.6;
+}
+#workflowManagement .btn {
+    min-height: 0;
+    padding: .32rem .62rem;
+    border-radius: .38rem;
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.45;
+    box-shadow: none;
+}
+#workflowManagement .btn-sm { padding: .3rem .58rem; font-size: .77rem; }
+#workflowManagement .btn-success {
+    color: #fff;
+    background: #527f70;
+    border-color: #527f70;
+}
+#workflowManagement .btn-success:hover { background: #426e60; border-color: #426e60; }
+#workflowManagement .btn-secondary {
+    color: #536273;
+    background: #edf0f3;
+    border-color: #dce2e8;
+}
+#workflowManagement .btn-secondary:hover { background: #e1e6eb; color: #344456; }
+#workflowManagement .btn-danger { background: #b96b70; border-color: #b96b70; }
+#workflowManagement .btn-primary { background: #52799d; border-color: #52799d; }
+#workflowManagement #btnSaveWorkflow,
+#workflowManagement #btnSaveStep { min-width: 82px; }
+#workflowManagement .wf-form-actions,
+#workflowManagement #workflowForm .d-flex.gap-2,
+#workflowManagement #stepForm .d-flex.gap-2 {
+    display: flex;
+    gap: .4rem !important;
+    margin-top: .55rem;
+}
+#workflowManagement .workflow-item {
+    margin-bottom: .25rem;
+    padding: .5rem .55rem;
+    border: 1px solid transparent !important;
+    border-radius: .4rem !important;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+#workflowManagement .workflow-item:hover { background: #f2f6f9; border-color: #e0e8ef !important; }
+#workflowManagement .workflow-item .wf-name { color: #3e5368; font-weight: 650; line-height: 1.5; }
+#workflowManagement .workflow-item .wf-count { min-width: 23px; text-align: center; }
+#workflowManagement .wf-table-wrap { overflow: auto; border: 1px solid var(--wf-border); border-radius: .45rem; }
+#workflowManagement table { min-width: 850px; margin: 0; }
+#workflowManagement thead th {
+    padding: .48rem .4rem;
+    background: #f3f6f8;
+    color: #526477;
+    font-size: .76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--wf-border);
+}
+#workflowManagement tbody td { padding: .4rem; color: #46586a; font-size: .77rem; vertical-align: middle; }
+#workflowManagement tbody tr:hover { background: #f8fafb; }
+#workflowManagement .wf-empty { padding: 1.2rem .7rem !important; color: #8794a1; text-align: center; }
+#workflowManagement hr { margin: .6rem 0; border-color: #e5e9ed; opacity: 1; }
+@media (max-width: 767.98px) {
+    #workflowManagement .wf-main-header { padding: .65rem .75rem; }
+    #workflowManagement .wf-main-header h5 { font-size: .92rem; }
+    #workflowManagement #stepForm > .row { grid-template-columns: 1fr; }
+    #workflowManagement .card > .card-body { padding: .55rem; }
+    #workflowManagement .role-user-select { min-height: 125px; }
+}
