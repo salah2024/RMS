@@ -446,7 +446,6 @@ function UpdateAKhBRMEzafeBahaClick(obj, RMId) {
 
 
 function SaveKhEzafeBaha(EzafeBahaId, KMExistingId, KMNum) {
-
     htmlShowWaiting =  ShowWaiting();
     if (htmlShowWaiting != '')
         $('#MainViewKhakBardari' + KMNum).append(htmlShowWaiting);
