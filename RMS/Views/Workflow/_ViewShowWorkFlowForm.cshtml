@@ -10,8 +10,8 @@
     #workflowManagement .wf-main-header { background:linear-gradient(115deg,#244b7c,#3977b9); padding:1.15rem 1.35rem; }
     #workflowManagement .wf-main-header h5 { font-weight:800; letter-spacing:-.2px; }
     #workflowManagement .wf-panel { height:100%; border:1px solid var(--wf-border); border-radius:.85rem; overflow:hidden; box-shadow:0 3px 14px rgba(32,55,82,.045); }
-    #workflowManagement .wf-panel > .card-header { background:#f7f9fc; border-bottom:1px solid var(--wf-border); padding:.85rem 1rem; font-weight:750; color:#33465d; }
-    #workflowManagement .wf-panel > .card-body { padding:1rem; }
+    #workflowManagement .card > .card-header { background:#f7f9fc; border-bottom:1px solid var(--wf-border); padding:.85rem 1rem; font-weight:750; color:#33465d; }
+    #workflowManagement .card > .card-body { padding:1rem; }
     #workflowManagement .wf-section { background:#f8fafd; border:1px solid #e5ebf3; border-radius:.8rem; padding:1rem; margin-bottom:1rem; }
     #workflowManagement .wf-section-title { display:flex; align-items:center; gap:.55rem; font-size:.94rem; font-weight:800; color:#34577f; margin:0 0 .9rem; }
     #workflowManagement .wf-section-title i { width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:.55rem;background:#e8f1fc;color:#2f69a8; }
@@ -20,6 +20,16 @@
     #workflowManagement .form-control:focus,#workflowManagement .form-select:focus { border-color:#8bb5e5; box-shadow:0 0 0 .2rem rgba(49,111,177,.12); }
     #workflowManagement .form-text { color:#7a899b; font-size:.78rem; line-height:1.8; }
     #workflowManagement .wf-options { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem; }
+    #workflowManagement #workflowForm > .mb-3 { background:#f8fafd;border:1px solid #e5ebf3;border-radius:.75rem;padding:.85rem;margin-bottom:.85rem!important; }
+    #workflowManagement #workflowForm > .form-check { display:flex;align-items:center;gap:.55rem;background:#fff;border:1px solid #e1e8f0;border-radius:.65rem;padding:.65rem .8rem;margin:.45rem 0;min-height:44px; }
+    #workflowManagement #workflowForm > .form-check .form-check-input { float:none;margin:0;flex:0 0 auto; }
+    #workflowManagement #workflowForm > .form-check .form-check-label { margin:0;font-size:.84rem;font-weight:600;color:#465a72; }
+    #workflowManagement #stepForm > .mb-3:first-of-type { background:#fff;border:1px solid #e5ebf3;border-radius:.75rem;padding:.9rem; }
+    #workflowManagement #stepForm > .row { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:0 0 1rem; }
+    #workflowManagement #stepForm > .row > div { width:auto;padding:0; }
+    #workflowManagement #stepForm > .row .form-check { display:flex;align-items:center;gap:.5rem;background:#fff;border:1px solid #e1e8f0;border-radius:.65rem;padding:.7rem;min-height:48px;margin:0; }
+    #workflowManagement #stepForm > .row .form-check-input { float:none;margin:0;flex:0 0 auto; }
+    #workflowManagement #stepForm > .row label { margin:0;font-size:.82rem;font-weight:650;color:#465a72; }
     #workflowManagement .wf-option { display:flex;align-items:center;gap:.5rem;background:#fff;border:1px solid #e1e8f0;border-radius:.65rem;padding:.65rem .75rem;min-height:46px; }
     #workflowManagement .wf-option .form-check-input { float:none;margin:0;flex:0 0 auto; }
     #workflowManagement .wf-option label { margin:0;font-size:.84rem;font-weight:600;color:#465a72;cursor:pointer; }
@@ -45,7 +55,7 @@
     #workflowManagement .wf-step-options { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem; }
     #workflowManagement .wf-muted { color:#8190a2;font-size:.78rem;line-height:1.8; }
     #btnSaveWorkflow,#btnSaveStep { min-width:115px; }
-    @media(max-width:767.98px) {
+    @media(max-width:767.98px) {\n        #workflowManagement #stepForm > .row { grid-template-columns:1fr; }
         #workflowManagement .wf-options { grid-template-columns:1fr; }
         #workflowManagement .wf-step-options { grid-template-columns:1fr; }
         #workflowManagement .wf-panel > .card-body { padding:.75rem; }
