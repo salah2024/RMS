@@ -5,25 +5,60 @@
 <link href="~/scripts/selfstyle/workflowstyle.css" rel="stylesheet" />
 
 <style>
-    .workflow-editor { background: #f7f9fc; border-color: #dce4ef !important; }
-    .step-editor { background: linear-gradient(135deg, #f8fbff 0%, #f4f7fb 100%); border-color: #dce5f0 !important; }
-    #workflowForm .form-control, #workflowForm .form-select, #stepForm .form-control, #stepForm .form-select { border-radius: .55rem; }
-    #workflowForm .form-control:focus, #workflowForm .form-select:focus, #stepForm .form-control:focus, #stepForm .form-select:focus { box-shadow: 0 0 0 .18rem rgba(13,110,253,.12); }
-    .role-user-select { min-height: 190px; padding: .35rem; background-color: #fff; }
-    .role-user-select option { padding: .4rem .5rem; border-radius: .25rem; }
-    #stepForm .form-check { background: #fff; border: 1px solid #e4eaf2; border-radius: .55rem; padding: .65rem 2rem .65rem .65rem; min-height: 42px; }
-    #workflowList .workflow-item { border-radius: .5rem; margin-bottom: .4rem; cursor: pointer; transition: background .15s, border-color .15s; }
-    #workflowList .workflow-item:hover { background: #f2f7ff; border-color: #b8d2f5; }
-    #stepList td { vertical-align: middle; }
-    #btnSaveWorkflow, #btnSaveStep { min-width: 100px; }
+    #workflowManagement { --wf-primary:#315f9b; --wf-border:#e3e9f1; color:#263548; }
+    #workflowManagement .wf-shell { border:1px solid var(--wf-border); border-radius:1rem; overflow:hidden; background:#fff; }
+    #workflowManagement .wf-main-header { background:linear-gradient(115deg,#244b7c,#3977b9); padding:1.15rem 1.35rem; }
+    #workflowManagement .wf-main-header h5 { font-weight:800; letter-spacing:-.2px; }
+    #workflowManagement .wf-panel { height:100%; border:1px solid var(--wf-border); border-radius:.85rem; overflow:hidden; box-shadow:0 3px 14px rgba(32,55,82,.045); }
+    #workflowManagement .wf-panel > .card-header { background:#f7f9fc; border-bottom:1px solid var(--wf-border); padding:.85rem 1rem; font-weight:750; color:#33465d; }
+    #workflowManagement .wf-panel > .card-body { padding:1rem; }
+    #workflowManagement .wf-section { background:#f8fafd; border:1px solid #e5ebf3; border-radius:.8rem; padding:1rem; margin-bottom:1rem; }
+    #workflowManagement .wf-section-title { display:flex; align-items:center; gap:.55rem; font-size:.94rem; font-weight:800; color:#34577f; margin:0 0 .9rem; }
+    #workflowManagement .wf-section-title i { width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:.55rem;background:#e8f1fc;color:#2f69a8; }
+    #workflowManagement .form-label { color:#40536b; font-size:.86rem; font-weight:700; margin-bottom:.42rem; }
+    #workflowManagement .form-control,#workflowManagement .form-select { min-height:41px; border:1px solid #d8e1ec; border-radius:.6rem; font-size:.9rem; }
+    #workflowManagement .form-control:focus,#workflowManagement .form-select:focus { border-color:#8bb5e5; box-shadow:0 0 0 .2rem rgba(49,111,177,.12); }
+    #workflowManagement .form-text { color:#7a899b; font-size:.78rem; line-height:1.8; }
+    #workflowManagement .wf-options { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem; }
+    #workflowManagement .wf-option { display:flex;align-items:center;gap:.5rem;background:#fff;border:1px solid #e1e8f0;border-radius:.65rem;padding:.65rem .75rem;min-height:46px; }
+    #workflowManagement .wf-option .form-check-input { float:none;margin:0;flex:0 0 auto; }
+    #workflowManagement .wf-option label { margin:0;font-size:.84rem;font-weight:600;color:#465a72;cursor:pointer; }
+    #workflowManagement .role-user-select { min-height:220px; padding:.45rem; background:#fff; }
+    #workflowManagement .role-user-select option { padding:.5rem;border-radius:.3rem; }
+    #workflowManagement .wf-select-hint { min-height:42px; }
+    #workflowManagement .workflow-item { border:1px solid transparent!important;border-radius:.65rem!important;margin-bottom:.45rem;cursor:pointer;transition:.18s ease;padding:.8rem .75rem; }
+    #workflowManagement .workflow-item:hover { background:#f2f7fd;border-color:#d7e6f7!important;transform:translateY(-1px); }
+    #workflowManagement .workflow-item .wf-name { font-weight:700;color:#344a63;line-height:1.8; }
+    #workflowManagement .workflow-item .wf-count { min-width:27px;text-align:center; }
+    #workflowManagement .workflow-editor,#workflowManagement .step-editor { background:#f8fafd;border:1px solid #dfe7f0!important;border-radius:.85rem!important;padding:1rem!important; }
+    #workflowManagement .wf-form-heading { display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-bottom:.8rem;margin-bottom:.9rem;border-bottom:1px solid #e5ebf2; }
+    #workflowManagement .wf-form-heading h6 { font-weight:800;color:#2e4e73;margin:0; }
+    #workflowManagement .wf-form-actions { display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.9rem; }
+    #workflowManagement .btn { border-radius:.55rem;font-weight:650; }
+    #workflowManagement .btn-sm { padding:.42rem .7rem; }
+    #workflowManagement .wf-table-wrap { border:1px solid var(--wf-border);border-radius:.7rem;overflow:auto; }
+    #workflowManagement table { min-width:850px;margin:0; }
+    #workflowManagement thead th { background:#f4f7fb;color:#52647a;font-size:.8rem;font-weight:800;white-space:nowrap;padding:.75rem .55rem;border-bottom:1px solid #dfe6ef; }
+    #workflowManagement tbody td { vertical-align:middle;font-size:.82rem;padding:.65rem .55rem;color:#405168; }
+    #workflowManagement tbody tr:hover { background:#f8fbff; }
+    #workflowManagement .wf-empty { padding:2rem 1rem!important;color:#8795a7;text-align:center; }
+    #workflowManagement .wf-step-options { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem; }
+    #workflowManagement .wf-muted { color:#8190a2;font-size:.78rem;line-height:1.8; }
+    #btnSaveWorkflow,#btnSaveStep { min-width:115px; }
+    @media(max-width:767.98px) {
+        #workflowManagement .wf-options { grid-template-columns:1fr; }
+        #workflowManagement .wf-step-options { grid-template-columns:1fr; }
+        #workflowManagement .wf-panel > .card-body { padding:.75rem; }
+        #workflowManagement .wf-main-header { padding:1rem; }
+    }
 </style>
 
 
-<div class="container-fluid mt-3">
+<div id="workflowManagement" class="container-fluid mt-3">
 
-    <div class="card shadow">
+    <div class="wf-shell shadow-sm">
 
-        <div class="card-header bg-primary text-white">
+        <div class="wf-main-header text-white">
 
             <div class="d-flex justify-content-between align-items-center">
 
@@ -50,9 +85,9 @@
 
                 <!-- Workflows -->
 
-                <div class="col-md-4">
+                <div class="col-lg-4 mb-3 mb-lg-0">
 
-                    <div class="card">
+                    <div class="wf-panel card">
 
                         <div class="card-header">
 
@@ -68,8 +103,8 @@
 
                                 <input type="hidden" id="WorkflowId" />
 
-                                <div class="d-flex align-items-center justify-content-between mb-3">
-                                    <h6 class="mb-0 fw-bold"><i class="fa fa-sliders text-primary ms-1"></i>اطلاعات گردش</h6>
+                                <div class="wf-form-heading">
+                                    <h6><i class="fa fa-sliders text-primary ms-1"></i>مشخصات و تنظیمات گردش</h6>
                                     <span id="workflowMode" class="badge bg-primary-subtle text-primary"></span>
                                 </div>
 
@@ -146,7 +181,7 @@
 
                                 </div>
 
-                                <div class="form-check form-switch py-1 mb-3">
+                                <div class="wf-option form-check form-switch">
 
                                     <input type="checkbox"
                                            class="form-check-input"
@@ -205,7 +240,7 @@
 
                 <!-- Steps -->
 
-                <div class="col-md-8">
+                <div class="col-lg-8">
 
                     <div class="card">
 
@@ -265,7 +300,7 @@
                                 <div class="row">
 
 
-                                    <div class="col-md-4">
+                                    <div>
 
 
                                         <div class="form-check">
@@ -284,7 +319,7 @@
                                     </div>
 
 
-                                    <div class="col-md-4">
+                                    <div>
 
 
                                         <div class="form-check">
@@ -367,7 +402,7 @@
                                                 size="7"
                                                 multiple>
                                         </select>
-                                        <div id="userFilterHint" class="form-text mt-2">ابتدا نقش موردنظر را انتخاب کنید؛ در صورت انتخاب‌نکردن نقش، همه کاربران نمایش داده می‌شوند.</div>
+                                        <div id="userFilterHint" class="form-text mt-2 wf-select-hint">ابتدا نقش موردنظر را انتخاب کنید؛ در صورت انتخاب‌نکردن نقش، همه کاربران نمایش داده می‌شوند.</div>
 
                                     </div>
 
@@ -408,7 +443,7 @@
 
 
 
-                            <div class="table-responsive">
+                            <div class="wf-table-wrap">
                             <table class="table table-bordered table-hover table-sm align-middle mb-0">
 
                                 <thead class="table-light">
