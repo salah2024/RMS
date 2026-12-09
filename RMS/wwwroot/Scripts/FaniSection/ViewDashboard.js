@@ -611,6 +611,26 @@ function ViewBarAvordClick() {
                     </a>`;
                 }
 
+                // صورت وضعیت ارجاع‌شده: مشاهده دستیار و فهرست بها
+                if ($(this)[0].buType == 4 && $(this)[0].canViewSooratVaziat) {
+                    actions += `
+                    <a href="javascript:void(0)"
+                        class="btnOpenSooratVaziat"
+                        data-id="${$(this)[0].buId}">
+                        <i class="fa fa-folder-open text-primary"></i> مشاهده صورت وضعیت
+                    </a>`;
+                }
+
+                // ارجاع صورت وضعیت ثبت‌شده توسط پیمانکار به اولین ناظر گردش
+                if ($(this)[0].buType == 4 && $(this)[0].canReferSooratVaziat) {
+                    actions += `
+                    <a href="javascript:void(0)"
+                        class="btnReferSooratVaziat"
+                        data-id="${$(this)[0].buId}">
+                        <i class="fa fa-share text-success"></i> ارجاع به ناظر
+                    </a>`;
+                }
+
                 // ویرایش عنوان فقط برای مالک برآوردهای نوع ۱
                 if ($(this)[0].buType == 1 && $(this)[0].isOwner) {
                     actions += `
@@ -621,13 +641,15 @@ function ViewBarAvordClick() {
                     </a>`;
                 }
 
-                //حذف
-                actions += `
-                <a href="javascript:void(0)"
-                    onclick="Delete(this)"
-                    data-id="${$(this)[0].buId}">
-                    <i class="fa fa-trash text-danger"></i> حذف
-                </a>`;
+                // حذف فقط برای مالک رکورد نمایش داده شود.
+                if ($(this)[0].isOwner) {
+                    actions += `
+                    <a href="javascript:void(0)"
+                        onclick="Delete(this)"
+                        data-id="${$(this)[0].buId}">
+                        <i class="fa fa-trash text-danger"></i> حذف
+                    </a>`;
+                }
 
                 let projectName = $(this)[0].buName;
 
@@ -1138,7 +1160,9 @@ function MainTabledblClick(Type, Title) {
     if (Type == 1) {
         goToBarAvord(Title);
     }
-
+    else if (Type == 4) {
+        goToBarAvordSV($('#HDFID').val(), 4, 'صورت وضعیت');
+    }
 }
 /////////
 
@@ -1154,6 +1178,58 @@ function OpenSooratVaziatFromMenu(anchor) {
         MainTableClick($row[0], 3);
     }
 }
+
+$(document).on("click", ".btnOpenSooratVaziat", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    var $row = $(this).closest("tr");
+    var id = $(this).data("id");
+    var title = $row.find("td:nth-child(3)").text().trim();
+
+    $('#HDFID, #HDFBarAvordUserID').val(id);
+    $('#HDFBAType').val(4);
+    $('#HDFYear').val(convertPersianToEnglish($row.find("td:nth-child(7)").text().trim()));
+    $('#HDFNoeFB').val($row.attr("data-noefb") || "");
+
+    goToBarAvord(title);
+});
+
+$(document).on("click", ".btnReferSooratVaziat", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    var $button = $(this);
+    var id = $button.data("id");
+
+    if (!confirm("صورت وضعیت برای ناظر ارسال شود؟"))
+        return;
+
+    $button.addClass("disabled").css("pointer-events", "none");
+
+    $.ajax({
+        type: "POST",
+        url: "/BaravordUser/ReferSooratVaziatToNazer",
+        data: { entityId: id },
+        success: function (response) {
+            if (response && response.success) {
+                toastr.success(response.message || "صورت وضعیت به ناظر ارجاع شد.");
+                ViewBarAvordClick();
+            } else {
+                toastr.error(response && response.message
+                    ? response.message
+                    : "ارجاع صورت وضعیت انجام نشد.");
+                $button.removeClass("disabled").css("pointer-events", "");
+            }
+        },
+        error: function (xhr) {
+            toastr.error(xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : "خطا در ارجاع صورت وضعیت به ناظر.");
+            $button.removeClass("disabled").css("pointer-events", "");
+        }
+    });
+});
 
 function MainTableClick(Obj, Type) {
     var $row = $(Obj);
