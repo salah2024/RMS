@@ -2,6 +2,7 @@
 using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RMS.Controllers.BarAvordUser.Dto;
 using RMS.Controllers.BaseInfo.Dto;
@@ -13,9 +14,10 @@ using RMS.Controllers.BarAvordUser.Common;
 
 namespace RMS.Controllers.BaseInfo;
 
-public class BaseInfoController(ApplicationDbContext context) : Controller
+public class BaseInfoController(ApplicationDbContext context, UserManager<ApplicationUser> userManager) : Controller
 {
     private readonly ApplicationDbContext _context = context;
+    private readonly UserManager<ApplicationUser> _userManager = userManager;
 
     // GET: BaseInfo
     public ActionResult Index()
@@ -74,14 +76,28 @@ public class BaseInfoController(ApplicationDbContext context) : Controller
         Guid BAId = request.BAId;
         string strProjectTitle = "";
         int BAType = request.BAType;
-        if (BAType == 3)
+
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null)
+            return new JsonResult("NOK");
+
+        Guid currentUserId = Guid.Parse(currentUser.Id);
+        bool canAccess = await _context.BaravordUsers.AnyAsync(x =>
+            x.ID == BAId &&
+            (x.UserId == currentUserId ||
+             _context.BaravordUserAccesses.Any(a =>
+                 a.BaravordUserId == x.ID &&
+                 a.UserId == currentUser.Id &&
+                 (a.IsDeleted == false || a.IsDeleted == null))));
+
+        if (!canAccess)
+            return new JsonResult("NOK");
+        if (BAType == 3 || BAType == 4)
         {
             clsBaravordUser CurrentBarAvord = await _context.BaravordUsers.FirstAsync(x => x.ID == BAId);
             clsBaravordUser? ParentBarAvord = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == CurrentBarAvord.ParentId);
             if (ParentBarAvord != null)
-            {
                 strProjectTitle = ParentBarAvord.Name;
-            }
         }
         else if (BAType == 2)
         {
