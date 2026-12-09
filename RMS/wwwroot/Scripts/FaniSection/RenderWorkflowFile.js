@@ -214,21 +214,116 @@ function RenderWorkflow(data) {
                 transition: width .4s ease;
             }
 
-            #workflowViewer .workflow-flow {
+            #workflowViewer .workflow-overview {
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 12px;
+                align-items: center;
+                margin-top: 15px;
+                padding: 13px 15px;
+                background: #f8fafc;
+                border: 1px solid #e8edf3;
+                border-radius: 11px;
+            }
+
+            #workflowViewer .overview-current {
+                min-width: 0;
+                color: #475467;
+                font-size: 12px;
+                line-height: 1.9;
+            }
+
+            #workflowViewer .overview-current strong {
+                display: block;
+                color: #253247;
+                font-size: 13px;
+            }
+
+            #workflowViewer .overview-count {
+                white-space: nowrap;
+                color: #475467;
+                background: #fff;
+                border: 1px solid #e5eaf0;
+                border-radius: 9px;
+                padding: 8px 11px;
+                font-size: 11px;
+                font-weight: 700;
+            }
+
+            #workflowViewer .workflow-step.current .step-number {
+                color: #1d64c8;
+                background: #eaf3ff;
+            }
+
+            #workflowViewer .step-card {
+                position: relative;
+                overflow: hidden;
+            }
+
+            #workflowViewer .workflow-step.current .step-card::before {
+                content: '';
+                position: absolute;
+                inset: 0 0 auto;
+                height: 3px;
+                background: #3b82f6;
+            }
+
+            #workflowViewer .workflow-flow {
+                display: flex;
+                flex-direction: row;
                 align-items: stretch;
-                gap: 18px;
+                gap: 22px;
+                padding: 8px 4px 18px;
+                overflow-x: auto;
+                scroll-snap-type: x proximity;
+                scrollbar-width: thin;
+                scrollbar-color: #cbd5e1 #f1f5f9;
+            }
+
+            #workflowViewer .workflow-flow::-webkit-scrollbar {
+                height: 8px;
+            }
+
+            #workflowViewer .workflow-flow::-webkit-scrollbar-track {
+                background: #f1f5f9;
+                border-radius: 20px;
+            }
+
+            #workflowViewer .workflow-flow::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+                border-radius: 20px;
             }
 
             #workflowViewer .workflow-step {
-                min-width: 0;
+                min-width: 310px;
+                max-width: 360px;
+                flex: 0 0 330px;
                 display: flex;
+                position: relative;
+                scroll-snap-align: start;
+            }
+
+            /* ترتیب مراحل در چیدمان راست‌به‌چپ است؛ پیکان به مرحله بعد اشاره می‌کند. */
+            #workflowViewer .workflow-step:not(:last-child)::after {
+                content: '←';
+                position: absolute;
+                left: -21px;
+                top: 28px;
+                width: 20px;
+                color: #94a3b8;
+                font-size: 19px;
+                font-weight: 800;
+                text-align: center;
+                z-index: 2;
+            }
+
+            #workflowViewer .workflow-step.current:not(:last-child)::after {
+                color: #2563eb;
             }
 
             #workflowViewer .step-card {
                 width: 100%;
-                min-height: 390px;
+                min-height: 320px;
                 display: flex;
                 flex-direction: column;
                 background: #fff;
@@ -538,13 +633,40 @@ function RenderWorkflow(data) {
                 padding-top: 12px;
             }
 
-            @media(max-width: 600px) {
+            @media(max-width: 700px) {
                 #workflowViewer .workflow-container {
                     padding: 5px;
                 }
 
-                #workflowViewer .workflow-flow {
+                #workflowViewer .workflow-overview {
                     grid-template-columns: minmax(0, 1fr);
+                }
+
+                #workflowViewer .overview-count {
+                    justify-self: start;
+                }
+
+                #workflowViewer .workflow-flow {
+                    flex-direction: column;
+                    overflow-x: visible;
+                    overflow-y: visible;
+                    gap: 22px;
+                    padding: 5px 0 12px;
+                }
+
+                #workflowViewer .workflow-step {
+                    min-width: 0;
+                    max-width: none;
+                    width: 100%;
+                    flex: 0 0 auto;
+                }
+
+                #workflowViewer .workflow-step:not(:last-child)::after {
+                    content: '↓';
+                    left: 50%;
+                    top: auto;
+                    bottom: -23px;
+                    transform: translateX(-50%);
                 }
 
                 #workflowViewer .step-card {
@@ -563,14 +685,19 @@ function RenderWorkflow(data) {
     const totalSteps = data.steps.length;
 
     const completedSteps = data.steps.filter(step =>
-        step.assignments &&
-        step.assignments.length > 0 &&
-        step.assignments.every(a => a.isCompleted)
+        ['تأیید شده', 'اقدامات تکمیل شده'].includes(step.statusTitle) ||
+        (step.assignments &&
+            step.assignments.length > 0 &&
+            step.assignments.every(a => a.isCompleted))
     ).length;
 
     const percent = Math.round((completedSteps / totalSteps) * 100);
+    const currentStep = data.steps.find(step => step.isCurrent);
+    const currentStepTitle = currentStep
+        ? escapeHtml(currentStep.stepTitle || 'مرحله جاری')
+        : (percent === 100 ? 'گردش کار با موفقیت تکمیل شده است' : 'مرحله جاری مشخص نشده است');
 
-    $('#workflowSchimaTitle').text(data.projectName || '');
+    $('#workflowSchimaTitle').text(data.projectName || 'جزئیات گردش کار');
 
     let html = `
         <div class="workflow-container">
@@ -586,6 +713,16 @@ function RenderWorkflow(data) {
 
                 <div class="progress-track">
                     <div class="progress-fill" style="width:${percent}%"></div>
+                </div>
+
+                <div class="workflow-overview">
+                    <div class="overview-current">
+                        ${percent === 100 ? 'وضعیت نهایی گردش کار' : 'مرحله‌ای که اکنون در جریان است'}
+                        <strong>${currentStepTitle}</strong>
+                    </div>
+                    <div class="overview-count">
+                        ${completedSteps.toLocaleString('fa-IR')} از ${totalSteps.toLocaleString('fa-IR')} مرحله تکمیل‌شده
+                    </div>
                 </div>
 
             </div>
