@@ -1016,7 +1016,9 @@ public class WorkflowRuntimeService
 
                         UserId = userId,
 
-                        AccessType = ProjectAccessType.Edit
+                        AccessType = ProjectAccessType.Edit,
+                        IsDeleted = false,
+                        InsertDateTime = DateTime.Now
                     });
             }
             else
