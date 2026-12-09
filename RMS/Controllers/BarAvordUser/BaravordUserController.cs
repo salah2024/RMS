@@ -69,19 +69,28 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             bool isPaymankar = await _userManager.IsInRoleAsync(user, "peymankar");
 
             var barAvord = await (from BU in _context.BaravordUsers
-                                  where ((BU.IsDeleted == false || BU.IsDeleted == null)
-                                            && BU.Type != NoeBarAvord.SooratVaziat && BU.UserId == UserId
-                                            ||
+                                  where (BU.IsDeleted == false || BU.IsDeleted == null)
+                                        && (
+                                            BU.UserId == UserId ||
                                             _context.BaravordUserAccesses.Any(a =>
-                                             a.BaravordUserId == BU.ID
-                                                &&
-                                             a.UserId == user.Id
-                                                &&
-                                             (a.IsDeleted == false || a.IsDeleted == null)))
+                                                a.BaravordUserId == BU.ID && a.UserId == user.Id &&
+                                                (a.IsDeleted == false || a.IsDeleted == null)) ||
+                                            (BU.Type == NoeBarAvord.Gharardad &&
+                                             _context.BaravordUsers.Any(child =>
+                                                 child.ParentId == BU.ID && child.Type == NoeBarAvord.SooratVaziat &&
+                                                 (child.IsDeleted == false || child.IsDeleted == null) &&
+                                                 (child.UserId == UserId || _context.BaravordUserAccesses.Any(a =>
+                                                     a.BaravordUserId == child.ID && a.UserId == user.Id &&
+                                                     (a.IsDeleted == false || a.IsDeleted == null)))))
+                                        )
 
                                   select new BaravordUserToShowDto
                                   {
                                       BUId = BU.ID,
+                                      ParentId = BU.ParentId,
+                                      IsContextOnly = BU.UserId != UserId && !_context.BaravordUserAccesses.Any(a =>
+                                          a.BaravordUserId == BU.ID && a.UserId == user.Id &&
+                                          (a.IsDeleted == false || a.IsDeleted == null)),
                                       BUNum = BU.Num,
                                       BUName = BU.Name,
                                       BUInsertDate = BU.InsertDateTime,
@@ -353,10 +362,13 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (selectedUsers == null || selectedUsers.Count == 0)
             return new JsonResult(new { success = false, message = "حداقل یک پیمانکار را انتخاب کنید." });
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable);
+        var strategy = _context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
 
-        try
+            try
         {
             // شروع گردش و آماده‌سازی اطلاعات پیمانکاران در یک تراکنش انجام می‌شود.
             var instanceId = await _workflowRuntimeService.StartWorkflowAsync(
@@ -416,11 +428,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 workflowInstanceId = instanceId
             });
         }
-        catch (Exception ex)
-        {
-            await transaction.RollbackAsync();
-            return new JsonResult(new { success = false, message = ex.Message });
-        }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return new JsonResult(new { success = false, message = ex.Message });
+            }
+        });
     }
 
     [HttpPost]
@@ -524,14 +537,17 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     .Distinct()
                     .ToList();
 
-                var directNazerUserId = directUserIds.Count == 0
-                    ? null
+                var directNazerUserIds = directUserIds.Count == 0
+                    ? new List<string>()
                     : await _context.UserRoles
                         .Where(x =>
                             directUserIds.Contains(x.UserId) &&
                             nazerRoleIds.Contains(x.RoleId))
                         .Select(x => x.UserId)
-                        .FirstOrDefaultAsync();
+                        .ToListAsync();
+
+                var directNazerUserId = directUserIds
+                    .FirstOrDefault(x => directNazerUserIds.Contains(x));
 
                 var roleNazerUserId = stepNazerRoleIds.Count == 0
                     ? null
@@ -1401,9 +1417,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (!canAccessContract)
             return new JsonResult("NOK_");
 
-        using var transaction = await _context.Database.BeginTransactionAsync();
+        var strategy = _context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
-        try
+            try
         {
             long lastNum = await _context.BaravordUsers
                 .Where(x =>
@@ -1508,11 +1527,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             return new JsonResult(
                 $"OK_{baravordUserNew.ID}_{(int)baravordUserNew.Type}");
         }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
     }
 
     [HttpPost]

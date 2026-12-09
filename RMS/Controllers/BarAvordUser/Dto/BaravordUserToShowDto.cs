@@ -6,6 +6,8 @@ namespace RMS.Controllers.BarAvordUser.Dto;
 public class BaravordUserToShowDto
 {
     public Guid BUId { get; set; }
+    public Guid? ParentId { get; set; }
+    public bool IsContextOnly { get; set; }
     public long BUNum { get; set; }
     public string BUName { get; set; }
     public string? FromDate { get; set; }
