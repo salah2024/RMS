@@ -550,7 +550,7 @@ function ViewBarAvordClick() {
                 }
 
                 // ارسال اولیه
-                if (!$(this)[0].hasWorkflow) {
+                if (!$(this)[0].hasWorkflow && $(this)[0].buType != 4) {
 
                     actions += `
                         <a href="javascript:void(0)"
@@ -642,7 +642,7 @@ function ViewBarAvordClick() {
                 }
 
                 // حذف فقط برای مالک رکورد نمایش داده شود.
-                if ($(this)[0].isOwner) {
+                if ($(this)[0].isOwner && ($(this)[0].buType != 4 || !$(this)[0].hasWorkflow)) {
                     actions += `
                     <a href="javascript:void(0)"
                         onclick="Delete(this)"
