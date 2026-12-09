@@ -970,6 +970,8 @@ public class WorkflowRuntimeService
 
         accesses.AddRange(localAccesses);
 
+
+
         foreach (var access in accesses)
         {
             if (access.AccessType != ProjectAccessType.Owner)
