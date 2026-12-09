@@ -645,6 +645,20 @@ public class WorkflowRuntimeService
         Guid? initialStepId = null,
         bool forceInitialReceiverSelection = false)
     {
+        // اگر فراخواننده از قبل تراکنش را درون ExecutionStrategy باز کرده است،
+        // از اجرای Strategy تو در تو خودداری می‌کنیم.
+        if (_context.Database.CurrentTransaction != null)
+        {
+            return await StartWorkflowCoreAsync(
+                workflowId,
+                entityId,
+                entityType,
+                senderUserId,
+                selectedUsers,
+                initialStepId,
+                forceInitialReceiverSelection);
+        }
+
         var strategy = _context.Database.CreateExecutionStrategy();
         Guid instanceId = Guid.Empty;
 
