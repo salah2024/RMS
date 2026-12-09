@@ -353,10 +353,13 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (selectedUsers == null || selectedUsers.Count == 0)
             return new JsonResult(new { success = false, message = "حداقل یک پیمانکار را انتخاب کنید." });
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable);
+        var strategy = _context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
 
-        try
+            try
         {
             // شروع گردش و آماده‌سازی اطلاعات پیمانکاران در یک تراکنش انجام می‌شود.
             var instanceId = await _workflowRuntimeService.StartWorkflowAsync(
@@ -416,11 +419,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 workflowInstanceId = instanceId
             });
         }
-        catch (Exception ex)
-        {
-            await transaction.RollbackAsync();
-            return new JsonResult(new { success = false, message = ex.Message });
-        }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return new JsonResult(new { success = false, message = ex.Message });
+            }
+        });
     }
 
     [HttpPost]
@@ -1401,9 +1405,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (!canAccessContract)
             return new JsonResult("NOK_");
 
-        using var transaction = await _context.Database.BeginTransactionAsync();
+        var strategy = _context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
-        try
+            try
         {
             long lastNum = await _context.BaravordUsers
                 .Where(x =>
@@ -1508,11 +1515,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             return new JsonResult(
                 $"OK_{baravordUserNew.ID}_{(int)baravordUserNew.Type}");
         }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
     }
 
     [HttpPost]
