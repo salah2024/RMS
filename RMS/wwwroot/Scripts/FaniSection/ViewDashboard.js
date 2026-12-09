@@ -703,20 +703,57 @@ function ViewBarAvordClick() {
                 row.find("td:nth-child(7)").html(toPersianDigits(item.buYear));
 
                 row.find("td:nth-child(8)").html(item.buNoeFB);
-                if (item.buType == 4 && item.parentId) row.css({"background-color":"#f7f9fc","border-right":"4px solid #8aa6c1"});
+                if (item.buType == 4 && item.parentId) {
+                    row.css({
+                        "background-color": "#f7f9fc",
+                        "border-right": "4px solid #8aa6c1",
+                        "font-size": "0.95em"
+                    });
+                }
+
                 if (isContextOnly) {
                     row.css({"background-color":"#f1f3f5","font-weight":"600"});
-                    row.removeAttr("onclick ondblclick").find(".action-menu").remove();
+                    // ردیف قراردادِ والد حتی اگر فقط برای نمایش زمینه آمده باشد،
+                    // باید امکان باز و بسته کردن صورت‌وضعیت‌های زیرمجموعه را داشته باشد.
+                    if (item.buType != 3) {
+                        row.removeAttr("onclick ondblclick").find(".action-menu").remove();
+                    } else {
+                        row.find(".action-menu").remove();
+                    }
                 }
-                $("[id*=tableBody]").append(row);
 
-                var rowFree = $(`<tr>
-                    <td colspan="8" style="background-color: #efd4f7;padding:0px !important;">
-                    <div style="display:none;margin: 5px;" id="divSooratVaziat_${item.buId}">
-                    </div>
-                    </td>
-                    </tr>`);
-                $("[id*=tableBody]").append(rowFree);
+                if (item.buType == 4 && item.parentId) {
+                    // صورت‌وضعیت در جدول تو‌در‌توی قرارداد خودش قرار می‌گیرد؛
+                    // بنابراین دیگر یک ردیف مستقل در جدول اصلی نیست.
+                    $("#sooratRows_" + String(item.parentId).replace(/-/g, "")).append(row);
+                } else {
+                    $("#tableBody").append(row);
+
+                    if (item.buType == 3) {
+                        var rowFree = $(`<tr class="contract-details-row" data-contract-id="${item.buId}" style="display:none;">
+                            <td colspan="8" style="padding:0 !important;background:#f4f7fb;">
+                                <div class="contract-soorat-container">
+                                    <table class="table table-sm contract-soorat-table" style="margin:0;background:#fff;">
+                                        <thead>
+                                            <tr style="background:#e8eef6;color:#34465d;">
+                                                <th style="width:5%">شماره</th>
+                                                <th style="width:35%">عنوان صورت‌وضعیت</th>
+                                                <th style="width:30%">فهرست بها</th>
+                                                <th style="width:10%">تاریخ</th>
+                                                <th style="width:10%">نوع</th>
+                                                <th style="width:10%">سال</th>
+                                                <th style="width:60px">عملیات</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="sooratRows_${String(item.buId).replace(/-/g, "")}"></tbody>
+                                    </table>
+                                    <div style="display:none;margin:5px;" id="divSooratVaziat_${item.buId}"></div>
+                                </div>
+                            </td>
+                        </tr>`);
+                        $("#tableBody").append(rowFree);
+                    }
+                }
 
             });
         },
@@ -1276,8 +1313,16 @@ function MainTableClick(Obj, Type) {
     var currentProjectTitle = projectYear + " - " + projectTitle;
     $('#aCurrentProject, #spanProjectTitle').text(currentProjectTitle);
 
-    if (Type == 3 && $row.attr("data-can-create-soorat-vaziat") === "true") {
-        GetSooratVaziat(projectId);
+    if (Type == 3) {
+        // جزئیات هر قرارداد فقط زیر همان ردیف باز و بسته می‌شود.
+        var $details = $('#tableBody .contract-details-row').filter(function () {
+            return String($(this).attr('data-contract-id')).toLowerCase() === String(projectId).toLowerCase();
+        });
+        $details.toggle();
+
+        if ($row.attr("data-can-create-soorat-vaziat") === "true") {
+            GetSooratVaziat(projectId);
+        }
     }
 }
 
