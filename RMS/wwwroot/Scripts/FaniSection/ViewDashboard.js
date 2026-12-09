@@ -873,7 +873,7 @@ function SubmitWorkflow(id, proccesType) {
             if (!res.needSelectReceiver) {
 
                 //if (proccesType == 1) {
-                DoSubmit(id, null, proccesType);
+                DoSubmit(id, null, proccesType, comment);
                 // }
                 // else if (proccesType == 2) {
 
@@ -883,7 +883,7 @@ function SubmitWorkflow(id, proccesType) {
 
             }
 
-            ShowReceiverDialog(id, res.users, proccesType);
+            ShowReceiverDialog(id, res.users, proccesType, comment);
         }
     });
 
