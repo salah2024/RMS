@@ -34,7 +34,7 @@ public static class ContractorBarAvordEditGuard
         var entity = await context.BaravordUsers
             .AsNoTracking()
             .Where(x => x.ID == barAvordUserId && x.IsDeleted != true)
-            .Select(x => new { x.ID, x.Type, x.ParentId })
+            .Select(x => new { x.ID, x.Type, x.ParentId, x.UserId, x.Num })
             .FirstOrDefaultAsync();
 
         if (entity == null)
@@ -72,14 +72,8 @@ public static class ContractorBarAvordEditGuard
                 .AsNoTracking()
                 .AnyAsync(x =>
                     x.ParentId == entity.ParentId &&
-                    x.Num == await context.BaravordUsers
-                        .Where(original => original.ID == entity.ID)
-                        .Select(original => original.Num)
-                        .FirstOrDefaultAsync() &&
-                    x.UserId != await context.BaravordUsers
-                        .Where(original => original.ID == entity.ID)
-                        .Select(original => original.UserId)
-                        .FirstOrDefaultAsync() &&
+                    x.Num == entity.Num &&
+                    x.UserId != entity.UserId &&
                     x.Type == NoeBarAvord.SooratVaziat &&
                     x.IsDeleted != true);
 
