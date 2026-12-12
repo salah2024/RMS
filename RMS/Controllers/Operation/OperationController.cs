@@ -49,9 +49,6 @@ public class OperationController(ApplicationDbContext context) : Controller
             select userRole.UserId
         ).AnyAsync();
 
-        if (!isContractor)
-            return new JsonResult(new { success = false, items = Array.Empty<object>() });
-
         var currentEntity = await _context.BaravordUsers
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.ID == contractId && x.IsDeleted != true);
@@ -59,6 +56,7 @@ public class OperationController(ApplicationDbContext context) : Controller
         if (currentEntity == null)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
+        // رکورد فعال ممکن است خود قرارداد، صورت‌وضعیت اصلی پیمانکار یا کپی متعلق به ناظر باشد.
         var chain = new List<clsBaravordUser> { currentEntity };
         clsBaravordUser cursor = currentEntity;
         while (cursor.ParentId.HasValue && chain.Count < 6)
@@ -102,51 +100,70 @@ public class OperationController(ApplicationDbContext context) : Controller
                 .FirstOrDefaultAsync();
         }
 
-        Guid accessRootId = contract?.ID ?? (estimate?.ID ?? currentEntity.ID);
-        bool canAccess =
-            (contract != null && contract.UserId == userId) ||
-            (estimate != null && estimate.UserId == userId) ||
+        if (contract == null)
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        bool hasContractAccess =
+            contract.UserId == userId ||
             await _context.BaravordUserAccesses.AnyAsync(x =>
-                (x.BaravordUserId == currentEntity.ID ||
-                 x.BaravordUserId == accessRootId ||
-                 (estimate != null && x.BaravordUserId == estimate.ID) ||
-                 (contract != null && x.BaravordUserId == contract.ID)) &&
+                x.BaravordUserId == contract.ID &&
                 x.UserId == currentUserId &&
-                x.IsDeleted != true) ||
-            await _context.WorkflowAssignments.AnyAsync(a =>
-                a.WorkflowInstance.EntityId == currentEntity.ID &&
-                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                a.UserId == currentUserId);
+                x.IsDeleted != true);
+
+        // ناظر از طریق کپی اختصاصی خودش به قرارداد و زنجیره صورت‌وضعیت‌ها دسترسی می‌گیرد.
+        bool hasObserverCopyAccess = await _context.BaravordUsers.AnyAsync(copy =>
+            copy.ParentId == contract.ID &&
+            copy.Type == NoeBarAvord.SooratVaziat &&
+            copy.UserId == userId &&
+            copy.IsDeleted != true &&
+            (_context.WorkflowAssignments.Any(a =>
+                 a.WorkflowInstance.EntityId == copy.ID &&
+                 a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                 a.UserId == currentUserId) ||
+             _context.BaravordUserAccesses.Any(a =>
+                 a.BaravordUserId == copy.ID &&
+                 a.UserId == currentUserId &&
+                 a.IsDeleted != true)));
+
+        bool hasCurrentWorkflowAccess = await _context.WorkflowAssignments.AnyAsync(a =>
+            a.WorkflowInstance.EntityId == currentEntity.ID &&
+            a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+            a.UserId == currentUserId);
+
+        bool canAccess = hasContractAccess ||
+                         hasObserverCopyAccess ||
+                         hasCurrentWorkflowAccess ||
+                         (estimate != null && estimate.UserId == userId);
 
         if (!canAccess)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
         var tabs = new List<object>();
+        Guid activeId = currentEntity.ID;
 
-        // در ساختار فعلی، رکورد برآورد اولیه پس از تأیید نهایی پیشنهاد قیمت
-        // به‌جای ایجاد رکورد جدید، به قرارداد تبدیل می‌شود (Type همان رکورد تغییر می‌کند).
-        // بنابراین اگر ancestor مستقلی با Type=BarAvord وجود نداشت، خود رکورد قرارداد
-        // همان برآورد اولیه است و باید به‌صورت تب فقط‌خواندنی نمایش داده شود.
-        var initialEstimateTab = estimate ?? contract;
-        if (initialEstimateTab != null)
+        if (isContractor)
         {
-            bool estimateReadOnly = estimate == null ||
-                await ContractorBarAvordEditGuard.IsReadOnlyAsync(
-                    _context, User, initialEstimateTab.ID);
-            tabs.Add(new
+            // تب برآورد اولیه فقط برای پیمانکار نمایش داده می‌شود؛ ناظر نباید آن را
+            // به‌جای صورت‌وضعیت ارجاع‌شده ببیند.
+            var initialEstimateTab = estimate ?? contract;
+            if (initialEstimateTab != null)
             {
-                id = initialEstimateTab.ID,
-                title = initialEstimateTab.Name,
-                year = initialEstimateTab.Year,
-                type = initialEstimateTab.Type.ToString(),
-                noeFBs = initialEstimateTab.NoeFBs,
-                isEditable = !estimateReadOnly
-            });
-        }
+                bool estimateReadOnly = estimate == null ||
+                    await ContractorBarAvordEditGuard.IsReadOnlyAsync(
+                        _context, User, initialEstimateTab.ID);
 
-        if (contract != null)
-        {
-            var statements = await _context.BaravordUsers
+                tabs.Add(new
+                {
+                    id = initialEstimateTab.ID,
+                    title = initialEstimateTab.Name,
+                    year = initialEstimateTab.Year,
+                    type = initialEstimateTab.Type.ToString(),
+                    noeFBs = initialEstimateTab.NoeFBs,
+                    isEditable = !estimateReadOnly
+                });
+            }
+
+            var contractorStatements = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
@@ -156,10 +173,11 @@ public class OperationController(ApplicationDbContext context) : Controller
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
 
-            foreach (var statement in statements)
+            foreach (var statement in contractorStatements)
             {
                 bool readOnly = await ContractorBarAvordEditGuard.IsReadOnlyAsync(
                     _context, User, statement.ID);
+
                 tabs.Add(new
                 {
                     id = statement.ID,
@@ -171,6 +189,69 @@ public class OperationController(ApplicationDbContext context) : Controller
                 });
             }
         }
+        else
+        {
+            // فقط صورت‌وضعیت‌هایی در دسترس ناظر قرار می‌گیرند که یک کپی اختصاصی
+            // از آن‌ها به همین کاربر ارجاع شده است.
+            var myCopies = await _context.BaravordUsers
+                .AsNoTracking()
+                .Where(x => x.ParentId == contract.ID &&
+                            x.Type == NoeBarAvord.SooratVaziat &&
+                            x.UserId == userId &&
+                            x.IsDeleted != true &&
+                            (_context.WorkflowAssignments.Any(a =>
+                                 a.WorkflowInstance.EntityId == x.ID &&
+                                 a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                                 a.UserId == currentUserId) ||
+                             _context.BaravordUserAccesses.Any(a =>
+                                 a.BaravordUserId == x.ID &&
+                                 a.UserId == currentUserId &&
+                                 a.IsDeleted != true)))
+                .OrderBy(x => x.Num)
+                .ThenBy(x => x.InsertDateTime)
+                .ToListAsync();
+
+            if (myCopies.Count == 0)
+                return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+            // هر گروه شامل نسخه اصلی پیمانکار و تمام نسخه‌های مستقل ناظران همان شماره است.
+            // فقط نسخه متعلق به کاربر جاری قابل ویرایش خواهد بود.
+            foreach (var myCopy in myCopies)
+            {
+                var statementVersions = await _context.BaravordUsers
+                    .AsNoTracking()
+                    .Where(x => x.ParentId == contract.ID &&
+                                x.Type == NoeBarAvord.SooratVaziat &&
+                                x.Num == myCopy.Num &&
+                                x.IsDeleted != true)
+                    .OrderBy(x => x.UserId == contract.UserId ? 0 : 1)
+                    .ThenBy(x => x.InsertDateTime)
+                    .ToListAsync();
+
+                int observerVersionNumber = 0;
+                foreach (var version in statementVersions)
+                {
+                    bool isOriginal = version.UserId == contract.UserId;
+                    string title = isOriginal
+                        ? $"{version.Name} - نسخه پیمانکار"
+                        : $"{version.Name} - نسخه ناظر {++observerVersionNumber}";
+
+                    tabs.Add(new
+                    {
+                        id = version.ID,
+                        title,
+                        year = version.Year,
+                        type = version.Type.ToString(),
+                        noeFBs = version.NoeFBs,
+                        isEditable = version.ID == myCopy.ID
+                    });
+                }
+            }
+
+            // در صورت باز شدن قرارداد از داشبورد ناظر، تب کپی اختصاصی خودش فعال شود.
+            if (currentEntity.ID == contract.ID || currentEntity.Type == NoeBarAvord.Gharardad)
+                activeId = myCopies[0].ID;
+        }
 
         if (tabs.Count == 0)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
@@ -178,7 +259,7 @@ public class OperationController(ApplicationDbContext context) : Controller
         return new JsonResult(new
         {
             success = true,
-            activeId = currentEntity.ID,
+            activeId,
             items = tabs
         });
     }
