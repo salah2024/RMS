@@ -144,13 +144,10 @@ public class OperationController(ApplicationDbContext context) : Controller
             currentEntity.UserId != contract.UserId &&
             hasCurrentWorkflowAccess;
 
-        // گیرنده ارجاع با نسخه اختصاصی و Assignment فعال شناخته می‌شود.
-        // مالک قرارداد فقط در صورتی وارد حالت پیمانکار می‌شود که گیرنده فعال این قرارداد نباشد.
-        bool isWorkflowRecipient = hasObserverCopyAccess ||
-                                   hasCurrentWorkflowAccess ||
-                                   isOwnerOfCurrentObserverCopy;
+        // نقش پیمانکار همراه با مالکیت قرارداد، مسیر پیمانکار را تعیین می‌کند.
+        // وجود کپی ارجاعی یا Assignment نباید مسیر مالک قرارداد را تغییر دهد.
         bool isContractorForCurrentContract =
-            isContractor && contract.UserId == userId && !isWorkflowRecipient;
+            isContractor && contract.UserId == userId;
 
         bool canAccess = hasContractAccess ||
                          hasObserverCopyAccess ||
@@ -211,6 +208,13 @@ public class OperationController(ApplicationDbContext context) : Controller
                     isEditable = !readOnly
                 });
             }
+
+            // با باز شدن قرارداد، ابتدا برآورد اولیه انتخاب شود؛
+            // با باز شدن یک صورت‌وضعیت، همان صورت‌وضعیت انتخاب‌شده باقی بماند.
+            activeId = currentEntity.Type == NoeBarAvord.SooratVaziat &&
+                       contractorStatements.Any(x => x.ID == currentEntity.ID)
+                ? currentEntity.ID
+                : initialEstimateTab.ID;
         }
         else
         {
@@ -295,7 +299,6 @@ public class OperationController(ApplicationDbContext context) : Controller
 
                 foreach (var version in statementVersions)
                 {
-                    bool isOriginal = version.UserId == contract.UserId;
                     string versionUserId = version.UserId.ToString();
                     string subtitle = versionUserNames.TryGetValue(
                         versionUserId, out var fullName)
