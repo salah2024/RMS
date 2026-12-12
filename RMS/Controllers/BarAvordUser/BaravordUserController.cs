@@ -728,8 +728,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
     public async Task<JsonResult> ListSooratVaziat([FromBody] ListSooratVaziatDto request)
     {
         var currentUser = await _userManager.GetUserAsync(User);
-        if (currentUser == null ||
-            !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
+        if (currentUser == null)
         {
             return new JsonResult(new
             {
@@ -738,6 +737,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             });
         }
 
+        // مجوز مشاهده بر اساس مالکیت یا دسترسی فعال به خود قرارداد بررسی می‌شود؛
+        // ارجاع صورت‌وضعیت به ناظر نباید دسترسی پیمانکار به مشاهده را قطع کند.
         Guid currentUserId = Guid.Parse(currentUser.Id);
         Guid CompanyId = request.CompanyId;
         Guid BaravordId = request.BaravordUserId;
