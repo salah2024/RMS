@@ -776,10 +776,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                   FromDate = BU.FromDate,
                                   ToDate = BU.ToDate,
                                   CanEdit = !_context.BarAvordProjectionWorkFlows
-                                          .Where(p => p.BarAvordUserId == BU.ID && p.IsDeleted != true)
-                                          .OrderByDescending(p => p.InsertDateTime)
-                                          .Select(p => p.IsComplete)
-                                          .FirstOrDefault()
+                                          .Any(p => p.BarAvordUserId == BU.ID && p.IsDeleted != true)
                               }).OrderBy(x => x.BUNum).ToListAsync();
 
         List<ResultCalculateBarAvordDto> lstCalBA = new List<ResultCalculateBarAvordDto>();
