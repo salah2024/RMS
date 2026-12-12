@@ -67,9 +67,14 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             Guid UserId = Guid.Parse(user?.Id);
             bool isPaymankar = await _userManager.IsInRoleAsync(user, "peymankar");
+            bool isObserver = await _userManager.IsInRoleAsync(user, "nazer");
 
             var barAvord = await (from BU in _context.BaravordUsers
-                                  where ((BU.IsDeleted == false || BU.IsDeleted == null)
+                                  where isObserver
+                                      ? BU.Type == NoeBarAvord.SooratVaziat
+                                        && BU.UserId == UserId
+                                        && BU.IsDeleted != true
+                                      : (((BU.IsDeleted == false || BU.IsDeleted == null)
                                             && BU.Type != NoeBarAvord.SooratVaziat
                                             && (BU.UserId == UserId ||
                                                 (BU.Type == NoeBarAvord.Gharardad &&
@@ -77,7 +82,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                                      sv.ParentId == BU.ID &&
                                                      sv.Type == NoeBarAvord.SooratVaziat &&
                                                      sv.UserId == UserId &&
-                                                     sv.IsDeleted != true)))
+                                                     sv.IsDeleted != true))))
                                             ||
                                             _context.BaravordUserAccesses.Any(a =>
                                              a.BaravordUserId == BU.ID
