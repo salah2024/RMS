@@ -110,30 +110,44 @@ public class OperationController(ApplicationDbContext context) : Controller
                 x.UserId == currentUserId &&
                 x.IsDeleted != true);
 
-        // ناظر فقط زمانی وارد فضای تب‌های صورت‌وضعیت می‌شود که کپی به او
-        // ارجاع شده و Assignment آن در گردش کار ثبت شده باشد.
+        // گیرنده فقط با داشتن نسخه اختصاصیِ متعلق به خودش و گردش فعالِ در انتظار اقدام
+        // شناسایی می‌شود؛ صرف مالکیت یک کپی قدیمی برای ورود به حالت ارجاع کافی نیست.
         bool hasObserverCopyAccess = await _context.BaravordUsers.AnyAsync(copy =>
             copy.ParentId == contract.ID &&
             copy.Type == NoeBarAvord.SooratVaziat &&
             copy.UserId == userId &&
             copy.UserId != contract.UserId &&
-            copy.IsDeleted != true);
+            copy.IsDeleted != true &&
+            _context.WorkflowAssignments.Any(a =>
+                a.WorkflowInstance.EntityId == copy.ID &&
+                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
+                a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                a.UserId == currentUserId &&
+                !a.IsCompleted));
 
-        bool hasCurrentWorkflowAccess = await _context.WorkflowAssignments.AnyAsync(a =>
-            a.WorkflowInstance.EntityId == currentEntity.ID &&
-            a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-            a.UserId == currentUserId);
+        bool hasCurrentWorkflowAccess = currentEntity.Type == NoeBarAvord.SooratVaziat &&
+            currentEntity.UserId == userId &&
+            currentEntity.UserId != contract.UserId &&
+            await _context.WorkflowAssignments.AnyAsync(a =>
+                a.WorkflowInstance.EntityId == currentEntity.ID &&
+                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
+                a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                a.UserId == currentUserId &&
+                !a.IsCompleted);
 
         bool isOwnerOfCurrentObserverCopy =
             currentEntity.Type == NoeBarAvord.SooratVaziat &&
             currentEntity.ParentId == contract.ID &&
             currentEntity.UserId == userId &&
-            currentEntity.UserId != contract.UserId;
+            currentEntity.UserId != contract.UserId &&
+            hasCurrentWorkflowAccess;
 
-        // اگر کاربر برای این قرارداد کپی صورت‌وضعیت اختصاصی داشته باشد،
-        // باید فضای ناظر را ببیند؛ حتی اگر هم‌زمان نقش پیمانکار هم داشته باشد.
-        bool isObserverForCurrentContract =
-            hasObserverCopyAccess || isOwnerOfCurrentObserverCopy;
+        // حالت پیمانکار فقط با نقش پیمانکار و مالکیت خود قرارداد تعیین می‌شود.
+        // حالت ارجاع‌گیرنده مستقل است و به کپی اختصاصی + Assignment فعال وابسته است.
+        bool isContractorForCurrentContract = isContractor && contract.UserId == userId;
+        bool isObserverForCurrentContract = !isContractorForCurrentContract && hasObserverCopyAccess;
 
         bool canAccess = hasContractAccess ||
                          hasObserverCopyAccess ||
@@ -147,7 +161,7 @@ public class OperationController(ApplicationDbContext context) : Controller
         var tabs = new List<object>();
         Guid activeId = currentEntity.ID;
 
-        if (isContractor && !isObserverForCurrentContract)
+        if (isContractorForCurrentContract)
         {
             // تب برآورد اولیه فقط برای پیمانکار نمایش داده می‌شود؛
             // کاربری که برای این قرارداد نسخه ناظر دارد، باید تب‌های صورت‌وضعیت را ببیند.
