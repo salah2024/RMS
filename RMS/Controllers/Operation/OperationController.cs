@@ -174,9 +174,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
                             x.UserId == userId &&
-                            x.IsDeleted != true &&
-                            (currentEntity.Type != NoeBarAvord.SooratVaziat ||
-                             x.Num == currentEntity.Num))
+                            x.IsDeleted != true)
                 .OrderBy(x => x.Num)
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
