@@ -1179,7 +1179,9 @@ function MainTableClick(Obj, Type) {
     var currentProjectTitle = projectYear + " - " + projectTitle;
     $('#aCurrentProject, #spanProjectTitle').text(currentProjectTitle);
 
-    if (Type == 3 && $row.attr("data-can-create-soorat-vaziat") === "true") {
+    // با کلیک روی هر ردیف قرارداد، صورت‌وضعیت‌های همان قرارداد بارگذاری می‌شوند.
+    // کنترل دسترسی در اکشن ListSooratVaziat سمت سرور انجام می‌شود.
+    if (Number(Type) === 3) {
         GetSooratVaziat(projectId);
     }
 }
