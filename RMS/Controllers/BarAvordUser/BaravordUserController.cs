@@ -68,40 +68,32 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             Guid UserId = Guid.Parse(user?.Id);
             bool isPaymankar = await _userManager.IsInRoleAsync(user, "peymankar");
 
-            // تشخیص ناظرِ صورت‌وضعیت بر اساس ارجاع فعال در گردش کار است، نه نقش Identity.
-            // هر Assignment فعال باید به یک WorkflowInstance از نوع صورت‌وضعیت
-            // و یک نسخه صورت‌وضعیت متعلق به همین کاربر متصل باشد.
-            bool hasActiveSooratVaziatAssignment = await _context.WorkflowAssignments.AnyAsync(a =>
-                a.UserId == user.Id &&
-                !a.IsCompleted &&
-                a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
-                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
-                _context.BaravordUsers.Any(sv =>
-                    sv.ID == a.WorkflowInstance.EntityId &&
-                    sv.Type == NoeBarAvord.SooratVaziat &&
-                    sv.UserId == UserId &&
-                    sv.IsDeleted != true));
+            // نسخه صورت‌وضعیتی که هنگام ارجاع برای گیرنده ساخته می‌شود،
+            // با UserId همان گیرنده و ParentId قرارداد ذخیره می‌شود.
+            // نسخه ارجاعی را از صورت‌وضعیت اصلی پیمانکار با مالکیت قرارداد تفکیک می‌کنیم.
+            bool hasAssignedSooratVaziatCopy = await _context.BaravordUsers.AnyAsync(sv =>
+                sv.Type == NoeBarAvord.SooratVaziat &&
+                sv.UserId == UserId &&
+                sv.IsDeleted != true &&
+                sv.ParentId.HasValue &&
+                _context.BaravordUsers.Any(contract =>
+                    contract.ID == sv.ParentId.Value &&
+                    contract.Type == NoeBarAvord.Gharardad &&
+                    contract.UserId != UserId &&
+                    (contract.IsDeleted == false || contract.IsDeleted == null)));
 
             var barAvord = await (from BU in _context.BaravordUsers
-                                  where hasActiveSooratVaziatAssignment
-                                      // برای کاربری که در گردش صورت‌وضعیت ارجاع فعال دارد،
-                                      // فقط قرارداد والد نمایش داده می‌شود؛ نسخه‌های صورت‌وضعیت
-                                      // در ردیف‌های تو در توی قرارداد دیده می‌شوند.
+                                  where hasAssignedSooratVaziatCopy
+                                      // گیرنده فقط قراردادهایی را می‌بیند که نسخه صورت‌وضعیت
+                                      // متعلق به خودش زیر آن قرارداد ایجاد شده است.
                                       ? BU.Type == NoeBarAvord.Gharardad
                                         && (BU.IsDeleted == false || BU.IsDeleted == null)
-                                        && _context.WorkflowAssignments.Any(a =>
-                                            a.UserId == user.Id &&
-                                            !a.IsCompleted &&
-                                            a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
-                                            a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                                            a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
-                                            _context.BaravordUsers.Any(sv =>
-                                                sv.ID == a.WorkflowInstance.EntityId &&
-                                                sv.ParentId == BU.ID &&
-                                                sv.Type == NoeBarAvord.SooratVaziat &&
-                                                sv.UserId == UserId &&
-                                                sv.IsDeleted != true))
+                                        && _context.BaravordUsers.Any(sv =>
+                                            sv.ParentId == BU.ID &&
+                                            sv.Type == NoeBarAvord.SooratVaziat &&
+                                            sv.UserId == UserId &&
+                                            sv.IsDeleted != true &&
+                                            BU.UserId != UserId)
                                       : (((BU.IsDeleted == false || BU.IsDeleted == null)
                                             && BU.Type != NoeBarAvord.SooratVaziat
                                             && (BU.UserId == UserId ||
