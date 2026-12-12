@@ -1534,7 +1534,7 @@ function GetSooratVaziat(buId) {
         <a href="javascript:void(0)"
                onclick="SendToNazer(this)"
                data-id="${$(this)[0].buId}">
-                <i class="fa fa-trash text-danger"></i>
+                <i class="fa fa-share-square text-primary"></i>
                 تایید و ارجاع
             </a>
 
