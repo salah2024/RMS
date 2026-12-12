@@ -483,6 +483,202 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         return new JsonResult(new { success = true, message = "اطلاعات صورت وضعیت با موفقیت ویرایش شد." });
     }
 
+    /// <summary>
+    /// آغاز گردش صورت‌وضعیت و ارجاع آن به گیرندگان مرحله اول گردش تعریف‌شده.
+    /// Projection و WorkflowInstance در سرویس اجرا، به‌صورت اتمیک ایجاد می‌شوند.
+    /// </summary>
+    [HttpPost]
+    public async Task<JsonResult> SendToNazer([FromBody] Guid id)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null ||
+            !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "دسترسی لازم برای ارجاع صورت‌وضعیت را ندارید."
+            });
+        }
+
+        var sooratVaziat = await _context.BaravordUsers
+            .FirstOrDefaultAsync(x =>
+                x.ID == id &&
+                x.Type == NoeBarAvord.SooratVaziat &&
+                (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (sooratVaziat == null || !sooratVaziat.ParentId.HasValue)
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "صورت‌وضعیت موردنظر یافت نشد."
+            });
+        }
+
+        Guid currentUserId = Guid.Parse(currentUser.Id);
+
+        var canAccessContract = await _context.BaravordUsers.AnyAsync(x =>
+            x.ID == sooratVaziat.ParentId.Value &&
+            x.Type == NoeBarAvord.Gharardad &&
+            (x.IsDeleted == false || x.IsDeleted == null) &&
+            (x.UserId == currentUserId ||
+             _context.BaravordUserAccesses.Any(a =>
+                 a.BaravordUserId == x.ID &&
+                 a.UserId == currentUser.Id &&
+                 (a.IsDeleted == false || a.IsDeleted == null))));
+
+        if (!canAccessContract)
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "به قرارداد والد این صورت‌وضعیت دسترسی ندارید."
+            });
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+        try
+        {
+            // اگر برای این صورت‌وضعیت Projection وجود دارد، از ساخت گردش تکراری جلوگیری کن.
+            var currentProjection = await _context.BarAvordProjectionWorkFlows
+                .Where(x =>
+                    x.BarAvordUserId == sooratVaziat.ID &&
+                    x.IsDeleted != true)
+                .OrderByDescending(x => x.InsertDateTime)
+                .FirstOrDefaultAsync();
+
+            if (currentProjection != null)
+            {
+                if (currentProjection.IsComplete)
+                {
+                    await transaction.RollbackAsync();
+                    return new JsonResult(new
+                    {
+                        success = false,
+                        message = "گردش این صورت‌وضعیت قبلاً تکمیل شده است."
+                    });
+                }
+
+                var runningInstance = await _context.WorkflowInstances
+                    .Include(x => x.Workflow)
+                    .Where(x =>
+                        x.EntityId == sooratVaziat.ID &&
+                        x.EntityType == nameof(clsBaravordUser) &&
+                        x.Workflow.proccesType == currentProjection.proccesType &&
+                        x.Status == WorkflowInstanceStatus.Running)
+                    .OrderByDescending(x => x.InsertDateTime)
+                    .FirstOrDefaultAsync();
+
+                if (runningInstance != null)
+                {
+                    await transaction.RollbackAsync();
+                    return new JsonResult(new
+                    {
+                        success = true,
+                        alreadySent = true,
+                        message = "این صورت‌وضعیت قبلاً به گردش کار ارجاع شده است."
+                    });
+                }
+
+                await transaction.RollbackAsync();
+                return new JsonResult(new
+                {
+                    success = false,
+                    message = "Projection فعال وجود دارد، اما اجرای فعالی برای آن پیدا نشد. برای جلوگیری از ارجاع تکراری، عملیات انجام نشد."
+                });
+            }
+
+            // نوع فرآیند صورت‌وضعیت برابر ProccesType.SooratVaziat است.
+            var workflow = await _context.Workflows
+                .Where(x =>
+                    x.proccesType == ProccesType.SooratVaziat &&
+                    x.IsActive &&
+                    x.IsDeleted != true)
+                .OrderByDescending(x => x.IsDefault)
+                .ThenByDescending(x => x.InsertDateTime)
+                .FirstOrDefaultAsync();
+
+            if (workflow == null)
+            {
+                await transaction.RollbackAsync();
+                return new JsonResult(new
+                {
+                    success = false,
+                    message = "گردش کار فعالی برای صورت‌وضعیت تعریف نشده است."
+                });
+            }
+
+            var firstStep = await _context.WorkflowSteps
+                .Where(x =>
+                    x.WorkflowId == workflow.ID &&
+                    x.IsDeleted != true)
+                .OrderBy(x => x.Order)
+                .ThenBy(x => x.InsertDateTime)
+                .FirstOrDefaultAsync();
+
+            if (firstStep == null)
+            {
+                await transaction.RollbackAsync();
+                return new JsonResult(new
+                {
+                    success = false,
+                    message = "مرحله اول گردش صورت‌وضعیت تعریف نشده است."
+                });
+            }
+
+            // StartWorkflowAsync، Projection جاری، نمونه گردش و Assignment مرحله اول
+            // را در همین تراکنش ایجاد می‌کند و دسترسی گیرندگان را نیز تنظیم می‌کند.
+            var workflowInstanceId = await _workflowRuntimeService.StartWorkflowAsync(
+                workflow.ID,
+                sooratVaziat.ID,
+                nameof(clsBaravordUser),
+                currentUserId);
+
+            var projection = await _context.BarAvordProjectionWorkFlows
+                .SingleOrDefaultAsync(x =>
+                    x.BarAvordUserId == sooratVaziat.ID &&
+                    x.proccesType == ProccesType.SooratVaziat &&
+                    !x.IsComplete &&
+                    x.IsDeleted != true);
+
+            if (projection == null)
+                throw new Exception("Projection جاری صورت‌وضعیت پس از آغاز گردش ایجاد نشد.");
+
+            var firstAssignments = await _context.WorkflowAssignments
+                .Where(x =>
+                    x.WorkflowInstanceId == workflowInstanceId &&
+                    x.WorkflowStepId == firstStep.ID &&
+                    !x.IsCompleted)
+                .Select(x => x.UserId)
+                .Distinct()
+                .ToListAsync();
+
+            if (firstAssignments.Count == 0)
+                throw new Exception("برای مرحله اول گردش، گیرنده‌ای تعیین نشده است.");
+
+            await transaction.CommitAsync();
+
+            return new JsonResult(new
+            {
+                success = true,
+                alreadySent = false,
+                message = "صورت‌وضعیت با موفقیت به مرحله اول گردش ارجاع شد."
+            });
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            return new JsonResult(new
+            {
+                success = false,
+                message = ex.Message
+            });
+        }
+    }
+
     [HttpPost]
     public async Task<JsonResult> ListSooratVaziat([FromBody] ListSooratVaziatDto request)
     {
