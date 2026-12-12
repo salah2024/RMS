@@ -194,7 +194,9 @@
         window.contractorBarAvordReadOnly = item.isEditable !== true;
         $('#contractorBarAvordTabsHost .contractor-baravord-tab').removeClass('active')
             .filter('[data-id="' + item.id + '"]').addClass('active');
-        $('#HDFBarAvordUserID').val(item.id);
+        // شناسه رکورد همین نسخه باید شناسه انتخاب‌شده در کل دستیار و فهرست‌بها باشد.
+        // HDFID نیز باید همگام شود؛ در غیر این صورت بخش‌هایی از صفحه رکورد قبلی را می‌خوانند.
+        $('#HDFID, #HDFBarAvordUserID').val(item.id);
         $('#HDFYear').val(item.year);
         $('#HDFBAType').val(item.type);
         $('#spanProjectTitle').html($('<div/>').text(item.title || '').html());
