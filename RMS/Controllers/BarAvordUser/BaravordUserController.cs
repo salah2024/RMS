@@ -607,7 +607,10 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     return new JsonResult(new { success = false, message = "برای مرحله اول گردش، هیچ ناظری تعریف نشده است." });
                 }
 
-                // هر بار اجرای گردش فقط یک گیرنده دارد؛ بنابراین هر ناظر کپی و گردش مستقل خودش را خواهد داشت.
+                // برای هر اجرای گردش فقط گیرنده همان کپی انتخاب می‌شود.
+                // مقدار تنظیم مرحله پس از ساخت کپی‌ها به وضعیت اصلی برگردانده می‌شود
+                // تا ارجاع یک صورت‌وضعیت، تعریف گردش‌های بعدی را تغییر ندهد.
+                bool originalNeedSelectReceiver = firstStep.NeedSelectReceiver;
                 firstStep.NeedSelectReceiver = true;
                 await _context.SaveChangesAsync();
 
@@ -705,6 +708,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         new List<string> { receiverId });
                 }
 
+                firstStep.NeedSelectReceiver = originalNeedSelectReceiver;
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
