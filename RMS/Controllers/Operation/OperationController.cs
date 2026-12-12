@@ -216,7 +216,7 @@ public class OperationController(ApplicationDbContext context) : Controller
 
             // هر گروه شامل نسخه اصلی پیمانکار و تمام نسخه‌های مستقل ناظران همان شماره است.
             // فقط نسخه متعلق به کاربر جاری قابل ویرایش خواهد بود.
-            foreach (var myCopy in myCopies)
+            foreach (var myCopy in myCopies.GroupBy(x => x.Num).Select(g => g.First()))
             {
                 var statementVersions = await _context.BaravordUsers
                     .AsNoTracking()
@@ -226,6 +226,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                                 x.IsDeleted != true)
                     .OrderBy(x => x.UserId == contract.UserId ? 0 : 1)
                     .ThenBy(x => x.InsertDateTime)
+                    .ThenBy(x => x.UserId)
                     .ToListAsync();
 
                 int observerVersionNumber = 0;
@@ -249,8 +250,8 @@ public class OperationController(ApplicationDbContext context) : Controller
             }
 
             // در صورت باز شدن قرارداد از داشبورد ناظر، تب کپی اختصاصی خودش فعال شود.
-            if (currentEntity.ID == contract.ID || currentEntity.Type == NoeBarAvord.Gharardad)
-                activeId = myCopies[0].ID;
+            activeId = myCopies.FirstOrDefault(x => x.ID == currentEntity.ID)?.ID
+                       ?? myCopies[0].ID;
         }
 
         if (tabs.Count == 0)
