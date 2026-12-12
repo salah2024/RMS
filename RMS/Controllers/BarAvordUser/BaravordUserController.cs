@@ -1988,6 +1988,14 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
     [HttpPost]
     public async Task<JsonResult> DeleteBarAvordUser([FromBody] DeleteBarAvordUserDto request)
     {
+        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, request.Id))
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "پس از ارجاع صورت‌وضعیت به گردش کار، امکان حذف یا تغییر آن برای پیمانکار وجود ندارد."
+            });
+        }
 
         clsBaravordUser? barAvordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == request.Id);
         if (barAvordUser != null)
