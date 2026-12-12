@@ -174,7 +174,9 @@ public class OperationController(ApplicationDbContext context) : Controller
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
                             x.UserId == userId &&
-                            x.IsDeleted != true)
+                            x.IsDeleted != true &&
+                            (currentEntity.Type != NoeBarAvord.SooratVaziat ||
+                             x.Num == currentEntity.Num))
                 .OrderBy(x => x.Num)
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
@@ -205,7 +207,9 @@ public class OperationController(ApplicationDbContext context) : Controller
                             x.Type == NoeBarAvord.SooratVaziat &&
                             x.UserId == userId &&
                             x.UserId != contract.UserId &&
-                            x.IsDeleted != true)
+                            x.IsDeleted != true &&
+                            (currentEntity.Type != NoeBarAvord.SooratVaziat ||
+                             x.Num == currentEntity.Num))
                 .OrderBy(x => x.Num)
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
