@@ -7,8 +7,8 @@ namespace RMS.Controllers.Operation.Common;
 
 public static class ContractorBarAvordEditGuard
 {
-    // Returns true only when a contractor is attempting to change a historical
-    // estimate/statement. Other roles retain their existing behavior.
+    // Controls editing of contractor statements and observer-owned copies.
+    // Only the owner of an observer copy may edit that copy; sibling versions are read-only.
     public static async Task<bool> IsReadOnlyAsync(
         ApplicationDbContext context,
         ClaimsPrincipal user,
