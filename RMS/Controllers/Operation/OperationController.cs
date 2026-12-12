@@ -130,8 +130,10 @@ public class OperationController(ApplicationDbContext context) : Controller
             currentEntity.UserId == userId &&
             currentEntity.UserId != contract.UserId;
 
-        // تشخیص فضای پیمانکار فقط بر اساس نقش انجام می‌شود.
-        // مالکیت کپی یا وجود گردش کار نباید تب‌های پیمانکار را به تب ناظر تبدیل کند.
+        // اگر کاربر برای این قرارداد کپی صورت‌وضعیت اختصاصی داشته باشد،
+        // باید فضای ناظر را ببیند؛ حتی اگر هم‌زمان نقش پیمانکار هم داشته باشد.
+        bool isObserverForCurrentContract =
+            hasObserverCopyAccess || isOwnerOfCurrentObserverCopy;
 
         bool canAccess = hasContractAccess ||
                          hasObserverCopyAccess ||
@@ -145,10 +147,10 @@ public class OperationController(ApplicationDbContext context) : Controller
         var tabs = new List<object>();
         Guid activeId = currentEntity.ID;
 
-        if (isContractor)
+        if (isContractor && !isObserverForCurrentContract)
         {
-            // تب برآورد اولیه فقط برای پیمانکار نمایش داده می‌شود؛ ناظر نباید آن را
-            // به‌جای صورت‌وضعیت ارجاع‌شده ببیند.
+            // تب برآورد اولیه فقط برای پیمانکار نمایش داده می‌شود؛
+            // کاربری که برای این قرارداد نسخه ناظر دارد، باید تب‌های صورت‌وضعیت را ببیند.
             var initialEstimateTab = estimate ?? contract;
             if (initialEstimateTab != null)
             {
