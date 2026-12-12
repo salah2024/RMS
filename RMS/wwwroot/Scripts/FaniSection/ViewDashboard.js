@@ -1534,32 +1534,37 @@ function GetSooratVaziat(buId) {
 
                     
                     <td class="action-cell">
-                        ${$(this)[0].canEdit ? `
-                            <div class="action-menu">
-                                <button type="button" class="action-btn" title="عملیات">
-                                    <i class="fa fa-cogs"></i>
-                                </button>
-                                <div class="action-dropdown">
+                        <div class="action-menu">
+                            <button type="button" class="action-btn" title="عملیات">
+                                <i class="fa fa-cogs"></i>
+                            </button>
+                            <div class="action-dropdown">
+                                <a href="javascript:void(0)"
+                                   onclick="event.stopPropagation(); goToBarAvordSV('${$(this)[0].buId}',${$(this)[0].buType},'${String($(this)[0].buName).replace(/'/g, "\\'")}'); return false;">
+                                    <i class="fa fa-eye text-primary"></i>
+                                    مشاهده
+                                </a>
+                                ${$(this)[0].canEdit ? `
                                     <a href="javascript:void(0)"
-                                       onclick="SendToNazer(this)"
+                                       onclick="event.stopPropagation(); SendToNazer(this)"
                                        data-id="${$(this)[0].buId}">
                                         <i class="fa fa-share-square text-primary"></i>
                                         تایید و ارجاع
                                     </a>
                                     <a href="javascript:void(0)"
-                                       onclick="EditSooratVaziat(this,'${$(this)[0].buId}')">
+                                       onclick="event.stopPropagation(); EditSooratVaziat(this,'${$(this)[0].buId}')">
                                         <i class="fa fa-pencil text-primary"></i>
                                         ویرایش
                                     </a>
                                     <a href="javascript:void(0)"
-                                       onclick="Delete(this)"
+                                       onclick="event.stopPropagation(); Delete(this)"
                                        data-id="${$(this)[0].buId}">
                                         <i class="fa fa-trash text-danger"></i>
                                         حذف
                                     </a>
-                                </div>
+                                ` : ''}
                             </div>
-                        ` : ''}
+                        </div>
                     </td>
                     </tr>
                 `;
