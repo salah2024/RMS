@@ -627,13 +627,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 foreach (var receiverId in receiverIds)
                 {
                     var receiverGuid = Guid.Parse(receiverId);
-                    long lastNum = await _context.BaravordUsers
-                        .Where(x => x.UserId == receiverGuid &&
-                                    x.Type == NoeBarAvord.SooratVaziat &&
-                                    x.Year == source.Year &&
-                                    x.ParentId == contract.ID)
-                        .MaxAsync(x => (long?)x.Num) ?? 0;
-
                     var copy = new clsBaravordUser
                     {
                         ID = Guid.NewGuid(),
