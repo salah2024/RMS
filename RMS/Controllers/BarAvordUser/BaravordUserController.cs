@@ -67,20 +67,41 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             Guid UserId = Guid.Parse(user?.Id);
             bool isPaymankar = await _userManager.IsInRoleAsync(user, "peymankar");
-            bool isObserver = await _userManager.IsInRoleAsync(user, "nazer");
+
+            // تشخیص ناظرِ صورت‌وضعیت بر اساس ارجاع فعال در گردش کار است، نه نقش Identity.
+            // هر Assignment فعال باید به یک WorkflowInstance از نوع صورت‌وضعیت
+            // و یک نسخه صورت‌وضعیت متعلق به همین کاربر متصل باشد.
+            bool hasActiveSooratVaziatAssignment = await _context.WorkflowAssignments.AnyAsync(a =>
+                a.UserId == user.Id &&
+                !a.IsCompleted &&
+                a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
+                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                _context.BaravordUsers.Any(sv =>
+                    sv.ID == a.WorkflowInstance.EntityId &&
+                    sv.Type == NoeBarAvord.SooratVaziat &&
+                    sv.UserId == UserId &&
+                    sv.IsDeleted != true));
 
             var barAvord = await (from BU in _context.BaravordUsers
-                                  where isObserver
-                                      // ناظر فقط قراردادهایی را می‌بیند که حداقل یک صورت‌وضعیت
-                                      // به‌صورت اختصاصی به خودش ارجاع شده باشد؛ خود صورت‌وضعیت‌ها
-                                      // در ردیف‌های تو در توی همان قرارداد نمایش داده می‌شوند.
+                                  where hasActiveSooratVaziatAssignment
+                                      // برای کاربری که در گردش صورت‌وضعیت ارجاع فعال دارد،
+                                      // فقط قرارداد والد نمایش داده می‌شود؛ نسخه‌های صورت‌وضعیت
+                                      // در ردیف‌های تو در توی قرارداد دیده می‌شوند.
                                       ? BU.Type == NoeBarAvord.Gharardad
                                         && (BU.IsDeleted == false || BU.IsDeleted == null)
-                                        && _context.BaravordUsers.Any(sv =>
-                                            sv.ParentId == BU.ID &&
-                                            sv.Type == NoeBarAvord.SooratVaziat &&
-                                            sv.UserId == UserId &&
-                                            sv.IsDeleted != true)
+                                        && _context.WorkflowAssignments.Any(a =>
+                                            a.UserId == user.Id &&
+                                            !a.IsCompleted &&
+                                            a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
+                                            a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                                            a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                                            _context.BaravordUsers.Any(sv =>
+                                                sv.ID == a.WorkflowInstance.EntityId &&
+                                                sv.ParentId == BU.ID &&
+                                                sv.Type == NoeBarAvord.SooratVaziat &&
+                                                sv.UserId == UserId &&
+                                                sv.IsDeleted != true))
                                       : (((BU.IsDeleted == false || BU.IsDeleted == null)
                                             && BU.Type != NoeBarAvord.SooratVaziat
                                             && (BU.UserId == UserId ||
@@ -91,12 +112,13 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                                      sv.UserId == UserId &&
                                                      sv.IsDeleted != true))))
                                             ||
-                                            _context.BaravordUserAccesses.Any(a =>
+                                            (_context.BaravordUserAccesses.Any(a =>
                                              a.BaravordUserId == BU.ID
                                                 &&
                                              a.UserId == user.Id
                                                 &&
-                                             (a.IsDeleted == false || a.IsDeleted == null)))
+                                             (a.IsDeleted == false || a.IsDeleted == null))
+                                             && BU.Type != NoeBarAvord.SooratVaziat))
 
                                   select new BaravordUserToShowDto
                                   {
