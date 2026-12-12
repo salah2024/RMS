@@ -175,7 +175,13 @@
                 var html = '<div class="contractor-baravord-tabs">';
                 response.items.forEach(function (item) {
                     html += '<button type="button" class="contractor-baravord-tab" data-id="' + item.id + '">' +
-                        $('<div/>').text(item.title || '').html() + '</button>';
+                        '<span class="contractor-baravord-tab-title">' +
+                        $('<div/>').text(item.title || '').html() +
+                        '</span>' +
+                        (item.subtitle ? '<small class="contractor-baravord-tab-subtitle">' +
+                            $('<div/>').text(item.subtitle).html() +
+                            '</small>' : '') +
+                        '</button>';
                 });
                 $('#contractorBarAvordTabsHost').html(html);
                 var active = response.items.find(x => x.id === response.activeId) || response.items[response.items.length - 1];
