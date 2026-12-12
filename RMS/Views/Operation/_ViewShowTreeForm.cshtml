@@ -647,9 +647,35 @@
                         role: 'tab',
                         'aria-selected': index === 0 ? 'true' : 'false'
                     }).css({
-                        cursor: 'pointer'
-                    }).text(item.title).data('assistant-tab', item);
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '2px',
+                        lineHeight: '1.4',
+                        whiteSpace: 'normal'
+                    });
 
+                    $('<span>', {
+                        class: 'contractor-assistant-tab-title',
+                        text: item.title || ''
+                    }).appendTo($tab);
+
+                    if (item.subtitle) {
+                        $('<small>', {
+                            class: 'contractor-assistant-tab-subtitle',
+                            text: item.subtitle
+                        }).css({
+                            display: 'block',
+                            fontSize: '11px',
+                            fontWeight: 'normal',
+                            color: '#777',
+                            lineHeight: '1.3'
+                        }).appendTo($tab);
+                    }
+
+                    $tab.data('assistant-tab', item);
                     $tabs.append($tab);
                 });
 
