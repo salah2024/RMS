@@ -71,9 +71,16 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             var barAvord = await (from BU in _context.BaravordUsers
                                   where isObserver
-                                      ? BU.Type == NoeBarAvord.SooratVaziat
-                                        && BU.UserId == UserId
-                                        && BU.IsDeleted != true
+                                      // ناظر فقط قراردادهایی را می‌بیند که حداقل یک صورت‌وضعیت
+                                      // به‌صورت اختصاصی به خودش ارجاع شده باشد؛ خود صورت‌وضعیت‌ها
+                                      // در ردیف‌های تو در توی همان قرارداد نمایش داده می‌شوند.
+                                      ? BU.Type == NoeBarAvord.Gharardad
+                                        && (BU.IsDeleted == false || BU.IsDeleted == null)
+                                        && _context.BaravordUsers.Any(sv =>
+                                            sv.ParentId == BU.ID &&
+                                            sv.Type == NoeBarAvord.SooratVaziat &&
+                                            sv.UserId == UserId &&
+                                            sv.IsDeleted != true)
                                       : (((BU.IsDeleted == false || BU.IsDeleted == null)
                                             && BU.Type != NoeBarAvord.SooratVaziat
                                             && (BU.UserId == UserId ||
