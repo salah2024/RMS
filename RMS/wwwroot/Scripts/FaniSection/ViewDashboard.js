@@ -1521,6 +1521,24 @@ function GetSooratVaziat(buId) {
                     </td>
                     <td>
                     </td>
+
+                    <td class="action-cell">
+    <div class="action-menu">
+        <button class="action-btn">
+            <i class="fa fa-cogs"></i>
+            </button>
+     <div class="action-dropdown">
+
+         <a href="javascript:void(0)"
+            onclick="Delete(this)"
+            data-id="${$(this)[0].buId}">
+            <i class="fa fa-trash text-danger"></i> حذف
+        </a>
+
+
+        </div>
+    </div>
+ </td>
                     <td>
                         ${$(this)[0].canEdit ? `<button type="button" onclick="EditSooratVaziat(this,'${$(this)[0].buId}')" class="ButtonRowsSaveStyle" title="ویرایش صورت وضعیت" style="float:unset;">
                             <i class="fa fa-pencil text-primary"></i>
