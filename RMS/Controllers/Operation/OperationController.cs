@@ -110,16 +110,18 @@ public class OperationController(ApplicationDbContext context) : Controller
                 x.UserId == currentUserId &&
                 x.IsDeleted != true);
 
-        // ناظر از طریق کپی اختصاصی خودش به قرارداد و زنجیره صورت‌وضعیت‌ها دسترسی می‌گیرد.
-        // مالکیت کپی اختصاصی، مرجع اصلی دسترسی ناظر است؛
-        // وابسته کردن نمایش تب به باقی‌ماندن Assignment باعث ناپدید شدن تب
-        // پس از جابه‌جایی/تکمیل مرحله گردش می‌شود.
+        // ناظر فقط زمانی وارد فضای تب‌های صورت‌وضعیت می‌شود که کپی به او
+        // ارجاع شده و Assignment آن در گردش کار ثبت شده باشد.
         bool hasObserverCopyAccess = await _context.BaravordUsers.AnyAsync(copy =>
             copy.ParentId == contract.ID &&
             copy.Type == NoeBarAvord.SooratVaziat &&
             copy.UserId == userId &&
             copy.UserId != contract.UserId &&
-            copy.IsDeleted != true);
+            copy.IsDeleted != true &&
+            _context.WorkflowAssignments.Any(a =>
+                a.WorkflowInstance.EntityId == copy.ID &&
+                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                a.UserId == currentUserId));
 
         bool hasCurrentWorkflowAccess = await _context.WorkflowAssignments.AnyAsync(a =>
             a.WorkflowInstance.EntityId == currentEntity.ID &&
@@ -132,11 +134,8 @@ public class OperationController(ApplicationDbContext context) : Controller
             currentEntity.UserId == userId &&
             currentEntity.UserId != contract.UserId;
 
-        // حتی اگر کاربر نقش پیمانکار دیگری هم داشته باشد، وقتی مالک کپی ناظر است
-        // باید رابط ناظر را ببیند، نه تب برآورد اولیه پیمانکار.
-        isContractor = isContractor &&
-                       !isOwnerOfCurrentObserverCopy &&
-                       !hasObserverCopyAccess;
+        // تشخیص فضای پیمانکار فقط بر اساس نقش انجام می‌شود.
+        // مالکیت کپی یا وجود گردش کار نباید تب‌های پیمانکار را به تب ناظر تبدیل کند.
 
         bool canAccess = hasContractAccess ||
                          hasObserverCopyAccess ||
@@ -208,7 +207,11 @@ public class OperationController(ApplicationDbContext context) : Controller
                             x.Type == NoeBarAvord.SooratVaziat &&
                             x.UserId == userId &&
                             x.UserId != contract.UserId &&
-                            x.IsDeleted != true)
+                            x.IsDeleted != true &&
+                            _context.WorkflowAssignments.Any(a =>
+                                a.WorkflowInstance.EntityId == x.ID &&
+                                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                                a.UserId == currentUserId))
                 .OrderBy(x => x.Num)
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
