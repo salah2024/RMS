@@ -134,7 +134,9 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         // حتی اگر کاربر نقش پیمانکار دیگری هم داشته باشد، وقتی مالک کپی ناظر است
         // باید رابط ناظر را ببیند، نه تب برآورد اولیه پیمانکار.
-        isContractor = isContractor && !isOwnerOfCurrentObserverCopy;
+        isContractor = isContractor &&
+                       !isOwnerOfCurrentObserverCopy &&
+                       !hasObserverCopyAccess;
 
         bool canAccess = hasContractAccess ||
                          hasObserverCopyAccess ||
