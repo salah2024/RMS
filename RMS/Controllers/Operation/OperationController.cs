@@ -200,15 +200,15 @@ public class OperationController(ApplicationDbContext context) : Controller
         }
         else
         {
-            // فقط صورت‌وضعیت‌هایی در دسترس ناظر قرار می‌گیرند که یک کپی اختصاصی
-            // از آن‌ها به همین کاربر ارجاع شده است.
+            // مالکیت کپی اختصاصی، ارتباط کاربر با صورت‌وضعیت را مشخص می‌کند؛
+            // نمایش تب نباید به وضعیت جاری Assignment وابسته باشد.
             var myCopies = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
                             x.UserId == userId &&
                             x.UserId != contract.UserId &&
-                            x.IsDeleted != true))
+                            x.IsDeleted != true)
                 .OrderBy(x => x.Num)
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
