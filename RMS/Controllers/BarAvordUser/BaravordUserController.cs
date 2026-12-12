@@ -537,11 +537,14 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             });
         }
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable);
+        var strategy = _context.Database.CreateExecutionStrategy();
 
         try
         {
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable);
             // اگر برای این صورت‌وضعیت Projection وجود دارد، از ساخت گردش تکراری جلوگیری کن.
             var currentProjection = await _context.BarAvordProjectionWorkFlows
                 .Where(x =>
@@ -709,10 +712,10 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 alreadySent = false,
                 message = "صورت‌وضعیت با موفقیت به مرحله اول گردش ارجاع شد."
             });
+            });
         }
         catch (Exception ex)
         {
-            await transaction.RollbackAsync();
             return new JsonResult(new
             {
                 success = false,
