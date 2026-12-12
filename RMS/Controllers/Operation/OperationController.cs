@@ -117,11 +117,7 @@ public class OperationController(ApplicationDbContext context) : Controller
             copy.Type == NoeBarAvord.SooratVaziat &&
             copy.UserId == userId &&
             copy.UserId != contract.UserId &&
-            copy.IsDeleted != true &&
-            _context.WorkflowAssignments.Any(a =>
-                a.WorkflowInstance.EntityId == copy.ID &&
-                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                a.UserId == currentUserId));
+            copy.IsDeleted != true);
 
         bool hasCurrentWorkflowAccess = await _context.WorkflowAssignments.AnyAsync(a =>
             a.WorkflowInstance.EntityId == currentEntity.ID &&
@@ -207,11 +203,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                             x.Type == NoeBarAvord.SooratVaziat &&
                             x.UserId == userId &&
                             x.UserId != contract.UserId &&
-                            x.IsDeleted != true &&
-                            _context.WorkflowAssignments.Any(a =>
-                                a.WorkflowInstance.EntityId == x.ID &&
-                                a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                                a.UserId == currentUserId))
+                            x.IsDeleted != true)
                 .OrderBy(x => x.Num)
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
