@@ -1162,26 +1162,34 @@ function MainTableClick(Obj, Type) {
     $('.rowSelected').removeClass('rowSelected');
     $row.addClass('rowSelected');
 
-    // اطلاعات پروژه از ردیف انتخاب‌شده
     var projectId = $row.find("td:nth-child(1)").text().trim();
     var projectTitle = $row.find("td:nth-child(3)").text().trim();
     var projectYear = $row.find("td:nth-child(7)").text().trim();
     var noeFB = $row.attr('data-noefb') || '';
 
-    // شناسه پروژه جاری در Layout سراسری نگهداری می‌شود.
-    // HDFID برای بخش‌های قدیمی حفظ می‌شود.
     $('#HDFID, #HDFBarAvordUserID').val(projectId);
     $('#HDFYear').val(convertPersianToEnglish(projectYear));
     $('#HDFBAType').val(Type);
     $('#HDFNoeFB').val(noeFB);
 
-    // عنوان پروژه انتخاب‌شده در سربرگ بالای صفحه
     var currentProjectTitle = projectYear + " - " + projectTitle;
     $('#aCurrentProject, #spanProjectTitle').text(currentProjectTitle);
 
-    // با کلیک روی هر ردیف قرارداد، صورت‌وضعیت‌های همان قرارداد بارگذاری می‌شوند.
-    // کنترل دسترسی در اکشن ListSooratVaziat سمت سرور انجام می‌شود.
+    // قراردادِ در اختیار پیمانکار همیشه قابل بازشدن و مشاهده صورت‌وضعیت‌هاست؛
+    // وضعیت گردش صورت‌وضعیت فقط روی امکان ویرایش آن اثر دارد.
     if (Number(Type) === 3) {
+        var $details = $('#divSooratVaziat_' + projectId);
+        if (!$details.length) {
+            toastr.error("محل نمایش صورت‌وضعیت‌های قرارداد پیدا نشد.");
+            return;
+        }
+
+        if ($details.is(':visible')) {
+            $details.stop(true, true).slideUp(120);
+            return;
+        }
+
+        $details.stop(true, true).slideDown(120);
         GetSooratVaziat(projectId);
     }
 }
@@ -1664,7 +1672,8 @@ function GetSooratVaziat(buId) {
 
 
 
-            $('#divSooratVaziat_' + buId).toggle();
+            // باز/بسته شدن پنل فقط در MainTableClick کنترل می‌شود.
+            $('#divSooratVaziat_' + buId).show();
 
 
             GetJamBarAvordAll(buId);
