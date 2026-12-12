@@ -146,8 +146,13 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         // نقش پیمانکار همراه با مالکیت قرارداد، مسیر پیمانکار را تعیین می‌کند.
         // وجود کپی ارجاعی یا Assignment نباید مسیر مالک قرارداد را تغییر دهد.
+        // تشخیص گیرنده ارجاع بر اساس نسخه اختصاصی اوست، نه نقش سیستمی؛
+        // گیرنده ممکن است هر نقشی داشته باشد و نباید به‌اشتباه وارد مسیر پیمانکار شود.
         bool isContractorForCurrentContract =
-            isContractor && contract.UserId == userId;
+            isContractor &&
+            contract.UserId == userId &&
+            !isOwnerOfCurrentObserverCopy &&
+            !hasObserverCopyAccess;
 
         bool canAccess = hasContractAccess ||
                          hasObserverCopyAccess ||
