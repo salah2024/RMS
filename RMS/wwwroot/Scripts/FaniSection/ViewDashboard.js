@@ -1524,37 +1524,33 @@ function GetSooratVaziat(buId) {
 
                     
                     <td class="action-cell">
-    <div class="action-menu">
-        <button type="button" class="action-btn" title="عملیات">
-            <i class="fa fa-cogs"></i>
-        </button>
-
-        <div class="action-dropdown">
-
-        <a href="javascript:void(0)"
-               onclick="SendToNazer(this)"
-               data-id="${$(this)[0].buId}">
-                <i class="fa fa-share-square text-primary"></i>
-                تایید و ارجاع
-            </a>
-
-            ${$(this)[0].canEdit ? `
-                <a href="javascript:void(0)"
-                   onclick="EditSooratVaziat(this,'${$(this)[0].buId}')">
-                    <i class="fa fa-pencil text-primary"></i>
-                    ویرایش
-                </a>
-            ` : ''}
-
-            <a href="javascript:void(0)"
-               onclick="Delete(this)"
-               data-id="${$(this)[0].buId}">
-                <i class="fa fa-trash text-danger"></i>
-                حذف
-            </a>
-        </div>
-    </div>
-</td>
+                        ${$(this)[0].canEdit ? `
+                            <div class="action-menu">
+                                <button type="button" class="action-btn" title="عملیات">
+                                    <i class="fa fa-cogs"></i>
+                                </button>
+                                <div class="action-dropdown">
+                                    <a href="javascript:void(0)"
+                                       onclick="SendToNazer(this)"
+                                       data-id="${$(this)[0].buId}">
+                                        <i class="fa fa-share-square text-primary"></i>
+                                        تایید و ارجاع
+                                    </a>
+                                    <a href="javascript:void(0)"
+                                       onclick="EditSooratVaziat(this,'${$(this)[0].buId}')">
+                                        <i class="fa fa-pencil text-primary"></i>
+                                        ویرایش
+                                    </a>
+                                    <a href="javascript:void(0)"
+                                       onclick="Delete(this)"
+                                       data-id="${$(this)[0].buId}">
+                                        <i class="fa fa-trash text-danger"></i>
+                                        حذف
+                                    </a>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </td>
                     </tr>
                 `;
                 });
@@ -1896,6 +1892,8 @@ function SendToNazer(button) {
         dataType: "json",
         success: function (response) {
             if (response && response.success) {
+                // Remove all contractor operations immediately after successful referral.
+                $button.closest("tr").find(".action-cell").empty();
                 toastr.success(response.message || "صورت‌وضعیت به گردش کار ارجاع شد.");
             } else {
                 toastr.warning(
