@@ -238,13 +238,57 @@ public class OperationController(ApplicationDbContext context) : Controller
                     .Where(x => versionUserIds.Contains(x.Id))
                     .ToDictionaryAsync(x => x.Id, x => x.FullName);
 
+                var versionUserRoles = await (
+                    from userRole in _context.UserRoles
+                    join role in _context.Roles on userRole.RoleId equals role.Id
+                    where versionUserIds.Contains(userRole.UserId)
+                    select new
+                    {
+                        userRole.UserId,
+                        RoleName = role.Name,
+                        NormalizedRoleName = role.NormalizedName
+                    })
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                var versionUserRoleNames = versionUserRoles
+                    .GroupBy(x => x.UserId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g =>
+                        {
+                            var role = g.First();
+                            var normalizedRole = (role.NormalizedRoleName ?? role.RoleName ?? "")
+                                .Trim()
+                                .ToUpperInvariant();
+
+                            return normalizedRole switch
+                            {
+                                "PEYMANKAR" or "پیمانکار" => "پیمانکار",
+                                "NAZER" or "ناظر" => "ناظر",
+                                "KARFARMA" or "کارفرما" => "کارفرما",
+                                "MOSHAVER" or "مشاور" => "مشاور",
+                                "KARSHENASM" or "کارشناس میراث" => "کارشناس میراث",
+                                _ => role.RoleName ?? ""
+                            };
+                        });
+
                 foreach (var version in statementVersions)
                 {
                     bool isOriginal = version.UserId == contract.UserId;
+                    string versionUserId = version.UserId.ToString();
                     string subtitle = versionUserNames.TryGetValue(
-                        version.UserId.ToString(), out var fullName)
+                        versionUserId, out var fullName)
                             ? fullName
                             : "";
+
+                    if (versionUserRoleNames.TryGetValue(versionUserId, out var roleName) &&
+                        !string.IsNullOrWhiteSpace(roleName))
+                    {
+                        subtitle = string.IsNullOrWhiteSpace(subtitle)
+                            ? $"({roleName})"
+                            : $"{subtitle} ({roleName})";
+                    }
 
                     tabs.Add(new
                     {
