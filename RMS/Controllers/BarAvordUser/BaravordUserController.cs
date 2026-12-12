@@ -74,13 +74,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                             && (BU.UserId == UserId ||
                                                 (BU.Type == NoeBarAvord.Gharardad &&
                                                  _context.BaravordUsers.Any(sv =>
-                                                     sv.ParentId != null &&
+                                                     sv.ParentId == BU.ID &&
                                                      sv.Type == NoeBarAvord.SooratVaziat &&
                                                      sv.UserId == UserId &&
-                                                     sv.ParentId != BU.ID &&
-                                                     _context.BaravordUsers.Any(original =>
-                                                         original.ID == sv.ParentId &&
-                                                         original.ParentId == BU.ID) &&
                                                      sv.IsDeleted != true)))
                                             ||
                                             _context.BaravordUserAccesses.Any(a =>
