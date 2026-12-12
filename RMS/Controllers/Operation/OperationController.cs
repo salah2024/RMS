@@ -213,8 +213,8 @@ public class OperationController(ApplicationDbContext context) : Controller
             if (myCopies.Count == 0)
                 return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
-            // هر گروه شامل نسخه اصلی پیمانکار و تمام نسخه‌های مستقل ناظران همان شماره است.
-            // فقط نسخه متعلق به کاربر جاری قابل ویرایش خواهد بود.
+            // هر گروه شامل نسخه اصلی پیمانکار و نسخه‌های مستقل ناظران همان شماره است.
+            // نام صاحب هر نسخه به‌صورت زیرعنوان نمایش داده می‌شود.
             foreach (var myCopy in myCopies.GroupBy(x => x.Num).Select(g => g.First()))
             {
                 var statementVersions = await _context.BaravordUsers
@@ -228,18 +228,31 @@ public class OperationController(ApplicationDbContext context) : Controller
                     .ThenBy(x => x.UserId)
                     .ToListAsync();
 
-                int observerVersionNumber = 0;
+                var versionUserIds = statementVersions
+                    .Select(x => x.UserId.ToString())
+                    .Distinct()
+                    .ToList();
+
+                var versionUserNames = await _context.Users
+                    .AsNoTracking()
+                    .Where(x => versionUserIds.Contains(x.Id))
+                    .ToDictionaryAsync(x => x.Id, x => x.FullName);
+
                 foreach (var version in statementVersions)
                 {
                     bool isOriginal = version.UserId == contract.UserId;
-                    string title = isOriginal
-                        ? $"{version.Name} - نسخه پیمانکار"
-                        : $"{version.Name} - نسخه ناظر {++observerVersionNumber}";
+                    string subtitle = versionUserNames.TryGetValue(
+                        version.UserId.ToString(), out var fullName)
+                            ? fullName
+                            : "";
 
                     tabs.Add(new
                     {
                         id = version.ID,
-                        title,
+                        title = isOriginal
+                            ? $"{version.Name} - نسخه پیمانکار"
+                            : version.Name,
+                        subtitle,
                         year = version.Year,
                         type = version.Type.ToString(),
                         noeFBs = version.NoeFBs,
