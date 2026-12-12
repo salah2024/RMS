@@ -144,10 +144,13 @@ public class OperationController(ApplicationDbContext context) : Controller
             currentEntity.UserId != contract.UserId &&
             hasCurrentWorkflowAccess;
 
-        // حالت پیمانکار فقط با نقش پیمانکار و مالکیت خود قرارداد تعیین می‌شود.
-        // حالت ارجاع‌گیرنده مستقل است و به کپی اختصاصی + Assignment فعال وابسته است.
-        bool isContractorForCurrentContract = isContractor && contract.UserId == userId;
-        bool isObserverForCurrentContract = !isContractorForCurrentContract && hasObserverCopyAccess;
+        // گیرنده ارجاع با نسخه اختصاصی و Assignment فعال شناخته می‌شود.
+        // مالک قرارداد فقط در صورتی وارد حالت پیمانکار می‌شود که گیرنده فعال این قرارداد نباشد.
+        bool isWorkflowRecipient = hasObserverCopyAccess ||
+                                   hasCurrentWorkflowAccess ||
+                                   isOwnerOfCurrentObserverCopy;
+        bool isContractorForCurrentContract =
+            isContractor && contract.UserId == userId && !isWorkflowRecipient;
 
         bool canAccess = hasContractAccess ||
                          hasObserverCopyAccess ||
@@ -238,7 +241,8 @@ public class OperationController(ApplicationDbContext context) : Controller
                     .Where(x => x.ParentId == contract.ID &&
                                 x.Type == NoeBarAvord.SooratVaziat &&
                                 x.Num == myCopy.Num &&
-                                x.IsDeleted != true)
+                                x.IsDeleted != true &&
+                                (x.UserId == contract.UserId || x.UserId == userId))
                     .OrderBy(x => x.UserId == contract.UserId ? 0 : 1)
                     .ThenBy(x => x.InsertDateTime)
                     .ThenBy(x => x.UserId)
