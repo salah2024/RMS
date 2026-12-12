@@ -71,7 +71,15 @@ public static class ContractorBarAvordEditGuard
             bool hasObserverCopies = await context.BaravordUsers
                 .AsNoTracking()
                 .AnyAsync(x =>
-                    x.ParentId == entity.ID &&
+                    x.ParentId == entity.ParentId &&
+                    x.Num == await context.BaravordUsers
+                        .Where(original => original.ID == entity.ID)
+                        .Select(original => original.Num)
+                        .FirstOrDefaultAsync() &&
+                    x.UserId != await context.BaravordUsers
+                        .Where(original => original.ID == entity.ID)
+                        .Select(original => original.UserId)
+                        .FirstOrDefaultAsync() &&
                     x.Type == NoeBarAvord.SooratVaziat &&
                     x.IsDeleted != true);
 
