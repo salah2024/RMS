@@ -1522,31 +1522,39 @@ function GetSooratVaziat(buId) {
                     <td>
                     </td>
 
+                    
                     <td class="action-cell">
     <div class="action-menu">
-        <button class="action-btn">
+        <button type="button" class="action-btn" title="عملیات">
             <i class="fa fa-cogs"></i>
-            </button>
-     <div class="action-dropdown">
+        </button>
 
-         <a href="javascript:void(0)"
-            onclick="Delete(this)"
-            data-id="${$(this)[0].buId}">
-            <i class="fa fa-trash text-danger"></i> حذف
-        </a>
+        <div class="action-dropdown">
 
+        <a href="javascript:void(0)"
+               onclick="SendToNazer(this)"
+               data-id="${$(this)[0].buId}">
+                <i class="fa fa-trash text-danger"></i>
+                تایید و ارجاع
+            </a>
 
+            ${$(this)[0].canEdit ? `
+                <a href="javascript:void(0)"
+                   onclick="EditSooratVaziat(this,'${$(this)[0].buId}')">
+                    <i class="fa fa-pencil text-primary"></i>
+                    ویرایش
+                </a>
+            ` : ''}
+
+            <a href="javascript:void(0)"
+               onclick="Delete(this)"
+               data-id="${$(this)[0].buId}">
+                <i class="fa fa-trash text-danger"></i>
+                حذف
+            </a>
         </div>
     </div>
- </td>
-                    <td>
-                        ${$(this)[0].canEdit ? `<button type="button" onclick="EditSooratVaziat(this,'${$(this)[0].buId}')" class="ButtonRowsSaveStyle" title="ویرایش صورت وضعیت" style="float:unset;">
-                            <i class="fa fa-pencil text-primary"></i>
-                        </button>` : ''}
-                        <button type="button" onclick="Delete(this)" class="ButtonRowsSaveStyle btnDelete" style="float:unset;" data-id="${$(this)[0].buId}">
-                            <i id="iSave" class="fa fa-trash DelRMUStyle"></i>
-                        </button>
-                    </td>
+</td>
                     </tr>
                 `;
                 });
