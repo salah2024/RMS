@@ -111,28 +111,35 @@ public class OperationController(ApplicationDbContext context) : Controller
                 x.IsDeleted != true);
 
         // ناظر از طریق کپی اختصاصی خودش به قرارداد و زنجیره صورت‌وضعیت‌ها دسترسی می‌گیرد.
+        // مالکیت کپی اختصاصی، مرجع اصلی دسترسی ناظر است؛
+        // وابسته کردن نمایش تب به باقی‌ماندن Assignment باعث ناپدید شدن تب
+        // پس از جابه‌جایی/تکمیل مرحله گردش می‌شود.
         bool hasObserverCopyAccess = await _context.BaravordUsers.AnyAsync(copy =>
             copy.ParentId == contract.ID &&
             copy.Type == NoeBarAvord.SooratVaziat &&
             copy.UserId == userId &&
-            copy.IsDeleted != true &&
-            (_context.WorkflowAssignments.Any(a =>
-                 a.WorkflowInstance.EntityId == copy.ID &&
-                 a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                 a.UserId == currentUserId) ||
-             _context.BaravordUserAccesses.Any(a =>
-                 a.BaravordUserId == copy.ID &&
-                 a.UserId == currentUserId &&
-                 a.IsDeleted != true)));
+            copy.UserId != contract.UserId &&
+            copy.IsDeleted != true);
 
         bool hasCurrentWorkflowAccess = await _context.WorkflowAssignments.AnyAsync(a =>
             a.WorkflowInstance.EntityId == currentEntity.ID &&
             a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
             a.UserId == currentUserId);
 
+        bool isOwnerOfCurrentObserverCopy =
+            currentEntity.Type == NoeBarAvord.SooratVaziat &&
+            currentEntity.ParentId == contract.ID &&
+            currentEntity.UserId == userId &&
+            currentEntity.UserId != contract.UserId;
+
+        // حتی اگر کاربر نقش پیمانکار دیگری هم داشته باشد، وقتی مالک کپی ناظر است
+        // باید رابط ناظر را ببیند، نه تب برآورد اولیه پیمانکار.
+        isContractor = isContractor && !isOwnerOfCurrentObserverCopy;
+
         bool canAccess = hasContractAccess ||
                          hasObserverCopyAccess ||
                          hasCurrentWorkflowAccess ||
+                         isOwnerOfCurrentObserverCopy ||
                          (estimate != null && estimate.UserId == userId);
 
         if (!canAccess)
@@ -198,15 +205,8 @@ public class OperationController(ApplicationDbContext context) : Controller
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
                             x.UserId == userId &&
-                            x.IsDeleted != true &&
-                            (_context.WorkflowAssignments.Any(a =>
-                                 a.WorkflowInstance.EntityId == x.ID &&
-                                 a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                                 a.UserId == currentUserId) ||
-                             _context.BaravordUserAccesses.Any(a =>
-                                 a.BaravordUserId == x.ID &&
-                                 a.UserId == currentUserId &&
-                                 a.IsDeleted != true)))
+                            x.UserId != contract.UserId &&
+                            x.IsDeleted != true))
                 .OrderBy(x => x.Num)
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
@@ -250,8 +250,9 @@ public class OperationController(ApplicationDbContext context) : Controller
             }
 
             // در صورت باز شدن قرارداد از داشبورد ناظر، تب کپی اختصاصی خودش فعال شود.
-            activeId = myCopies.FirstOrDefault(x => x.ID == currentEntity.ID)?.ID
-                       ?? myCopies[0].ID;
+            activeId = isOwnerOfCurrentObserverCopy
+                ? currentEntity.ID
+                : myCopies[0].ID;
         }
 
         if (tabs.Count == 0)
