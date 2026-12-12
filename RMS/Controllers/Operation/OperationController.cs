@@ -303,10 +303,23 @@ public class OperationController(ApplicationDbContext context) : Controller
                 }
             }
 
-            // در صورت باز شدن قرارداد از داشبورد ناظر، تب کپی اختصاصی خودش فعال شود.
-            activeId = isOwnerOfCurrentObserverCopy
-                ? currentEntity.ID
-                : myCopies[0].ID;
+            // اگر ناظر یک صورت‌وضعیت مشخص را از داشبورد باز کرده باشد،
+            // کپی اختصاصی خودش از همان شماره فعال شود؛ نه اولین صورت‌وضعیت قرارداد.
+            // اگر خود کپی ناظر باز شده باشد، همان نسخه فعال می‌ماند.
+            if (isOwnerOfCurrentObserverCopy)
+            {
+                activeId = currentEntity.ID;
+            }
+            else if (currentEntity.Type == NoeBarAvord.SooratVaziat)
+            {
+                activeId = myCopies.FirstOrDefault(x => x.Num == currentEntity.Num)?.ID
+                    ?? myCopies[0].ID;
+            }
+            else
+            {
+                // با باز شدن خود قرارداد، اولین صورت‌وضعیت اختصاصی ناظر انتخاب شود.
+                activeId = myCopies[0].ID;
+            }
         }
 
         if (tabs.Count == 0)
