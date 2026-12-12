@@ -293,9 +293,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                     tabs.Add(new
                     {
                         id = version.ID,
-                        title = isOriginal
-                            ? $"{version.Name} - نسخه پیمانکار"
-                            : version.Name,
+                        title = version.Name,
                         subtitle,
                         year = version.Year,
                         type = version.Type.ToString(),
