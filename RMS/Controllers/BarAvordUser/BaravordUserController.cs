@@ -612,6 +612,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             }
 
             var firstStep = await _context.WorkflowSteps
+                .Include(x => x.Users)
+                .Include(x => x.Roles)
                 .Where(x =>
                     x.WorkflowId == workflow.ID &&
                     x.IsDeleted != true)
@@ -629,13 +631,53 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 });
             }
 
+            // اگر مرحله اول انتخاب گیرنده دارد، اولین کاربر مجازِ تعریف‌شده
+            // در همان مرحله انتخاب می‌شود تا ارجاع بدون پنجره انتخاب انجام شود.
+            List<string>? selectedUsers = null;
+            if (firstStep.NeedSelectReceiver)
+            {
+                var firstReceiver = firstStep.Users
+                    .OrderBy(x => x.InsertDateTime)
+                    .ThenBy(x => x.UserId)
+                    .Select(x => x.UserId)
+                    .FirstOrDefault();
+
+                if (string.IsNullOrWhiteSpace(firstReceiver))
+                {
+                    var roleIds = firstStep.Roles
+                        .Select(x => x.RoleId)
+                        .Where(x => !string.IsNullOrWhiteSpace(x))
+                        .Distinct()
+                        .ToList();
+
+                    firstReceiver = await _context.UserRoles
+                        .Where(x => roleIds.Contains(x.RoleId))
+                        .OrderBy(x => x.UserId)
+                        .Select(x => x.UserId)
+                        .FirstOrDefaultAsync();
+                }
+
+                if (string.IsNullOrWhiteSpace(firstReceiver))
+                {
+                    await transaction.RollbackAsync();
+                    return new JsonResult(new
+                    {
+                        success = false,
+                        message = "برای مرحله اول گردش، گیرنده‌ای تعریف نشده است."
+                    });
+                }
+
+                selectedUsers = new List<string> { firstReceiver };
+            }
+
             // StartWorkflowAsync، Projection جاری، نمونه گردش و Assignment مرحله اول
             // را در همین تراکنش ایجاد می‌کند و دسترسی گیرندگان را نیز تنظیم می‌کند.
             var workflowInstanceId = await _workflowRuntimeService.StartWorkflowAsync(
                 workflow.ID,
                 sooratVaziat.ID,
                 nameof(clsBaravordUser),
-                currentUserId);
+                currentUserId,
+                selectedUsers);
 
             var projection = await _context.BarAvordProjectionWorkFlows
                 .SingleOrDefaultAsync(x =>
