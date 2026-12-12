@@ -542,7 +542,10 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
                 // وجود نسخه‌های ارجاعی برای این صورت‌وضعیت به معنی ارسال قبلی است.
                 bool alreadyCopied = await _context.BaravordUsers.AnyAsync(x =>
-                    x.ParentId == source.ID &&
+                    x.ParentId == source.ParentId &&
+                    x.Num == source.Num &&
+                    x.Name == source.Name &&
+                    x.UserId != source.UserId &&
                     x.Type == NoeBarAvord.SooratVaziat &&
                     x.IsDeleted != true);
                 if (alreadyCopied)
@@ -628,20 +631,20 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         .Where(x => x.UserId == receiverGuid &&
                                     x.Type == NoeBarAvord.SooratVaziat &&
                                     x.Year == source.Year &&
-                                    x.ParentId == source.ID)
+                                    x.ParentId == contract.ID)
                         .MaxAsync(x => (long?)x.Num) ?? 0;
 
                     var copy = new clsBaravordUser
                     {
                         ID = Guid.NewGuid(),
                         UserId = receiverGuid,
-                        Num = lastNum + 1,
+                        Num = source.Num,
                         Type = NoeBarAvord.SooratVaziat,
                         Name = source.Name,
                         Year = source.Year,
                         NoeFBs = source.NoeFBs,
                         InsertDateTime = DateTime.Now,
-                        ParentId = source.ID,
+                        ParentId = contract.ID,
                         FromDate = source.FromDate,
                         ToDate = source.ToDate,
                         ZaribBalasari = source.ZaribBalasari,
@@ -762,12 +765,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                  (a.IsDeleted == false || a.IsDeleted == null)) ||
              _context.BaravordUsers.Any(copy =>
                  copy.Type == NoeBarAvord.SooratVaziat &&
+                 copy.ParentId == x.ID &&
                  copy.UserId == currentUserId &&
-                 copy.IsDeleted != true &&
-                 _context.BaravordUsers.Any(original =>
-                     original.ID == copy.ParentId &&
-                     original.ParentId == x.ID &&
-                     original.Type == NoeBarAvord.SooratVaziat))));
+                 copy.IsDeleted != true)));
 
         if (!canAccessContract)
         {
@@ -782,11 +782,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                               where ((BU.IsDeleted == false || BU.IsDeleted == null) &&
                                      BU.Type == NoeBarAvord.SooratVaziat &&
                                      BU.UserId == currentUserId &&
-                                     (BU.ParentId == BaravordId ||
-                                      _context.BaravordUsers.Any(original =>
-                                          original.ID == BU.ParentId &&
-                                          original.ParentId == BaravordId &&
-                                          original.Type == NoeBarAvord.SooratVaziat)))
+                                     BU.ParentId == BaravordId)
                               select new SVToShowDto
                               {
                                   BUId = BU.ID,
