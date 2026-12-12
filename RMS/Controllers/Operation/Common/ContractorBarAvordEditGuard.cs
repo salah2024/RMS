@@ -66,7 +66,16 @@ public static class ContractorBarAvordEditGuard
                 .AsNoTracking()
                 .AnyAsync(x => x.BarAvordUserId == entity.ID && x.IsDeleted != true);
 
-            return hasBeenReferred;
+            // هر نسخه ناظری به‌عنوان فرزند مستقیم صورت‌وضعیت اصلی ثبت می‌شود؛
+            // وجود حتی یک نسخه مستقل، صورت‌وضعیت اصلی پیمانکار را قفل می‌کند.
+            bool hasObserverCopies = await context.BaravordUsers
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.ParentId == entity.ID &&
+                    x.Type == NoeBarAvord.SooratVaziat &&
+                    x.IsDeleted != true);
+
+            return hasBeenReferred || hasObserverCopies;
         }
 
         if (entity.Type == NoeBarAvord.BarAvord)
