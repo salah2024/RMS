@@ -784,7 +784,13 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                   FromDate = BU.FromDate,
                                   ToDate = BU.ToDate,
                                   CanEdit = !_context.BarAvordProjectionWorkFlows
-                                          .Any(p => p.BarAvordUserId == BU.ID && p.IsDeleted != true)
+                                          .Any(p => p.BarAvordUserId == BU.ID && p.IsDeleted != true) &&
+                                      !_context.BaravordUsers.Any(copy =>
+                                          copy.ParentId == BU.ParentId &&
+                                          copy.Num == BU.Num &&
+                                          copy.UserId != BU.UserId &&
+                                          copy.Type == NoeBarAvord.SooratVaziat &&
+                                          copy.IsDeleted != true)
                               }).OrderBy(x => x.BUNum).ToListAsync();
 
         List<ResultCalculateBarAvordDto> lstCalBA = new List<ResultCalculateBarAvordDto>();
