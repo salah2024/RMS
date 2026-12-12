@@ -103,6 +103,29 @@ public class OperationController(ApplicationDbContext context) : Controller
         if (contract == null)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
+        // برآورد اولیه را از زنجیره والدِ خود قرارداد پیدا می‌کنیم؛
+        // چون درخواست ممکن است از تب یک صورت‌وضعیت یا خود قرارداد آمده باشد.
+        if (estimate == null)
+        {
+            Guid? parentId = contract.ParentId;
+            int ancestorDepth = 0;
+            while (parentId.HasValue && ancestorDepth++ < 6 && estimate == null)
+            {
+                var ancestor = await _context.BaravordUsers
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.ID == parentId.Value && x.IsDeleted != true);
+                if (ancestor == null) break;
+
+                if (ancestor.Type == NoeBarAvord.BarAvord)
+                {
+                    estimate = ancestor;
+                    break;
+                }
+
+                parentId = ancestor.ParentId;
+            }
+        }
+
         bool hasContractAccess =
             contract.UserId == userId ||
             await _context.BaravordUserAccesses.AnyAsync(x =>
@@ -170,29 +193,41 @@ public class OperationController(ApplicationDbContext context) : Controller
         {
             // تب برآورد اولیه فقط برای پیمانکار نمایش داده می‌شود؛
             // کاربری که برای این قرارداد نسخه ناظر دارد، باید تب‌های صورت‌وضعیت را ببیند.
-            var initialEstimateTab = estimate ?? contract;
-            if (initialEstimateTab != null)
-            {
-                bool estimateReadOnly = estimate == null ||
-                    await ContractorBarAvordEditGuard.IsReadOnlyAsync(
-                        _context, User, initialEstimateTab.ID);
+            // نسخه پیمانکار همیشه شامل برآورد اولیه واقعی و تمام صورت‌وضعیت‌های
+            // اصلی متعلق به پیمانکار قرارداد است؛ هرگز قرارداد را به‌جای برآورد نشان نده.
+            if (estimate == null)
+                return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
-                tabs.Add(new
-                {
-                    id = initialEstimateTab.ID,
-                    title = initialEstimateTab.Name,
-                    year = initialEstimateTab.Year,
-                    type = initialEstimateTab.Type.ToString(),
-                    noeFBs = initialEstimateTab.NoeFBs,
-                    isEditable = !estimateReadOnly
-                });
-            }
+            string contractorSubtitle = await _context.Users
+                .AsNoTracking()
+                .Where(x => x.Id == contract.UserId.ToString())
+                .Select(x => x.FullName)
+                .FirstOrDefaultAsync() ?? "";
+
+            contractorSubtitle = string.IsNullOrWhiteSpace(contractorSubtitle)
+                ? "پیمانکار"
+                : $"{contractorSubtitle} (پیمانکار)";
+
+            var initialEstimateTab = estimate;
+            bool estimateReadOnly = await ContractorBarAvordEditGuard.IsReadOnlyAsync(
+                _context, User, initialEstimateTab.ID);
+
+            tabs.Add(new
+            {
+                id = initialEstimateTab.ID,
+                title = initialEstimateTab.Name,
+                subtitle = contractorSubtitle,
+                year = initialEstimateTab.Year,
+                type = initialEstimateTab.Type.ToString(),
+                noeFBs = initialEstimateTab.NoeFBs,
+                isEditable = !estimateReadOnly
+            });
 
             var contractorStatements = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
-                            x.UserId == userId &&
+                            x.UserId == contract.UserId &&
                             x.IsDeleted != true)
                 .OrderBy(x => x.Num)
                 .ThenBy(x => x.InsertDateTime)
@@ -207,6 +242,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                 {
                     id = statement.ID,
                     title = statement.Name,
+                    subtitle = contractorSubtitle,
                     year = statement.Year,
                     type = statement.Type.ToString(),
                     noeFBs = statement.NoeFBs,
