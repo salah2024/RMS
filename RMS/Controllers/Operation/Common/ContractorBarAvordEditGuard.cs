@@ -59,16 +59,14 @@ public static class ContractorBarAvordEditGuard
             if (latestStatementId != entity.ID)
                 return true;
 
-            // Match the dashboard rule: only a completed latest projection locks editing.
-            // If no projection exists yet, the current statement is not completed.
-            bool latestProjectionIsComplete = await context.BarAvordProjectionWorkFlows
+            // Creating a projection means the statement has been referred into workflow.
+            // From that moment onward the contractor must not edit or delete it,
+            // regardless of whether the workflow is currently running or completed.
+            bool hasBeenReferred = await context.BarAvordProjectionWorkFlows
                 .AsNoTracking()
-                .Where(x => x.BarAvordUserId == entity.ID && x.IsDeleted != true)
-                .OrderByDescending(x => x.InsertDateTime)
-                .Select(x => x.IsComplete)
-                .FirstOrDefaultAsync();
+                .AnyAsync(x => x.BarAvordUserId == entity.ID && x.IsDeleted != true);
 
-            return latestProjectionIsComplete;
+            return hasBeenReferred;
         }
 
         if (entity.Type == NoeBarAvord.BarAvord)
