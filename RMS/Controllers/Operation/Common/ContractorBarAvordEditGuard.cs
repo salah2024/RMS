@@ -18,6 +18,18 @@ public static class ContractorBarAvordEditGuard
         if (string.IsNullOrWhiteSpace(userId))
             return true;
 
+        if (!Guid.TryParse(userId, out Guid currentUserGuid))
+            return true;
+
+        var entity = await context.BaravordUsers
+            .AsNoTracking()
+            .Where(x => x.ID == barAvordUserId && x.IsDeleted != true)
+            .Select(x => new { x.ID, x.Type, x.ParentId, x.UserId, x.Num })
+            .FirstOrDefaultAsync();
+
+        if (entity == null)
+            return true;
+
         bool isContractor = await (
             from userRole in context.UserRoles
             join role in context.Roles on userRole.RoleId equals role.Id
@@ -28,17 +40,29 @@ public static class ContractorBarAvordEditGuard
             select userRole.UserId
         ).AnyAsync();
 
-        if (!isContractor)
+        // نسخه‌های صورت‌وضعیت زیر قرارداد به نام ناظر دریافت‌کننده ذخیره می‌شوند.
+        // فقط همان ناظر اجازه ویرایش نسخه خودش را دارد؛ نسخه پیمانکار و نسخه سایر
+        // ناظران برای او فقط‌خواندنی است.
+        if (entity.Type == NoeBarAvord.SooratVaziat && entity.ParentId.HasValue)
+        {
+            Guid contractOwnerId = await context.BaravordUsers
+                .AsNoTracking()
+                .Where(x => x.ID == entity.ParentId.Value &&
+                            x.Type == NoeBarAvord.Gharardad &&
+                            x.IsDeleted != true)
+                .Select(x => x.UserId)
+                .FirstOrDefaultAsync();
+
+            if (contractOwnerId != Guid.Empty && entity.UserId != contractOwnerId)
+                return entity.UserId != currentUserGuid;
+
+            if (!isContractor)
+                return true;
+        }
+        else if (!isContractor)
+        {
             return false;
-
-        var entity = await context.BaravordUsers
-            .AsNoTracking()
-            .Where(x => x.ID == barAvordUserId && x.IsDeleted != true)
-            .Select(x => new { x.ID, x.Type, x.ParentId, x.UserId, x.Num })
-            .FirstOrDefaultAsync();
-
-        if (entity == null)
-            return true;
+        }
 
         if (entity.Type == NoeBarAvord.SooratVaziat)
         {
