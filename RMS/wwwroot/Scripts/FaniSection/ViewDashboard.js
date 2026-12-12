@@ -1870,3 +1870,49 @@ function goToBarAvordReport() {
         }
     });
 }
+
+
+/**
+ * آغاز گردش صورت‌وضعیت و ارجاع آن به مرحله اول گردش تعریف‌شده.
+ */
+function SendToNazer(button) {
+    var $button = $(button);
+    var sooratVaziatId = $button.data("id");
+
+    if (!sooratVaziatId) {
+        toastr.error("شناسه صورت‌وضعیت مشخص نیست.");
+        return;
+    }
+
+    if ($button.data("sending")) return;
+
+    $button.data("sending", true);
+
+    $.ajax({
+        type: "POST",
+        url: "/BaravordUser/SendToNazer",
+        data: JSON.stringify(sooratVaziatId),
+        contentType: "application/json; charset=utf-8",
+        dataType: "json",
+        success: function (response) {
+            if (response && response.success) {
+                toastr.success(response.message || "صورت‌وضعیت به گردش کار ارجاع شد.");
+            } else {
+                toastr.warning(
+                    response && response.message
+                        ? response.message
+                        : "ارجاع صورت‌وضعیت انجام نشد."
+                );
+            }
+        },
+        error: function (xhr) {
+            var message = xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : "خطا در ارتباط با سرور هنگام ارجاع صورت‌وضعیت.";
+            toastr.error(message);
+        },
+        complete: function () {
+            $button.data("sending", false);
+        }
+    });
+}
