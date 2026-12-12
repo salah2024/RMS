@@ -640,7 +640,7 @@ function ViewBarAvordClick() {
 
 
                 var row =
-                    $(`<tr data-noefb="${$(this)[0].buNoeFB || ''}" data-can-create-soorat-vaziat="${$(this)[0].canCreateSooratVaziat ? 'true' : 'false'}" onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(${$(this)[0].buType},'${$(this)[0].buName}')">
+                    $(`<tr data-noefb="${$(this)[0].buNoeFB || ''}" data-can-create-soorat-vaziat="${$(this)[0].canCreateSooratVaziat ? 'true' : 'false'}" onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(this,${$(this)[0].buType})">
                 <td style='display:none'></td>
                 <td width="5%"></td>
                 <td width="35%" style="text-wrap:auto;"></td>
@@ -1133,12 +1133,16 @@ function ReturnWorkflow(id) {
 }
 
 /////////
-function MainTabledblClick(Type, Title) {
-    $('#HDFBAType').val(Type);
-    if (Type == 1) {
-        goToBarAvord(Title);
-    }
+function MainTabledblClick(Obj, Type) {
+    // ابتدا شناسه، سال و فهرست‌بهای همان ردیف را در فیلدهای فرم قرار بده.
+    MainTableClick(Obj, Type);
 
+    // برآورد اولیه و صورت‌وضعیت (از جمله نسخه ارجاع‌شده به ناظر)
+    // باید با همان شناسه انتخاب‌شده وارد دستیار شوند.
+    if (Number(Type) === 1 || Number(Type) === 4) {
+        var title = $(Obj).find("td:nth-child(3)").text().trim();
+        goToBarAvord(title);
+    }
 }
 /////////
 
@@ -1783,8 +1787,20 @@ function SooratVaziatClick(Obj) {
 }
 
 function goToBarAvordSV(buId, buType, Title) {
-    $('#HDFID').val(buId);
+    var $row = $("[id*=tableBody] tr").filter(function () {
+        return $(this).find("td:nth-child(1)").text().trim() === String(buId);
+    }).first();
+
+    $('#HDFID, #HDFBarAvordUserID').val(buId);
     $('#HDFBAType').val(buType);
+
+    if ($row.length) {
+        $('#HDFYear').val(convertPersianToEnglish($row.find("td:nth-child(7)").text().trim()));
+        $('#HDFNoeFB').val($row.attr('data-noefb') || '');
+        $('.rowSelected').removeClass('rowSelected');
+        $row.addClass('rowSelected');
+    }
+
     goToBarAvord(Title);
 }
 
