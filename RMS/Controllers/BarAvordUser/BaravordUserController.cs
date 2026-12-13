@@ -401,16 +401,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         }
             
                         await transaction.CommitAsync();
-            
-                        return new JsonResult(new
-                        {
-                            success = true,
-                            workflowInstanceId = instanceId
-                        });
                     }
-            
-                }
-                catch
+                                catch
                 {
                     await transaction.RollbackAsync();
                     throw;
