@@ -624,27 +624,19 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     .Select(x => x.UserId)
                     .FirstOrDefault();
 
-                List<string>? selectedUsers = null;
-
-                if (firstStep.NeedSelectReceiver)
+                if (string.IsNullOrWhiteSpace(firstReceiver))
                 {
-                    if (string.IsNullOrWhiteSpace(firstReceiver))
-                    {
-                        var roleIds = firstStep.Roles
-                            .Select(x => x.RoleId)
-                            .Where(x => !string.IsNullOrWhiteSpace(x))
-                            .Distinct()
-                            .ToList();
+                    var roleIds = firstStep.Roles
+                        .Select(x => x.RoleId)
+                        .Where(x => !string.IsNullOrWhiteSpace(x))
+                        .Distinct()
+                        .ToList();
 
-                        firstReceiver = await _context.UserRoles
-                            .Where(x => roleIds.Contains(x.RoleId))
-                            .OrderBy(x => x.UserId)
-                            .Select(x => x.UserId)
-                            .FirstOrDefaultAsync();
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(firstReceiver))
-                        selectedUsers = new List<string> { firstReceiver };
+                    firstReceiver = await _context.UserRoles
+                        .Where(x => roleIds.Contains(x.RoleId))
+                        .OrderBy(x => x.UserId)
+                        .Select(x => x.UserId)
+                        .FirstOrDefaultAsync();
                 }
 
                 if (string.IsNullOrWhiteSpace(firstReceiver))
@@ -767,13 +759,24 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     });
                 }
 
+                // فقط اولین گیرنده مرحله اول باید Assignment بگیرد؛ حتی اگر چند کاربر
+                // برای آن مرحله تعریف شده باشند. تنظیم اصلی گردش پس از شروع اجرا بازگردانده می‌شود.
+                bool originalNeedSelectReceiver = firstStep.NeedSelectReceiver;
+                firstStep.NeedSelectReceiver = true;
+
                 // گردش روی کپی اجرا می‌شود، نه روی نسخه اصلی پیمانکار.
                 var workflowInstanceId = await _workflowRuntimeService.StartWorkflowAsync(
                     workflow.ID,
                     receiverCopy.ID,
                     nameof(clsBaravordUser),
                     currentUserId,
-                    selectedUsers);
+                    new List<string> { firstReceiver });
+
+                if (!originalNeedSelectReceiver)
+                {
+                    firstStep.NeedSelectReceiver = false;
+                    await _context.SaveChangesAsync();
+                }
 
                 var projection = await _context.BarAvordProjectionWorkFlows
                     .SingleOrDefaultAsync(x =>
