@@ -745,13 +745,14 @@ function ViewAssignedSooratVaziat() {
                 $("<td>", { style: "display:none" }).text(item.buId).appendTo($row);
                 $("<td>", { width: "5%" }).text(toPersianDigits(item.buNum)).appendTo($row);
                 $("<td>", { width: "35%", style: "text-wrap:auto;" }).text(title).appendTo($row);
+                // مقادیر باید با enum NoeFehrestBaha در سمت سرور یکسان باشند.
                 var noeFBNames = {
-                    "232": "راهداری",
-                    "233": "ابنیه",
-                    "234": "راه، راه‌آهن و باند فرودگاه",
-                    "235": "تأسیسات برقی",
-                    "236": "تأسیسات مکانیکی",
-                    "237": "مرمت بناهای تاریخی"
+                    "22": "راهداری",
+                    "11": "ابنیه",
+                    "21": "راه، راه‌آهن و باند فرودگاه",
+                    "13": "تأسیسات برقی",
+                    "12": "تأسیسات مکانیکی",
+                    "16": "مرمت بناهای تاریخی"
                 };
                 var noeFBText = (item.buNoeFBs || "").toString().split(",")
                     .map(function (value) { return noeFBNames[value.trim()] || ""; })
