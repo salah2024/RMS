@@ -763,7 +763,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         }
 
         var barAvord = await (from BU in _context.BaravordUsers
-                              where ((BU.IsDeleted == false || BU.IsDeleted == null) && BU.ParentId == BaravordId && BU.Type == NoeBarAvord.SooratVaziat)
+                              where ((BU.IsDeleted == false || BU.IsDeleted == null) && BU.ParentId == BaravordId && BU.Type == NoeBarAvord.SooratVaziat && BU.UserId == currentUserId)
                               select new SVToShowDto
                               {
                                   BUId = BU.ID,
