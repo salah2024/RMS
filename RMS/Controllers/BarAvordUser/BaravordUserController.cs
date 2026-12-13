@@ -835,7 +835,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (currentUser == null)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
-        Guid currentUserId = Guid.Parse(currentUser.Id);
         var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
         string receiverDisplay = string.IsNullOrWhiteSpace(currentUser.UserName)
             ? currentUser.Id
@@ -847,7 +846,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             .AsNoTracking()
             .Where(bu =>
                 bu.Type == NoeBarAvord.SooratVaziat &&
-                bu.UserId == currentUserId &&
                 bu.IsDeleted != true &&
                 _context.WorkflowAssignments.Any(a =>
                     a.UserId == currentUser.Id &&
