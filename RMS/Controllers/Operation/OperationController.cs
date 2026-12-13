@@ -173,21 +173,7 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         if (isAssignedReceiverCopy)
         {
-            string receiverCaption = await GetTabOwnerDisplayAsync(currentEntity.UserId);
-
-            // نسخه ارجاع‌شده به کاربر جاری، تب فعال و قابل ویرایش است.
-            tabs.Add(new
-            {
-                id = currentEntity.ID,
-                title = currentEntity.Name,
-                personRole = receiverCaption,
-                year = currentEntity.Year,
-                type = currentEntity.Type.ToString(),
-                noeFBs = currentEntity.NoeFBs,
-                isEditable = true
-            });
-
-            // نسخه اصلی پیمانکار با UserInserter و مشخصات نسخه کپی شناسایی می‌شود.
+            // ابتدا نسخه پیمانکار نمایش داده می‌شود.
             var contractorVersion = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contract.ID &&
@@ -215,6 +201,19 @@ public class OperationController(ApplicationDbContext context) : Controller
                     isEditable = false
                 });
             }
+
+            // پس از نسخه پیمانکار، نسخه ارجاع‌شده به کاربر جاری قرار می‌گیرد.
+            string receiverCaption = await GetTabOwnerDisplayAsync(currentEntity.UserId);
+            tabs.Add(new
+            {
+                id = currentEntity.ID,
+                title = currentEntity.Name,
+                personRole = receiverCaption,
+                year = currentEntity.Year,
+                type = currentEntity.Type.ToString(),
+                noeFBs = currentEntity.NoeFBs,
+                isEditable = true
+            });
         }
         else
         {
