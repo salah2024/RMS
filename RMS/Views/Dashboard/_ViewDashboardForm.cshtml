@@ -161,6 +161,49 @@
         width: 22px;
     }
 
+    .assigned-actions-menu {
+        position: relative;
+        display: inline-block;
+    }
+
+    .assigned-actions-toggle {
+        min-width: 42px;
+        padding: 6px 12px;
+        border: 0;
+        border-radius: 5px;
+        background: #1976d2;
+        color: #fff;
+    }
+
+    .assigned-actions-dropdown {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        min-width: 145px;
+        padding: 4px 0;
+        background: #fff;
+        border: 1px solid #d5dce5;
+        border-radius: 6px;
+        box-shadow: 0 5px 15px rgba(0,0,0,.18);
+        z-index: 100000;
+    }
+
+    .assigned-actions-dropdown button {
+        display: block;
+        width: 100%;
+        padding: 9px 12px;
+        border: 0;
+        background: transparent;
+        color: #333;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .assigned-actions-dropdown button:hover {
+        background: #edf4fc;
+    }
+
 </style>
 
 <div class="col-12" style="padding-right:0px;">
@@ -211,19 +254,22 @@
             </table>
         </div>
         <div id="assignedSooratVaziatSection" class="col-12" style="display:none;margin-top:18px;">
-            <h4 style="text-align:right;padding:10px 6px;border-bottom:2px solid #1976d2;">
-                صورت‌وضعیت‌های ارجاع‌شده به من
-            </h4>
             <div class="table-wrapper" style="max-height:35vh;overflow:auto;">
-                <table class="table" style="text-align:center">
+                <table class="table table-bordered" style="text-align:center">
                     <thead>
                         <tr>
-                            <td width="7%">شماره</td>
-                            <td width="25%">عنوان صورت‌وضعیت</td>
-                            <td width="22%">قرارداد</td>
-                            <td width="18%">مرحله جاری</td>
-                            <td width="12%">سال</td>
-                            <td width="16%">عملیات</td>
+                            <th id="assignedSooratVaziatTitle" colspan="6"
+                                style="text-align:right;background:#e8f1fb;color:#174a7e;padding:12px;">
+                                صورت‌وضعیت‌های ارجاع‌شده به من
+                            </th>
+                        </tr>
+                        <tr>
+                            <th width="7%">شماره</th>
+                            <th width="25%">عنوان صورت‌وضعیت</th>
+                            <th width="22%">قرارداد</th>
+                            <th width="18%">مرحله جاری</th>
+                            <th width="12%">سال</th>
+                            <th width="16%">عملیات</th>
                         </tr>
                     </thead>
                     <tbody id="assignedSooratVaziatBody"></tbody>
