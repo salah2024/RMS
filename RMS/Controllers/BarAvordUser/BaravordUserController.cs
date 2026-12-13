@@ -1649,119 +1649,127 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (!canAccessContract)
             return new JsonResult("NOK_");
 
-        using var transaction = await _context.Database.BeginTransactionAsync();
+        var strategy = _context.Database.CreateExecutionStrategy();
 
-        try
+        return await strategy.ExecuteAsync(async () =>
         {
-            long lastNum = await _context.BaravordUsers
-                .Where(x =>
-                    x.UserId == currentUserId &&
-                    x.Type == NoeBarAvord.SooratVaziat &&
-                    x.Year == contract.Year &&
-                    x.ParentId == contract.ID)
-                .MaxAsync(x => (long?)x.Num) ?? 0;
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
-            clsBaravordUser baravordUserNew = new clsBaravordUser
+            try
             {
-                ID = Guid.NewGuid(),
-                Num = lastNum + 1,
-                Name = request.Title.Trim(),
-                Year = contract.Year,
-                NoeFBs = contract.NoeFBs,
-                UserId = currentUserId,
-                Type = NoeBarAvord.SooratVaziat,
-                InsertDateTime = DateTime.Now,
-                ParentId = contract.ID,
-                FromDate = request.FromDate,
-                ToDate = request.ToDate
-            };
-
-            _context.BaravordUsers.Add(baravordUserNew);
-
-            // کپی تمام آیتم‌های اصلی قرارداد به‌صورت Entity مستقل؛ ریزمتره‌ها کپی نمی‌شوند.
-            List<clsFB> contractFBs = await _context.FBs
-                .AsNoTracking()
-                .Where(x => x.BarAvordId == contract.ID)
-                .ToListAsync();
-
-            foreach (var item in contractFBs)
-            {
-                _context.FBs.Add(new clsFB
-                {
-                    ID = Guid.NewGuid(),
-                    BarAvordId = baravordUserNew.ID,
-                    NoeFBId = item.NoeFBId,
-                    Shomareh = item.Shomareh,
-                    BahayeVahedZarib = item.BahayeVahedZarib,
-                    ItemZarib = null,
-                    BahayeVahedSharh = item.BahayeVahedSharh,
-                    BahayeVahedNew = item.BahayeVahedNew,
-                    SumRizMetre = null
-                });
+                        long lastNum = await _context.BaravordUsers
+                            .Where(x =>
+                                x.UserId == currentUserId &&
+                                x.Type == NoeBarAvord.SooratVaziat &&
+                                x.Year == contract.Year &&
+                                x.ParentId == contract.ID)
+                            .MaxAsync(x => (long?)x.Num) ?? 0;
+            
+                        clsBaravordUser baravordUserNew = new clsBaravordUser
+                        {
+                            ID = Guid.NewGuid(),
+                            Num = lastNum + 1,
+                            Name = request.Title.Trim(),
+                            Year = contract.Year,
+                            NoeFBs = contract.NoeFBs,
+                            UserId = currentUserId,
+                            Type = NoeBarAvord.SooratVaziat,
+                            InsertDateTime = DateTime.Now,
+                            ParentId = contract.ID,
+                            FromDate = request.FromDate,
+                            ToDate = request.ToDate
+                        };
+            
+                        _context.BaravordUsers.Add(baravordUserNew);
+            
+                        // کپی تمام آیتم‌های اصلی قرارداد به‌صورت Entity مستقل؛ ریزمتره‌ها کپی نمی‌شوند.
+                        List<clsFB> contractFBs = await _context.FBs
+                            .AsNoTracking()
+                            .Where(x => x.BarAvordId == contract.ID)
+                            .ToListAsync();
+            
+                        foreach (var item in contractFBs)
+                        {
+                            _context.FBs.Add(new clsFB
+                            {
+                                ID = Guid.NewGuid(),
+                                BarAvordId = baravordUserNew.ID,
+                                NoeFBId = item.NoeFBId,
+                                Shomareh = item.Shomareh,
+                                BahayeVahedZarib = item.BahayeVahedZarib,
+                                ItemZarib = null,
+                                BahayeVahedSharh = item.BahayeVahedSharh,
+                                BahayeVahedNew = item.BahayeVahedNew,
+                                SumRizMetre = null
+                            });
+                        }
+            
+                        // کپی آیتم‌های ستاره‌دار به‌صورت Entity مستقل؛ ریزمتره‌های ستاره‌دار کپی نمی‌شوند.
+                        List<clsItemFBStar> contractFBStars = await _context.ItemFBStars
+                            .AsNoTracking()
+                            .Where(x => x.BaravordId == contract.ID)
+                            .ToListAsync();
+            
+                        foreach (var item in contractFBStars)
+                        {
+                            _context.ItemFBStars.Add(new clsItemFBStar
+                            {
+                                ID = Guid.NewGuid(),
+                                BaravordId = baravordUserNew.ID,
+                                NoeFBId = item.NoeFBId,
+                                Shomareh = item.Shomareh,
+                                BahayeVahed = item.BahayeVahed,
+                                VahedId = item.VahedId,
+                                Sharh = item.Sharh,
+                                blnKharidTajhizat = item.blnKharidTajhizat,
+                                ItemZaribStar = null
+                            });
+                        }
+            
+                        // ضرایب قرارداد برای صورت‌وضعیت جدید نیز مقداردهی اولیه می‌شوند.
+                        clsBaravordZaribBalaSari? BA_ZBS = await _context.BaravordZaribBalaSaris
+                            .FirstOrDefaultAsync(x => x.BaravordId == contract.ID);
+            
+                        if (BA_ZBS != null)
+                        {
+                            _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
+                            {
+                                BaravordId = baravordUserNew.ID,
+                                Monaghese = BA_ZBS.Monaghese,
+                                Tarh = BA_ZBS.Tarh
+                            });
+                        }
+            
+                        clsBaravordZaribManteghe? BA_ZM = await _context.BaravordZaribManteghes
+                            .FirstOrDefaultAsync(x => x.BaravordId == contract.ID);
+            
+                        if (BA_ZM != null)
+                        {
+                            _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
+                            {
+                                BaravordId = baravordUserNew.ID,
+                                OstanId = BA_ZM.OstanId,
+                                ShahrId = BA_ZM.ShahrId,
+                                BakhshId = BA_ZM.BakhshId
+                            });
+                        }
+            
+                        await _context.SaveChangesAsync();
+                        await transaction.CommitAsync();
+            
+                        return new JsonResult(
+                            $"OK_{baravordUserNew.ID}_{(int)baravordUserNew.Type}");
+                    }
+            
             }
-
-            // کپی آیتم‌های ستاره‌دار به‌صورت Entity مستقل؛ ریزمتره‌های ستاره‌دار کپی نمی‌شوند.
-            List<clsItemFBStar> contractFBStars = await _context.ItemFBStars
-                .AsNoTracking()
-                .Where(x => x.BaravordId == contract.ID)
-                .ToListAsync();
-
-            foreach (var item in contractFBStars)
+            catch
             {
-                _context.ItemFBStars.Add(new clsItemFBStar
-                {
-                    ID = Guid.NewGuid(),
-                    BaravordId = baravordUserNew.ID,
-                    NoeFBId = item.NoeFBId,
-                    Shomareh = item.Shomareh,
-                    BahayeVahed = item.BahayeVahed,
-                    VahedId = item.VahedId,
-                    Sharh = item.Sharh,
-                    blnKharidTajhizat = item.blnKharidTajhizat,
-                    ItemZaribStar = null
-                });
+                await transaction.RollbackAsync();
+                throw;
             }
-
-            // ضرایب قرارداد برای صورت‌وضعیت جدید نیز مقداردهی اولیه می‌شوند.
-            clsBaravordZaribBalaSari? BA_ZBS = await _context.BaravordZaribBalaSaris
-                .FirstOrDefaultAsync(x => x.BaravordId == contract.ID);
-
-            if (BA_ZBS != null)
-            {
-                _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
-                {
-                    BaravordId = baravordUserNew.ID,
-                    Monaghese = BA_ZBS.Monaghese,
-                    Tarh = BA_ZBS.Tarh
-                });
-            }
-
-            clsBaravordZaribManteghe? BA_ZM = await _context.BaravordZaribManteghes
-                .FirstOrDefaultAsync(x => x.BaravordId == contract.ID);
-
-            if (BA_ZM != null)
-            {
-                _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
-                {
-                    BaravordId = baravordUserNew.ID,
-                    OstanId = BA_ZM.OstanId,
-                    ShahrId = BA_ZM.ShahrId,
-                    BakhshId = BA_ZM.BakhshId
-                });
-            }
-
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
-
-            return new JsonResult(
-                $"OK_{baravordUserNew.ID}_{(int)baravordUserNew.Type}");
-        }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+        });
     }
+
 
     [HttpPost]
     public async Task<JsonResult> CreateNewBU([FromBody] CreateNewBUInputDto request)
