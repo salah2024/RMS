@@ -679,20 +679,31 @@ function ViewBarAvordClick() {
                 row.find("td:nth-child(1)").html($(this)[0].buId);
                 row.find("td:nth-child(2)").html(toPersianDigits($(this)[0].buNum));
                 row.find("td:nth-child(3)").html(projectName);
+                var mainItem = $(this)[0];
                 var mainNoeFBNames = {
                     "22": "راهداری",
                     "11": "ابنیه",
                     "21": "راه، راه‌آهن و باند فرودگاه",
                     "13": "تأسیسات برقی",
                     "12": "تأسیسات مکانیکی",
-                    "16": "مرمت بناهای تاریخی"
+                    "16": "مرمت بناهای تاریخی",
+                    "232": "راهداری",
+                    "233": "ابنیه",
+                    "234": "راه، راه‌آهن و باند فرودگاه",
+                    "235": "تأسیسات برقی",
+                    "236": "تأسیسات مکانیکی",
+                    "237": "مرمت بناهای تاریخی"
                 };
-                var mainNoeFBText = ($(this)[0].buNoeFBs || "").toString().split(",")
+                var mainNoeFBValue = mainItem.buNoeFBs ?? mainItem.BUNoeFBs ?? "";
+                var mainNoeFBText = mainNoeFBValue.toString().split(",")
                     .map(function (value) { return mainNoeFBNames[value.trim()] || ""; })
                     .filter(Boolean)
                     .join(" - ");
+                var serverNoeFBName = mainItem.noeFBName || mainItem.NoeFBName || "";
+                // از نام محاسبه‌شده سمت سرور استفاده کن؛ در آخرین حالت مقدار اصلی را
+                // نشان بده تا حتی مقادیر ناشناخته هم باعث خالی ماندن ستون نشوند.
                 row.find("td:nth-child(4)").text(
-                    mainNoeFBText || $(this)[0].noeFBName || ""
+                    mainNoeFBText || serverNoeFBName || mainNoeFBValue.toString()
                 );
                 row.find("td:nth-child(5)").html(toPersianDigits($(this)[0].buInsertDateSolar));
                 row.find("td:nth-child(6)").html(
