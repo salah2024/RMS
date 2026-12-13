@@ -1758,9 +1758,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         await transaction.CommitAsync();
             
                         return new JsonResult(
-                            $"OK_{baravordUserNew.ID}_{(int)baravordUserNew.Type}");
-                    }
-            
+                    $"OK_{baravordUserNew.ID}_{(int)baravordUserNew.Type}");
             }
             catch
             {
