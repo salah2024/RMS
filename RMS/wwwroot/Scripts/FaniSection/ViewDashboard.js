@@ -507,6 +507,7 @@ function CreateBarAvordClick() {
 }
 /////
 function ViewBarAvordClick() {
+    ViewAssignedSooratVaziat();
     // منوهایی که برای نمایش به body منتقل شده‌اند، قبل از بازسازی جدول
     // به محل اصلی برگردانده شوند تا بعد از حذف ردیف، روی صفحه باقی نمانند.
     $(".action-menu").each(function () {
@@ -690,6 +691,83 @@ function ViewBarAvordClick() {
         }
     });
 }
+
+/**
+ * بارگذاری مستقل صورت‌وضعیت‌هایی که به کاربر جاری ارجاع شده‌اند.
+ * این داده‌ها عمداً وارد جدول برآوردها/قراردادهای پیمانکار نمی‌شوند.
+ */
+function ViewAssignedSooratVaziat() {
+    $.ajax({
+        type: "GET",
+        url: "/BaravordUser/ListAssignedSooratVaziat",
+        dataType: "json",
+        success: function (response) {
+            var $section = $("#assignedSooratVaziatSection");
+            var $body = $("#assignedSooratVaziatBody");
+            $body.empty();
+
+            var items = response && response.success && Array.isArray(response.items)
+                ? response.items
+                : [];
+
+            if (items.length === 0) {
+                $section.hide();
+                return;
+            }
+
+            items.forEach(function (item) {
+                var dateText = item.buInsertDate
+                    ? new Date(item.buInsertDate).toLocaleDateString("fa-IR")
+                    : "";
+
+                var $row = $("<tr>");
+                $("<td>").text(toPersianDigits(item.buNum)).appendTo($row);
+                $("<td>").text(item.buName || "").appendTo($row);
+                $("<td>").text(item.contractName || "").appendTo($row);
+                $("<td>").text(item.workflowStepTitle || "در انتظار بررسی").appendTo($row);
+                $("<td>").text(toPersianDigits(item.buYear)).appendTo($row);
+
+                var $actions = $("<td>");
+                var $menu = $("<div>", { class: "btn-group", role: "group" });
+                $("<button>", {
+                    type: "button",
+                    class: "btn btn-sm btn-outline-primary",
+                    text: "مشاهده",
+                    click: function () { OpenWorkflow(item.buId); }
+                }).appendTo($menu);
+                $("<button>", {
+                    type: "button",
+                    class: "btn btn-sm btn-success",
+                    text: "تأیید و ارجاع",
+                    click: function () { SubmitWorkflow(item.buId, 2); }
+                }).appendTo($menu);
+                $("<button>", {
+                    type: "button",
+                    class: "btn btn-sm btn-outline-danger",
+                    text: "عودت",
+                    click: function () { ReturnWorkflow(item.buId); }
+                }).appendTo($menu);
+                $actions.append($menu).appendTo($row);
+
+                $row.css("cursor", "pointer").on("dblclick", function () {
+                    $("#HDFID").val(item.buId);
+                    $("#HDFBAType").val(4);
+                    $("#HDFYear").val(item.buYear);
+                    goToBarAvord(item.buName || "صورت وضعیت");
+                });
+
+                $body.append($row);
+            });
+
+            $section.show();
+        },
+        error: function () {
+            $("#assignedSooratVaziatSection").hide();
+            toastr.error("خطا در دریافت صورت‌وضعیت‌های ارجاع‌شده به کاربر.");
+        }
+    });
+}
+
 //////////
 
 
