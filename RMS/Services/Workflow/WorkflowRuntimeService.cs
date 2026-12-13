@@ -277,15 +277,19 @@ public class WorkflowRuntimeService
         {
             instance.Status = WorkflowInstanceStatus.Completed;
 
-            var finalProjection = await _context.BarAvordProjectionWorkFlows
-                .SingleOrDefaultAsync(x =>
-                    x.BarAvordUserId == instance.EntityId &&
-                    x.proccesType == instance.Workflow.proccesType &&
-                    !x.IsComplete &&
-                    x.IsDeleted != true);
+            if (instance.Workflow.proccesType == ProccesType.BarAvordAvalieh ||
+                instance.Workflow.proccesType == ProccesType.SooratVaziat)
+            {
+                var finalProjection = await _context.BarAvordProjectionWorkFlows
+                    .SingleOrDefaultAsync(x =>
+                        x.BarAvordUserId == instance.EntityId &&
+                        x.proccesType == instance.Workflow.proccesType &&
+                        !x.IsComplete &&
+                        x.IsDeleted != true);
 
-            if (finalProjection != null)
-                finalProjection.IsComplete = true;
+                if (finalProjection != null)
+                    finalProjection.IsComplete = true;
+            }
 
             if (instance.Workflow.proccesType == ProccesType.BarAvordAvalieh)
             {
