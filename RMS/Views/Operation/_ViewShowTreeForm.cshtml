@@ -647,9 +647,27 @@
                         role: 'tab',
                         'aria-selected': index === 0 ? 'true' : 'false'
                     }).css({
-                        cursor: 'pointer'
-                    }).text(item.title).data('assistant-tab', item);
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-start',
+                        lineHeight: '1.35'
+                    }).append(
+                        $('<span>').text(item.title || '')
+                    );
 
+                    if (item.personRole) {
+                        $tab.append(
+                            $('<small>').text(item.personRole).css({
+                                fontSize: '11px',
+                                fontWeight: 'normal',
+                                color: '#777',
+                                marginTop: '2px'
+                            })
+                        );
+                    }
+
+                    $tab.data('assistant-tab', item);
                     $tabs.append($tab);
                 });
 
