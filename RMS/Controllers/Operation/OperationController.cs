@@ -209,18 +209,10 @@ public class OperationController(ApplicationDbContext context) : Controller
                 versionChain.Add(previous);
                 versionCursor = previous;
 
-                bool reachedContractorVersion = await (
-                    from userRole in _context.UserRoles
-                    join role in _context.Roles on userRole.RoleId equals role.Id
-                    where userRole.UserId == previous.UserId.ToString() &&
-                          (role.NormalizedName == "PEYMANKAR" ||
-                           role.Name == "peymankar" ||
-                           role.Name == "پیمانکار")
-                    select userRole.UserId
-                ).AnyAsync();
-
-                if (reachedContractorVersion)
-                    break;
+                // زنجیره را بر اساس مالک ثبت‌کننده نسخه قبلی ادامه می‌دهیم،
+                // نه بر اساس نقش کاربر؛ چون گیرنده هر مرحله می‌تواند هر نقشی داشته باشد.
+                // وقتی برای UserInserter نسخه فعلی، نسخه قدیمی‌تری پیدا نشود،
+                // به نسخه ابتدایی پیمانکار رسیده‌ایم.
             }
 
             versionChain.Reverse();
