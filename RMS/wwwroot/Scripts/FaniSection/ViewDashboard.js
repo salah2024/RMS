@@ -711,7 +711,9 @@ function ViewAssignedSooratVaziat() {
                 : [];
 
             if (response && response.receiverDisplay) {
-                $section.find("h4").text("صورت‌وضعیت‌های ارجاع‌شده به: " + response.receiverDisplay);
+                $("#assignedSooratVaziatTitle").text(
+                    "صورت‌وضعیت‌های ارجاع‌شده به: " + response.receiverDisplay
+                );
             }
 
             if (items.length === 0) {
@@ -728,25 +730,52 @@ function ViewAssignedSooratVaziat() {
                 $("<td>").text(toPersianDigits(item.buYear)).appendTo($row);
 
                 var $actions = $("<td>");
-                var $menu = $("<div>", { class: "btn-group", role: "group" });
+                var $menu = $("<div>", { class: "assigned-actions-menu" });
+                var $toggle = $("<button>", {
+                    type: "button",
+                    class: "assigned-actions-toggle",
+                    title: "عملیات",
+                    html: '<i class="fa fa-ellipsis-v"></i>'
+                });
+                var $dropdown = $("<div>", { class: "assigned-actions-dropdown" });
+
                 $("<button>", {
                     type: "button",
-                    class: "btn btn-sm btn-outline-primary",
-                    text: "مشاهده",
-                    click: function () { OpenWorkflow(item.buId); }
-                }).appendTo($menu);
+                    html: '<i class="fa fa-eye text-primary"></i> مشاهده',
+                    click: function (e) {
+                        e.stopPropagation();
+                        $dropdown.hide();
+                        OpenWorkflow(item.buId);
+                    }
+                }).appendTo($dropdown);
+
                 $("<button>", {
                     type: "button",
-                    class: "btn btn-sm btn-success",
-                    text: "تأیید و ارجاع",
-                    click: function () { SubmitWorkflow(item.buId, 2); }
-                }).appendTo($menu);
+                    html: '<i class="fa fa-share-square text-success"></i> تأیید و ارجاع',
+                    click: function (e) {
+                        e.stopPropagation();
+                        $dropdown.hide();
+                        SubmitWorkflow(item.buId, 2);
+                    }
+                }).appendTo($dropdown);
+
                 $("<button>", {
                     type: "button",
-                    class: "btn btn-sm btn-outline-danger",
-                    text: "عودت",
-                    click: function () { ReturnWorkflow(item.buId); }
-                }).appendTo($menu);
+                    html: '<i class="fa fa-undo text-danger"></i> عودت',
+                    click: function (e) {
+                        e.stopPropagation();
+                        $dropdown.hide();
+                        ReturnWorkflow(item.buId);
+                    }
+                }).appendTo($dropdown);
+
+                $toggle.on("click", function (e) {
+                    e.stopPropagation();
+                    $(".assigned-actions-dropdown").not($dropdown).hide();
+                    $dropdown.toggle();
+                });
+
+                $menu.append($toggle, $dropdown);
                 $actions.append($menu).appendTo($row);
 
                 $row.css("cursor", "pointer").on("dblclick", function () {
@@ -768,6 +797,9 @@ function ViewAssignedSooratVaziat() {
     });
 }
 
+$(document).on("click", function () {
+    $(".assigned-actions-dropdown").hide();
+});
 //////////
 
 
