@@ -1762,13 +1762,17 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
         Guid currentUserId = Guid.Parse(currentUser.Id);
 
-        using var transaction =
-            await _context.Database.BeginTransactionAsync();
+        var strategy = _context.Database.CreateExecutionStrategy();
 
-        try
+        return await strategy.ExecuteAsync(async () =>
         {
-            //--------------------------------------------------
-            // شماره پروژه
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                //--------------------------------------------------
+                // شماره پروژه
             //--------------------------------------------------
 
             long lastNum =
@@ -1935,18 +1939,19 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             // ذخیره نهایی
             //--------------------------------------------------
 
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
 
-            await transaction.CommitAsync();
+                await transaction.CommitAsync();
 
-            return new JsonResult(
-                $"OK_{project.ID}_{(int)project.Type}");
-        }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+                return new JsonResult(
+                    $"OK_{project.ID}_{(int)project.Type}");
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
     }
 
     // GET: BaravordUser/Create
