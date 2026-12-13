@@ -446,9 +446,6 @@ public class WorkflowRuntimeService
         }
 
         await _context.SaveChangesAsync();
-
-        if (ownsTransaction)
-            await transaction!.CommitAsync();
     }
 
 
@@ -795,14 +792,8 @@ public class WorkflowRuntimeService
 
         await _context.SaveChangesAsync();
 
-        if (ownsTransaction)
-            await transaction!.CommitAsync();
-
         return instance.ID;
-        }
     }
-
-
 
     private async Task AssignStepAsync(
         clsWorkflowInstance instance,
