@@ -313,123 +313,142 @@ public class WorkflowRuntimeService
     string? comment,
     List<string>? selectedUsers = null)
     {
-        var ownsTransaction = _context.Database.CurrentTransaction == null;
-        await using var transaction = ownsTransaction
-            ? await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable)
-            : null;
-
-        try
+        // اگر فراخواننده از قبل تراکنش باز کرده باشد، همان تراکنش را استفاده می‌کنیم.
+        if (_context.Database.CurrentTransaction != null)
         {
-            var instance = await GetInstance(workflowInstanceId);
-
-            // فقط گردش متناظر با Projection فعال اجازه دریافت اقدام دارد.
-            if (instance.EntityType == nameof(clsBaravordUser))
-            {
-                var currentProjection = await _context.BarAvordProjectionWorkFlows
-                    .SingleOrDefaultAsync(x =>
-                        x.BarAvordUserId == instance.EntityId &&
-                        !x.IsComplete);
-
-                if (currentProjection == null ||
-                    currentProjection.proccesType != instance.Workflow.proccesType)
-                {
-                    throw new Exception("این گردش دیگر گردش جاری برآورد نیست.");
-                }
-            }
-
-            var currentStepId = instance.CurrentStepId;
-            var assignment = await GetCurrentAssignment(
-                workflowInstanceId,
-                currentStepId,
-                currentUserId);
-
-            assignment.IsCompleted = true;
-            assignment.CompletedDate = DateTime.Now;
-            assignment.Comment = comment;
-            assignment.Result = action switch
-            {
-                WorkflowAction.Submit => WorkflowAssignmentResult.Submitted,
-                WorkflowAction.Approve => WorkflowAssignmentResult.Approved,
-                WorkflowAction.Revision => WorkflowAssignmentResult.RevisionRequested,
-                WorkflowAction.Reject => WorkflowAssignmentResult.Rejected,
-                WorkflowAction.Cancel => WorkflowAssignmentResult.Cancelled,
-                _ => WorkflowAssignmentResult.Pending
-            };
-
-            // در گام انتخاب‌شده برای پیمانکارانِ گردش پیشنهاد قیمت،
-            // تأیید اولین پیمانکار کل همین گام را خاتمه می‌دهد.
-            // این رفتار به مراحل بعدی (از جمله تأیید کارفرما) تعمیم داده نمی‌شود.
-            if (action == WorkflowAction.Approve &&
-                instance.Workflow.proccesType == ProccesType.PishnahadGhaimat &&
-                instance.CurrentStep.NeedSelectReceiver)
-            {
-                var otherPendingAssignments = await _context.WorkflowAssignments
-                    .Where(x =>
-                        x.WorkflowInstanceId == instance.ID &&
-                        x.WorkflowStepId == currentStepId &&
-                        x.ID != assignment.ID &&
-                        !x.IsCompleted)
-                    .ToListAsync();
-
-                var completedAt = DateTime.Now;
-                foreach (var otherAssignment in otherPendingAssignments)
-                {
-                    otherAssignment.IsCompleted = true;
-                    otherAssignment.Result = WorkflowAssignmentResult.Cancelled;
-                    otherAssignment.CompletedDate = completedAt;
-                    otherAssignment.Comment = "به دلیل تأیید اولین پیمانکار، مرحله خاتمه یافت.";
-                }
-            }
-
-            await AddHistory(
-                instance,
-                currentUserId,
-                action,
-                comment);
-
-            switch (action)
-            {
-                case WorkflowAction.Submit:
-                    await GoNextStepAsync(
-                        instance,
-                        currentUserId,
-                        selectedUsers);
-                    break;
-
-                case WorkflowAction.Revision:
-                    await GoPreviousStepAsync(
-                        instance,
-                        currentUserId);
-                    break;
-
-                case WorkflowAction.Approve:
-                    await GoNextStepAsync(
-                        instance,
-                        currentUserId,
-                        selectedUsers);
-                    break;
-
-                case WorkflowAction.Reject:
-                    instance.Status = WorkflowInstanceStatus.Rejected;
-                    break;
-
-                case WorkflowAction.Cancel:
-                    instance.Status = WorkflowInstanceStatus.Cancelled;
-                    break;
-            }
-
-            await _context.SaveChangesAsync();
-
-            if (ownsTransaction)
-                await transaction!.CommitAsync();
+            await ExecuteActionCoreAsync(
+                workflowInstanceId, currentUserId, action, comment, selectedUsers);
+            return;
         }
-        catch
+
+        var strategy = _context.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
         {
-            if (ownsTransaction && transaction != null)
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+            try
+            {
+                await ExecuteActionCoreAsync(
+                    workflowInstanceId, currentUserId, action, comment, selectedUsers);
+                await transaction.CommitAsync();
+            }
+            catch
+            {
                 await transaction.RollbackAsync();
+                throw;
+            }
+        });
+    }
 
-            throw;
+    private async Task ExecuteActionCoreAsync(
+        Guid workflowInstanceId,
+        string currentUserId,
+        WorkflowAction action,
+        string? comment,
+        List<string>? selectedUsers)
+    {
+        var instance = await GetInstance(workflowInstanceId);
+
+        // فقط گردش متناظر با Projection فعال اجازه دریافت اقدام دارد.
+        if (instance.EntityType == nameof(clsBaravordUser))
+        {
+            var currentProjection = await _context.BarAvordProjectionWorkFlows
+                .SingleOrDefaultAsync(x =>
+                    x.BarAvordUserId == instance.EntityId &&
+                    !x.IsComplete);
+
+            if (currentProjection == null ||
+                currentProjection.proccesType != instance.Workflow.proccesType)
+            {
+                throw new Exception("این گردش دیگر گردش جاری برآورد نیست.");
+            }
         }
+
+        var currentStepId = instance.CurrentStepId;
+        var assignment = await GetCurrentAssignment(
+            workflowInstanceId,
+            currentStepId,
+            currentUserId);
+
+        assignment.IsCompleted = true;
+        assignment.CompletedDate = DateTime.Now;
+        assignment.Comment = comment;
+        assignment.Result = action switch
+        {
+            WorkflowAction.Submit => WorkflowAssignmentResult.Submitted,
+            WorkflowAction.Approve => WorkflowAssignmentResult.Approved,
+            WorkflowAction.Revision => WorkflowAssignmentResult.RevisionRequested,
+            WorkflowAction.Reject => WorkflowAssignmentResult.Rejected,
+            WorkflowAction.Cancel => WorkflowAssignmentResult.Cancelled,
+            _ => WorkflowAssignmentResult.Pending
+        };
+
+        // در گام انتخاب‌شده برای پیمانکارانِ گردش پیشنهاد قیمت،
+        // تأیید اولین پیمانکار کل همین گام را خاتمه می‌دهد.
+        // این رفتار به مراحل بعدی (از جمله تأیید کارفرما) تعمیم داده نمی‌شود.
+        if (action == WorkflowAction.Approve &&
+            instance.Workflow.proccesType == ProccesType.PishnahadGhaimat &&
+            instance.CurrentStep.NeedSelectReceiver)
+        {
+            var otherPendingAssignments = await _context.WorkflowAssignments
+                .Where(x =>
+                    x.WorkflowInstanceId == instance.ID &&
+                    x.WorkflowStepId == currentStepId &&
+                    x.ID != assignment.ID &&
+                    !x.IsCompleted)
+                .ToListAsync();
+
+            var completedAt = DateTime.Now;
+            foreach (var otherAssignment in otherPendingAssignments)
+            {
+                otherAssignment.IsCompleted = true;
+                otherAssignment.Result = WorkflowAssignmentResult.Cancelled;
+                otherAssignment.CompletedDate = completedAt;
+                otherAssignment.Comment = "به دلیل تأیید اولین پیمانکار، مرحله خاتمه یافت.";
+            }
+        }
+
+        await AddHistory(
+            instance,
+            currentUserId,
+            action,
+            comment);
+
+        switch (action)
+        {
+            case WorkflowAction.Submit:
+                await GoNextStepAsync(
+                    instance,
+                    currentUserId,
+                    selectedUsers);
+                break;
+
+            case WorkflowAction.Revision:
+                await GoPreviousStepAsync(
+                    instance,
+                    currentUserId);
+                break;
+
+            case WorkflowAction.Approve:
+                await GoNextStepAsync(
+                    instance,
+                    currentUserId,
+                    selectedUsers);
+                break;
+
+            case WorkflowAction.Reject:
+                instance.Status = WorkflowInstanceStatus.Rejected;
+                break;
+
+            case WorkflowAction.Cancel:
+                instance.Status = WorkflowInstanceStatus.Cancelled;
+                break;
+        }
+
+        await _context.SaveChangesAsync();
+
+        if (ownsTransaction)
+            await transaction!.CommitAsync();
     }
 
 
@@ -611,159 +630,151 @@ public class WorkflowRuntimeService
         Guid senderUserId,
         List<string>? selectedUsers = null)
     {
-        var workflow = await _context.Workflows
-            .FirstOrDefaultAsync(x =>
-                x.ID == workflowId &&
-                x.IsActive &&
-                x.IsDeleted != true);
-
-        if (workflow == null)
-            throw new Exception("گردش کار فعال یافت نشد.");
-
-        // اولین مرحله باید از میان مراحل فعال انتخاب شود؛ مرحله حذف‌شده
-        // با Order پایین‌تر نباید به‌عنوان مرحله شروع گردش استفاده شود.
-        var firstStep = await _context.WorkflowSteps
-            .Include(x => x.Users)
-            .Include(x => x.Roles)
-            .Where(x => x.WorkflowId == workflow.ID && x.IsDeleted != true)
-            .OrderBy(x => x.Order)
-            .ThenBy(x => x.InsertDateTime)
-            .FirstOrDefaultAsync();
-
-        if (firstStep == null)
-            throw new Exception("برای این گردش هیچ مرحله فعالی تعریف نشده است.");
-
-        // شروع گردش پیشنهاد قیمت بدون انتخاب دستی پیمانکار مجاز نیست.
-        // این تضمین در لایه اجرا نیز اعمال می‌شود تا به تنظیمات قدیمی/ناقص وابسته نباشد.
-        if (workflow.proccesType == ProccesType.PishnahadGhaimat)
-            firstStep.NeedSelectReceiver = true;
-
-        var ownsTransaction = _context.Database.CurrentTransaction == null;
-        await using var transaction = ownsTransaction
-            ? await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable)
-            : null;
-
-        try
+        if (_context.Database.CurrentTransaction != null)
         {
-            var now = DateTime.Now;
+            return await StartWorkflowCoreAsync(
+                workflowId, entityId, entityType, senderUserId, selectedUsers);
+        }
 
-            // Projection تنها مرجع تشخیص گردش جاری برآورد است.
-            if (entityType == nameof(clsBaravordUser))
+        var strategy = _context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+            try
             {
-                var baravordExists = _context.BaravordUsers.Local
-                    .Any(x => x.ID == entityId)
-                    || await _context.BaravordUsers
-                        .AnyAsync(x => x.ID == entityId);
+                var result = await StartWorkflowCoreAsync(
+                    workflowId, entityId, entityType, senderUserId, selectedUsers);
+                await transaction.CommitAsync();
+                return result;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
+    }
 
-                if (!baravordExists)
-                    throw new Exception("برآورد موردنظر یافت نشد.");
+    private async Task<Guid> StartWorkflowCoreAsync(
+        Guid workflowId,
+        Guid entityId,
+        string entityType,
+        Guid senderUserId,
+        List<string>? selectedUsers)
+    {
+        var now = DateTime.Now;
 
-                var activeProjections = await _context.BarAvordProjectionWorkFlows
-                    .Where(x => x.BarAvordUserId == entityId && !x.IsComplete)
-                    .ToListAsync();
+        // Projection تنها مرجع تشخیص گردش جاری برآورد است.
+        if (entityType == nameof(clsBaravordUser))
+        {
+            var baravordExists = _context.BaravordUsers.Local
+                .Any(x => x.ID == entityId)
+                || await _context.BaravordUsers
+                    .AnyAsync(x => x.ID == entityId);
 
-                // شروع مجدد همان گردش در حالی که اجرای قبلی هنوز فعال است، مجاز نیست.
-                if (activeProjections.Any(x => x.proccesType == workflow.proccesType))
-                {
-                    var sameProcessRunning = await _context.WorkflowInstances
-                        .AnyAsync(x =>
-                            x.EntityId == entityId &&
-                            x.Status == WorkflowInstanceStatus.Running &&
-                            x.Workflow.proccesType == workflow.proccesType);
+            if (!baravordExists)
+                throw new Exception("برآورد موردنظر یافت نشد.");
 
-                    if (sameProcessRunning)
-                        throw new Exception("این نوع گردش هم‌اکنون برای برآورد در حال اجراست.");
-                }
+            var activeProjections = await _context.BarAvordProjectionWorkFlows
+                .Where(x => x.BarAvordUserId == entityId && !x.IsComplete)
+                .ToListAsync();
 
-                // گردش‌های قبلی بسته می‌شوند و اجرای بازمانده آن‌ها نیز لغو می‌شود
-                // تا گیرندگان قبلی نتوانند روی گردش قدیمی اقدام کنند.
-                // تمام اجراهای باز قبلی این برآورد بسته می‌شوند؛ حتی اگر Projection قدیمی نداشته باشند.
-                var previousInstances = await _context.WorkflowInstances
-                    .Where(x =>
+            // شروع مجدد همان گردش در حالی که اجرای قبلی هنوز فعال است، مجاز نیست.
+            if (activeProjections.Any(x => x.proccesType == workflow.proccesType))
+            {
+                var sameProcessRunning = await _context.WorkflowInstances
+                    .AnyAsync(x =>
                         x.EntityId == entityId &&
-                        x.Status != WorkflowInstanceStatus.Completed &&
-                        x.Status != WorkflowInstanceStatus.Rejected &&
-                        x.Status != WorkflowInstanceStatus.Cancelled)
-                    .ToListAsync();
+                        x.Status == WorkflowInstanceStatus.Running &&
+                        x.Workflow.proccesType == workflow.proccesType);
 
-                var previousInstanceIds = previousInstances
-                    .Select(x => x.ID)
-                    .ToList();
-
-                foreach (var previousInstance in previousInstances)
-                    previousInstance.Status = WorkflowInstanceStatus.Cancelled;
-
-                if (previousInstanceIds.Count > 0)
-                {
-                    var pendingAssignments = await _context.WorkflowAssignments
-                        .Where(x =>
-                            previousInstanceIds.Contains(x.WorkflowInstanceId) &&
-                            !x.IsCompleted)
-                        .ToListAsync();
-
-                    foreach (var assignment in pendingAssignments)
-                    {
-                        assignment.IsCompleted = true;
-                        assignment.Result = WorkflowAssignmentResult.Cancelled;
-                        assignment.CompletedDate = now;
-                        assignment.Comment = "به دلیل شروع گردش جدید بسته شد.";
-                    }
-                }
-
-                foreach (var projection in activeProjections)
-                    projection.IsComplete = true;
-
-                _context.BarAvordProjectionWorkFlows.Add(
-                    new clsBarAvordProjectionWorkFlow
-                    {
-                        ID = Guid.NewGuid(),
-                        BarAvordUserId = entityId,
-                        proccesType = workflow.proccesType,
-                        IsComplete = false,
-                        IsDeleted = false,
-                        UserInserter = senderUserId,
-                        InsertDateTime = now
-                    });
+                if (sameProcessRunning)
+                    throw new Exception("این نوع گردش هم‌اکنون برای برآورد در حال اجراست.");
             }
 
-            var instance = new clsWorkflowInstance
+            // گردش‌های قبلی بسته می‌شوند و اجرای بازمانده آن‌ها نیز لغو می‌شود
+            // تا گیرندگان قبلی نتوانند روی گردش قدیمی اقدام کنند.
+            // تمام اجراهای باز قبلی این برآورد بسته می‌شوند؛ حتی اگر Projection قدیمی نداشته باشند.
+            var previousInstances = await _context.WorkflowInstances
+                .Where(x =>
+                    x.EntityId == entityId &&
+                    x.Status != WorkflowInstanceStatus.Completed &&
+                    x.Status != WorkflowInstanceStatus.Rejected &&
+                    x.Status != WorkflowInstanceStatus.Cancelled)
+                .ToListAsync();
+
+            var previousInstanceIds = previousInstances
+                .Select(x => x.ID)
+                .ToList();
+
+            foreach (var previousInstance in previousInstances)
+                previousInstance.Status = WorkflowInstanceStatus.Cancelled;
+
+            if (previousInstanceIds.Count > 0)
             {
-                ID = Guid.NewGuid(),
-                WorkflowId = workflow.ID,
-                EntityId = entityId,
-                EntityType = entityType,
-                CurrentStepId = firstStep.ID,
-                Status = WorkflowInstanceStatus.Running,
-                UserInserter = senderUserId,
-                InsertDateTime = now
-            };
+                var pendingAssignments = await _context.WorkflowAssignments
+                    .Where(x =>
+                        previousInstanceIds.Contains(x.WorkflowInstanceId) &&
+                        !x.IsCompleted)
+                    .ToListAsync();
 
-            _context.WorkflowInstances.Add(instance);
+                foreach (var assignment in pendingAssignments)
+                {
+                    assignment.IsCompleted = true;
+                    assignment.Result = WorkflowAssignmentResult.Cancelled;
+                    assignment.CompletedDate = now;
+                    assignment.Comment = "به دلیل شروع گردش جدید بسته شد.";
+                }
+            }
 
-            await AssignStepAsync(
-                instance,
-                firstStep,
-                senderUserId.ToString(),
-                selectedUsers);
+            foreach (var projection in activeProjections)
+                projection.IsComplete = true;
 
-            await UpdateProjectAccessAsync(
-                entityId,
-                firstStep,
-                selectedUsers);
-
-            await _context.SaveChangesAsync();
-
-            if (ownsTransaction)
-                await transaction!.CommitAsync();
-
-            return instance.ID;
+            _context.BarAvordProjectionWorkFlows.Add(
+                new clsBarAvordProjectionWorkFlow
+                {
+                    ID = Guid.NewGuid(),
+                    BarAvordUserId = entityId,
+                    proccesType = workflow.proccesType,
+                    IsComplete = false,
+                    IsDeleted = false,
+                    UserInserter = senderUserId,
+                    InsertDateTime = now
+                });
         }
-        catch
-        {
-            if (ownsTransaction && transaction != null)
-                await transaction.RollbackAsync();
 
-            throw;
+        var instance = new clsWorkflowInstance
+        {
+            ID = Guid.NewGuid(),
+            WorkflowId = workflow.ID,
+            EntityId = entityId,
+            EntityType = entityType,
+            CurrentStepId = firstStep.ID,
+            Status = WorkflowInstanceStatus.Running,
+            UserInserter = senderUserId,
+            InsertDateTime = now
+        };
+
+        _context.WorkflowInstances.Add(instance);
+
+        await AssignStepAsync(
+            instance,
+            firstStep,
+            senderUserId.ToString(),
+            selectedUsers);
+
+        await UpdateProjectAccessAsync(
+            entityId,
+            firstStep,
+            selectedUsers);
+
+        await _context.SaveChangesAsync();
+
+        if (ownsTransaction)
+            await transaction!.CommitAsync();
+
+        return instance.ID;
         }
     }
 
