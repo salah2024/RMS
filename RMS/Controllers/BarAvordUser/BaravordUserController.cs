@@ -700,7 +700,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         ItemZarib = item.ItemZarib,
                         BahayeVahedSharh = item.BahayeVahedSharh,
                         BahayeVahedNew = item.BahayeVahedNew,
-                        SumRizMetre = item.SumRizMetre,
+                        // ریزمتره‌ها کپی نمی‌شوند؛ جمع باید در نسخه جدید دوباره محاسبه شود.
+                        SumRizMetre = null,
                         InsertDateTime = now,
                         UserInserter = currentUserId
                     });
