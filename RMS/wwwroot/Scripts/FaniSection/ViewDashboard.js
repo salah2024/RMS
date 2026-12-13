@@ -720,10 +720,6 @@ function ViewAssignedSooratVaziat() {
             }
 
             items.forEach(function (item) {
-                var dateText = item.buInsertDate
-                    ? new Date(item.buInsertDate).toLocaleDateString("fa-IR")
-                    : "";
-
                 var $row = $("<tr>");
                 $("<td>").text(toPersianDigits(item.buNum)).appendTo($row);
                 $("<td>").text(item.buName || "").appendTo($row);
