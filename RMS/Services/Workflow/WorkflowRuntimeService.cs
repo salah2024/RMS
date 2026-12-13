@@ -663,6 +663,30 @@ public class WorkflowRuntimeService
         Guid senderUserId,
         List<string>? selectedUsers)
     {
+        var workflow = await _context.Workflows
+            .FirstOrDefaultAsync(x =>
+                x.ID == workflowId &&
+                x.IsActive &&
+                x.IsDeleted != true);
+
+        if (workflow == null)
+            throw new Exception("گردش کار فعال یافت نشد.");
+
+        // اولین مرحله فعال باید از میان مراحل فعال انتخاب شود.
+        var firstStep = await _context.WorkflowSteps
+            .Include(x => x.Users)
+            .Include(x => x.Roles)
+            .Where(x => x.WorkflowId == workflow.ID && x.IsDeleted != true)
+            .OrderBy(x => x.Order)
+            .ThenBy(x => x.InsertDateTime)
+            .FirstOrDefaultAsync();
+
+        if (firstStep == null)
+            throw new Exception("برای این گردش هیچ مرحله فعالی تعریف نشده است.");
+
+        if (workflow.proccesType == ProccesType.PishnahadGhaimat)
+            firstStep.NeedSelectReceiver = true;
+
         var now = DateTime.Now;
 
         // Projection تنها مرجع تشخیص گردش جاری برآورد است.
