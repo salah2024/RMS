@@ -1970,10 +1970,3 @@ function SendToNazer(button) {
     });
 }
 
-
-// بارگذاری جدول اصلی و صورت‌وضعیت‌های ارجاع‌شده هنگام آماده‌شدن داشبورد.
-$(function () {
-    if ($("#tableBody").length) {
-        ViewBarAvordClick();
-    }
-});
