@@ -154,53 +154,148 @@ public class WorkflowRuntimeService
     }
 
 
-    private async Task GoNextStepAsync(
-    clsWorkflowInstance instance,
-    string senderUserId,
-    List<string>? selectedUsers = null)
+    private async Task<Guid> CreateSooratVaziatReceiverCopyAsync(
+        Guid sourceId,
+        string receiverUserId,
+        string senderUserId)
     {
-        //---------------------------------------
-        // مرحله جاری
-        //---------------------------------------
+        var source = await _context.BaravordUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ID == sourceId && x.IsDeleted != true);
 
+        if (source == null || source.Type != NoeBarAvord.SooratVaziat || !source.ParentId.HasValue)
+            throw new Exception("نسخه جاری صورت‌وضعیت برای ایجاد کپی گیرنده معتبر نیست.");
+
+        var now = DateTime.Now;
+        var contractId = source.ParentId.Value;
+        var nextNum = await _context.BaravordUsers
+            .Where(x => x.ParentId == contractId &&
+                        x.Type == NoeBarAvord.SooratVaziat &&
+                        x.IsDeleted != true)
+            .MaxAsync(x => (long?)x.Num) ?? 0;
+
+        var copy = new clsBaravordUser
+        {
+            ID = Guid.NewGuid(),
+            UserId = Guid.Parse(receiverUserId),
+            Num = nextNum + 1,
+            Type = NoeBarAvord.SooratVaziat,
+            ParentId = contractId,
+            Name = source.Name,
+            Year = source.Year,
+            NoeFBs = source.NoeFBs,
+            FromDate = source.FromDate,
+            ToDate = source.ToDate,
+            InsertDateTime = now,
+            UserInserter = Guid.Parse(senderUserId),
+            IsDeleted = false
+        };
+
+        _context.BaravordUsers.Add(copy);
+
+        var sourceFBs = await _context.FBs.AsNoTracking()
+            .Where(x => x.BarAvordId == sourceId).ToListAsync();
+
+        foreach (var item in sourceFBs)
+        {
+            _context.FBs.Add(new clsFB
+            {
+                ID = Guid.NewGuid(),
+                BarAvordId = copy.ID,
+                NoeFBId = item.NoeFBId,
+                Shomareh = item.Shomareh,
+                BahayeVahedZarib = item.BahayeVahedZarib,
+                ItemZarib = item.ItemZarib,
+                BahayeVahedSharh = item.BahayeVahedSharh,
+                BahayeVahedNew = item.BahayeVahedNew,
+                SumRizMetre = null,
+                InsertDateTime = now,
+                UserInserter = Guid.Parse(senderUserId)
+            });
+        }
+
+        var sourceStars = await _context.ItemFBStars.AsNoTracking()
+            .Where(x => x.BaravordId == sourceId).ToListAsync();
+
+        foreach (var item in sourceStars)
+        {
+            _context.ItemFBStars.Add(new clsItemFBStar
+            {
+                ID = Guid.NewGuid(),
+                BaravordId = copy.ID,
+                NoeFBId = item.NoeFBId,
+                Shomareh = item.Shomareh,
+                BahayeVahed = item.BahayeVahed,
+                VahedId = item.VahedId,
+                Sharh = item.Sharh,
+                blnKharidTajhizat = item.blnKharidTajhizat,
+                ItemZaribStar = item.ItemZaribStar,
+                InsertDateTime = now,
+                UserInserter = Guid.Parse(senderUserId)
+            });
+        }
+
+        var balaSari = await _context.BaravordZaribBalaSaris
+            .AsNoTracking().FirstOrDefaultAsync(x => x.BaravordId == sourceId);
+        if (balaSari != null)
+        {
+            _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
+            {
+                BaravordId = copy.ID,
+                Monaghese = balaSari.Monaghese,
+                Tarh = balaSari.Tarh
+            });
+        }
+
+        var manteghe = await _context.BaravordZaribManteghes
+            .AsNoTracking().FirstOrDefaultAsync(x => x.BaravordId == sourceId);
+        if (manteghe != null)
+        {
+            _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
+            {
+                BaravordId = copy.ID,
+                OstanId = manteghe.OstanId,
+                ShahrId = manteghe.ShahrId,
+                BakhshId = manteghe.BakhshId
+            });
+        }
+
+        return copy.ID;
+    }
+
+    private async Task GoNextStepAsync(
+        clsWorkflowInstance instance,
+        string senderUserId,
+        List<string>? selectedUsers = null)
+    {
         var currentStep = await _context.WorkflowSteps
             .Include(x => x.Users)
             .Include(x => x.Roles)
             .FirstAsync(x => x.ID == instance.CurrentStepId);
 
-        //---------------------------------------
-        // مرحله بعد
-        //---------------------------------------
-
         if (currentStep.NextStepId == null)
         {
             instance.Status = WorkflowInstanceStatus.Completed;
 
-            // با پایان گردش برآورد اولیه فقط Projection همان گردش بسته می‌شود.
-            // وضعیت IsComplete خود رکورد برآورد تغییر داده نمی‌شود.
+            var finalProjection = await _context.BarAvordProjectionWorkFlows
+                .SingleOrDefaultAsync(x =>
+                    x.BarAvordUserId == instance.EntityId &&
+                    x.proccesType == instance.Workflow.proccesType &&
+                    !x.IsComplete &&
+                    x.IsDeleted != true);
+
+            if (finalProjection != null)
+                finalProjection.IsComplete = true;
+
             if (instance.Workflow.proccesType == ProccesType.BarAvordAvalieh)
             {
-                var initialProjection = await _context.BarAvordProjectionWorkFlows
-                    .SingleOrDefaultAsync(x =>
-                        x.BarAvordUserId == instance.EntityId &&
-                        x.proccesType == ProccesType.BarAvordAvalieh &&
-                        !x.IsComplete &&
-                        x.IsDeleted != true);
-
-                if (initialProjection == null)
-                    throw new Exception("Projection فعال گردش برآورد اولیه یافت نشد.");
-
-                initialProjection.IsComplete = true;
-
                 var baravord = await _context.BaravordUsers
                     .FirstOrDefaultAsync(x => x.ID == instance.EntityId);
-
                 if (baravord != null)
                     baravord.Type++;
             }
 
             await ChangeProjectAccessToReadOnly(instance.EntityId);
-
             return;
         }
 
@@ -209,102 +304,76 @@ public class WorkflowRuntimeService
             .Include(x => x.Roles)
             .FirstAsync(x => x.ID == currentStep.NextStepId);
 
-        //---------------------------------------
-        // مرحله جاری تغییر کند
-        //---------------------------------------
-
-        instance.CurrentStepId = nextStep.ID;
-
-        //---------------------------------------
-        // دسترسی های قبلی حذف شود
-        //---------------------------------------
-
-        await RemoveCurrentAccesses(instance.EntityId);
-
-        //---------------------------------------
-        // کاربران مرحله بعد
-        //---------------------------------------
-
-        // اگر انتخاب گیرنده فعال باشد فقط کاربران انتخاب‌شده (از فهرست مجاز)
-        // ارجاع می‌گیرند؛ در غیر این صورت فقط کاربران صریحاً ثبت‌شده در مرحله.
         var users = await ResolveStepReceiversAsync(nextStep, selectedUsers);
-
         if (users.Count == 0)
             throw new Exception("برای مرحله بعد هیچ گیرنده‌ای تعریف نشده است.");
 
-        //---------------------------------------
-        // Assignment
-        //---------------------------------------
+        // صورت‌وضعیت در هر مرحله نسخه مستقل دارد؛ گردش‌های دیگر همان رفتار قبلی را حفظ می‌کنند.
+        if (instance.Workflow.proccesType == ProccesType.SooratVaziat)
+        {
+            // برای هر مرحله یک گیرنده/نسخه فعال در نظر گرفته می‌شود.
+            var nextReceiver = users[0];
+            var previousEntityId = instance.EntityId;
+            var nextEntityId = await CreateSooratVaziatReceiverCopyAsync(
+                previousEntityId, nextReceiver, senderUserId);
+
+            await ChangeProjectAccessToReadOnly(previousEntityId);
+
+            // Projection فعال و WorkflowInstance با هم به نسخه جدید منتقل می‌شوند.
+            var activeProjection = await _context.BarAvordProjectionWorkFlows
+                .SingleOrDefaultAsync(x =>
+                    x.BarAvordUserId == previousEntityId &&
+                    x.proccesType == ProccesType.SooratVaziat &&
+                    !x.IsComplete &&
+                    x.IsDeleted != true);
+
+            if (activeProjection == null)
+                throw new Exception("Projection فعال صورت‌وضعیت برای انتقال به گیرنده بعدی یافت نشد.");
+
+            activeProjection.BarAvordUserId = nextEntityId;
+            instance.EntityId = nextEntityId;
+            instance.CurrentStepId = nextStep.ID;
+
+            await SetUserAccess(previousEntityId, senderUserId, ProjectAccessType.View);
+            await SetUserAccess(nextEntityId, senderUserId, ProjectAccessType.View);
+            await SetUserAccess(nextEntityId, nextReceiver, ProjectAccessType.Edit);
+
+            _context.WorkflowAssignments.Add(new clsWorkflowAssignment
+            {
+                ID = Guid.NewGuid(),
+                WorkflowInstanceId = instance.ID,
+                WorkflowStepId = nextStep.ID,
+                UserId = nextReceiver,
+                AssignedByUserId = senderUserId,
+                AssignDate = DateTime.Now,
+                IsCompleted = false,
+                Result = WorkflowAssignmentResult.Pending
+            });
+
+            return;
+        }
+
+        instance.CurrentStepId = nextStep.ID;
+        await RemoveCurrentAccesses(instance.EntityId);
 
         foreach (var userId in users)
         {
-            _context.WorkflowAssignments.Add(
-                new clsWorkflowAssignment
-                {
-                    ID = Guid.NewGuid(),
-
-                    WorkflowInstanceId = instance.ID,
-
-                    WorkflowStepId = nextStep.ID,
-
-                    UserId = userId,
-
-                    AssignedByUserId = senderUserId,
-
-                    AssignDate = DateTime.Now,
-
-                    IsCompleted = false
-                });
-
-            //---------------------------------------
-            // دسترسی پروژه
-            //---------------------------------------
-
-            //bool hasAccess = await _context.BaravordUserAccesses.AnyAsync(x =>
-
-            //    x.BaravordUserId == instance.EntityId
-            //    &&
-
-            //    x.UserId == userId
-            //    &&
-
-            //    (x.IsDeleted == false || x.IsDeleted == null));
-
-            //if (!hasAccess)
-            //{
-            //    _context.BaravordUserAccesses.Add(
-            //        new clsBaravordUserAccess
-            //        {
-            //            ID = Guid.NewGuid(),
-
-            //            BaravordUserId = instance.EntityId,
-
-            //            UserId = userId,
-
-            //            AccessType = ProjectAccessType.Edit,
-
-            //            InsertDateTime = DateTime.Now
-            //        });
-            //}
-
-
+            _context.WorkflowAssignments.Add(new clsWorkflowAssignment
+            {
+                ID = Guid.NewGuid(),
+                WorkflowInstanceId = instance.ID,
+                WorkflowStepId = nextStep.ID,
+                UserId = userId,
+                AssignedByUserId = senderUserId,
+                AssignDate = DateTime.Now,
+                IsCompleted = false
+            });
         }
 
-        // ارسال‌کننده فقط مشاهده داشته باشد و تمام گیرندگان ویرایش داشته باشند.
-        await SetUserAccess(
-            instance.EntityId,
-            senderUserId,
-            ProjectAccessType.View);
-
+        await SetUserAccess(instance.EntityId, senderUserId, ProjectAccessType.View);
         foreach (var userId in users)
-        {
-            await SetUserAccess(
-                instance.EntityId,
-                userId,
-                ProjectAccessType.Edit);
-        }
+            await SetUserAccess(instance.EntityId, userId, ProjectAccessType.Edit);
     }
-
 
     private async Task ExecuteActionAsync(
     Guid workflowInstanceId,
