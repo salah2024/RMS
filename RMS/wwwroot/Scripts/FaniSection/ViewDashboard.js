@@ -507,7 +507,6 @@ function CreateBarAvordClick() {
 }
 /////
 function ViewBarAvordClick() {
-    ViewAssignedSooratVaziat();
     // منوهایی که برای نمایش به body منتقل شده‌اند، قبل از بازسازی جدول
     // به محل اصلی برگردانده شوند تا بعد از حذف ردیف، روی صفحه باقی نمانند.
     $(".action-menu").each(function () {
@@ -685,6 +684,9 @@ function ViewBarAvordClick() {
                 $("[id*=tableBody]").append(rowFree);
 
             });
+
+            // صورت‌وضعیت‌های ارجاع‌شده را در همان جدول داشبورد اضافه کن.
+            ViewAssignedSooratVaziat();
         },
         error: function (response) {
             toastr.error('مشکل در بارگذاری برآورد', 'خطا');
@@ -702,104 +704,42 @@ function ViewAssignedSooratVaziat() {
         url: "/BaravordUser/ListAssignedSooratVaziat",
         dataType: "json",
         success: function (response) {
-            var $section = $("#assignedSooratVaziatSection");
-            var $body = $("#assignedSooratVaziatBody");
-            $body.empty();
-
-            var items = response && response.success && Array.isArray(response.items)
-                ? response.items
-                : [];
-
-            if (response && response.receiverDisplay) {
-                $("#assignedSooratVaziatTitle").text(
-                    "صورت‌وضعیت‌های ارجاع‌شده به: " + response.receiverDisplay
-                );
-            }
-
-            if (items.length === 0) {
-                $section.hide();
-                return;
-            }
-
+            var items = response && response.success && Array.isArray(response.items) ? response.items : [];
             items.forEach(function (item) {
-                var $row = $("<tr>");
-                $("<td>").text(toPersianDigits(item.buNum)).appendTo($row);
-                var sooratVaziatTitle = item.buName || "";
-                if (item.contractName) {
-                    sooratVaziatTitle += " - " + item.contractName;
-                }
-                $("<td>").text(sooratVaziatTitle).appendTo($row);
-                $("<td>").text(item.workflowStepTitle || "در انتظار بررسی").appendTo($row);
-                $("<td>").text(toPersianDigits(item.buYear)).appendTo($row);
+                var title = item.buName || "";
+                if (item.contractName) title += " - " + item.contractName;
 
-                var $actions = $("<td>");
-                var $menu = $("<div>", { class: "assigned-actions-menu" });
-                var $toggle = $("<button>", {
-                    type: "button",
-                    class: "assigned-actions-toggle",
-                    title: "عملیات",
-                    html: '<i class="fa fa-ellipsis-v"></i>'
-                });
-                var $dropdown = $("<div>", { class: "assigned-actions-dropdown" });
+                var actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\'' + item.buId + '\')"><i class="fa fa-eye"></i> مشاهده</a>' +
+                    '<a href="javascript:void(0)" onclick="SubmitWorkflow(\'' + item.buId + '\',2)"><i class="fa fa-check text-success"></i> تأیید و ارجاع</a>' +
+                    '<a href="javascript:void(0)" onclick="ReturnWorkflow(\'' + item.buId + '\')"><i class="fa fa-undo text-danger"></i> عودت</a>';
 
-                $("<button>", {
-                    type: "button",
-                    html: '<i class="fa fa-eye text-primary"></i> مشاهده',
-                    click: function (e) {
-                        e.stopPropagation();
-                        $dropdown.hide();
-                        OpenWorkflow(item.buId);
-                    }
-                }).appendTo($dropdown);
+                var $row = $("<tr>", { class: "assigned-soorat-vaziat-row" });
+                $("<td>", { style: "display:none" }).text(item.buId).appendTo($row);
+                $("<td>", { width: "5%" }).text(toPersianDigits(item.buNum)).appendTo($row);
+                $("<td>", { width: "35%", style: "text-wrap:auto;" }).text(title).appendTo($row);
+                $("<td>", { width: "30%" }).appendTo($row);
+                $("<td>", { width: "10%" }).appendTo($row);
+                $("<td>", { width: "10%" }).text("صورت وضعیت").appendTo($row);
+                $("<td>", { width: "10%" }).text(toPersianDigits(item.buYear)).appendTo($row);
+                $("<td>", { class: "action-cell" }).html('<div class="action-menu"><button class="action-btn" type="button"><i class="fa fa-cogs"></i></button><div class="action-dropdown">' + actions + '</div></div>').appendTo($row);
 
-                $("<button>", {
-                    type: "button",
-                    html: '<i class="fa fa-share-square text-success"></i> تأیید و ارجاع',
-                    click: function (e) {
-                        e.stopPropagation();
-                        $dropdown.hide();
-                        SubmitWorkflow(item.buId, 2);
-                    }
-                }).appendTo($dropdown);
+                $row.attr("data-noefb", "").attr("data-can-create-soorat-vaziat", "false")
+                    .css("cursor", "pointer")
+                    .on("dblclick", function () {
+                        $("#HDFID").val(item.buId);
+                        $("#HDFBAType").val(4);
+                        $("#HDFYear").val(item.buYear);
+                        goToBarAvord(item.buName || "صورت وضعیت");
+                    });
 
-                $("<button>", {
-                    type: "button",
-                    html: '<i class="fa fa-undo text-danger"></i> عودت',
-                    click: function (e) {
-                        e.stopPropagation();
-                        $dropdown.hide();
-                        ReturnWorkflow(item.buId);
-                    }
-                }).appendTo($dropdown);
-
-                $toggle.on("click", function (e) {
-                    e.stopPropagation();
-                    $(".assigned-actions-dropdown").not($dropdown).hide();
-                    $dropdown.toggle();
-                });
-
-                $menu.append($toggle, $dropdown);
-                $actions.append($menu).appendTo($row);
-
-                $row.css("cursor", "pointer").on("dblclick", function () {
-                    $("#HDFID").val(item.buId);
-                    $("#HDFBAType").val(4);
-                    $("#HDFYear").val(item.buYear);
-                    goToBarAvord(item.buName || "صورت وضعیت");
-                });
-
-                $body.append($row);
+                $("#tableBody").append($row);
             });
-
-            $section.show();
         },
         error: function () {
-            $("#assignedSooratVaziatSection").hide();
             toastr.error("خطا در دریافت صورت‌وضعیت‌های ارجاع‌شده به کاربر.");
         }
     });
 }
-
 $(document).on("click", function () {
     $(".assigned-actions-dropdown").hide();
 });
