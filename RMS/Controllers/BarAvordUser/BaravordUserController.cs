@@ -337,62 +337,85 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (selectedUsers == null || selectedUsers.Count == 0)
             return new JsonResult(new { success = false, message = "حداقل یک پیمانکار را انتخاب کنید." });
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable);
+        Guid instanceId = Guid.Empty;
+        var strategy = _context.Database.CreateExecutionStrategy();
 
         try
         {
-            // شروع گردش و آماده‌سازی اطلاعات پیمانکاران در یک تراکنش انجام می‌شود.
-            var instanceId = await _workflowRuntimeService.StartWorkflowAsync(
-                workflow.ID,
-                entityId,
-                nameof(clsBaravordUser),
-                Guid.Parse(currentUser.Id),
-                selectedUsers);
+            await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable);
 
-
-            // آماده‌سازی داده‌های موردنیاز پیمانکاران منتخب
-            if (baravordExists != null)
+                try
                 {
-                    string NoeFBs = baravordExists.NoeFBs;
-
-                    PrePareToConvertDto PrePareToConvert = new PrePareToConvertDto
-                    {
-                        BarAvordUserId = baravordExists.ID,
-                        NoeFBs = NoeFBs,
-                        Year = baravordExists.Year
-                    };
-                    BarAvordUserCommon barAvordUserCommon = new BarAvordUserCommon();
-
-                    //List<Guid> lstUserIds = new List<Guid>();
-                    //foreach (var item in selectedUsers)
-                    //{
-                    //    lstUserIds.Add(Guid.Parse(item));
-                    //}
-
-                    string currentUserId = "";
-                    var user = await _userManager.GetUserAsync(User);
-                    if (user != null)
-                    {
-                        currentUserId = user.Id;
+                    // شروع گردش و آماده‌سازی اطلاعات پیمانکاران در یک تراکنش و واحد قابل retry انجام می‌شود.
+            
+                        var instanceId = await _workflowRuntimeService.StartWorkflowAsync(
+                            workflow.ID,
+                            entityId,
+                            nameof(clsBaravordUser),
+                            Guid.Parse(currentUser.Id),
+                            selectedUsers);
+            
+            
+                        // آماده‌سازی داده‌های موردنیاز پیمانکاران منتخب
+                        if (baravordExists != null)
+                            {
+                                string NoeFBs = baravordExists.NoeFBs;
+            
+                                PrePareToConvertDto PrePareToConvert = new PrePareToConvertDto
+                                {
+                                    BarAvordUserId = baravordExists.ID,
+                                    NoeFBs = NoeFBs,
+                                    Year = baravordExists.Year
+                                };
+                                BarAvordUserCommon barAvordUserCommon = new BarAvordUserCommon();
+            
+                                //List<Guid> lstUserIds = new List<Guid>();
+                                //foreach (var item in selectedUsers)
+                                //{
+                                //    lstUserIds.Add(Guid.Parse(item));
+                                //}
+            
+                                string currentUserId = "";
+                                var user = await _userManager.GetUserAsync(User);
+                                if (user != null)
+                                {
+                                    currentUserId = user.Id;
+                                }
+            
+            
+                                List<clsUserDetail> lstUsers = _context.UserDetails.Where(x => selectedUsers.Contains(x.UserId)).ToList();
+            
+                                Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
+                                foreach (var currentUser1 in lstUsers)
+                                {
+            
+                                    CompanyId = currentUser1.CompanyId;
+            
+                                    await barAvordUserCommon.PrePareToConvert(PrePareToConvert, _context, CompanyId, currentUserId);
+                                }
+            
+                            await _context.SaveChangesAsync();
+                        }
+            
+                        await transaction.CommitAsync();
+            
+                        return new JsonResult(new
+                        {
+                            success = true,
+                            workflowInstanceId = instanceId
+                        });
                     }
-
-
-                    List<clsUserDetail> lstUsers = _context.UserDetails.Where(x => selectedUsers.Contains(x.UserId)).ToList();
-
-                    Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
-                    foreach (var currentUser1 in lstUsers)
-                    {
-
-                        CompanyId = currentUser1.CompanyId;
-
-                        await barAvordUserCommon.PrePareToConvert(PrePareToConvert, _context, CompanyId, currentUserId);
-                    }
-
-                await _context.SaveChangesAsync();
-            }
-
-            await transaction.CommitAsync();
+            
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            });
 
             return new JsonResult(new
             {
@@ -402,7 +425,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         }
         catch (Exception ex)
         {
-            await transaction.RollbackAsync();
             return new JsonResult(new { success = false, message = ex.Message });
         }
     }
