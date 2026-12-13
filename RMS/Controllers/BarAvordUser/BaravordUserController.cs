@@ -875,6 +875,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 buNum = bu.Num,
                 buName = bu.Name,
                 buYear = bu.Year,
+                buNoeFBs = bu.NoeFBs,
                 buInsertDate = bu.InsertDateTime,
                 contractName = _context.BaravordUsers
                     .Where(contract => contract.ID == bu.ParentId)
