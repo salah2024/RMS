@@ -189,16 +189,16 @@ public class OperationController(ApplicationDbContext context) : Controller
                 .ToListAsync();
 
             var versionChain = new List<clsBaravordUser> { currentEntity };
-            var cursor = currentEntity;
+            var versionCursor = currentEntity;
 
             // حرکت از نسخه جاری به نسخه قبلی با تطبیق مالک قبلی و شماره نسخه.
-            while (cursor.UserInserter.HasValue && versionChain.Count < 20)
+            while (versionCursor.UserInserter.HasValue && versionChain.Count < 20)
             {
                 var previous = versions
                     .Where(x =>
-                        x.ID != cursor.ID &&
-                        x.UserId == cursor.UserInserter.Value &&
-                        x.Num < cursor.Num)
+                        x.ID != versionCursor.ID &&
+                        x.UserId == versionCursor.UserInserter.Value &&
+                        x.Num < versionCursor.Num)
                     .OrderByDescending(x => x.Num)
                     .ThenByDescending(x => x.InsertDateTime)
                     .FirstOrDefault();
@@ -207,7 +207,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                     break;
 
                 versionChain.Add(previous);
-                cursor = previous;
+                versionCursor = previous;
 
                 bool reachedContractorVersion = await (
                     from userRole in _context.UserRoles
