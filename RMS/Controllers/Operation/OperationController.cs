@@ -173,47 +173,61 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         if (isAssignedReceiverCopy)
         {
-            // ابتدا نسخه پیمانکار نمایش داده می‌شود.
-            var contractorVersion = await _context.BaravordUsers
+            // تمام نسخه‌های همین صورت‌وضعیت در قرارداد پیدا می‌شوند.
+            // UserInserter هر نسخه، مالک نسخه قبلی را مشخص می‌کند.
+            var versions = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
-                            x.UserId == currentEntity.UserInserter.Value &&
                             x.Name == currentEntity.Name &&
                             x.Year == currentEntity.Year &&
                             x.FromDate == currentEntity.FromDate &&
                             x.ToDate == currentEntity.ToDate &&
                             x.IsDeleted != true)
-                .OrderByDescending(x => x.InsertDateTime)
-                .FirstOrDefaultAsync();
+                .OrderBy(x => x.Num)
+                .ThenBy(x => x.InsertDateTime)
+                .ToListAsync();
 
-            if (contractorVersion != null)
+            var versionChain = new List<clsBaravordUser> { currentEntity };
+            var cursor = currentEntity;
+
+            // حرکت از نسخه جاری به نسخه قبلی با تطبیق مالک قبلی و شماره نسخه.
+            while (cursor.UserInserter.HasValue && versionChain.Count < 20)
             {
-                string contractorCaption = await GetTabOwnerDisplayAsync(contractorVersion.UserId);
-                tabs.Add(new
-                {
-                    id = contractorVersion.ID,
-                    title = contractorVersion.Name,
-                    personRole = contractorCaption,
-                    year = contractorVersion.Year,
-                    type = contractorVersion.Type.ToString(),
-                    noeFBs = contractorVersion.NoeFBs,
-                    isEditable = false
-                });
+                var previous = versions
+                    .Where(x =>
+                        x.ID != cursor.ID &&
+                        x.UserId == cursor.UserInserter.Value &&
+                        x.Num < cursor.Num)
+                    .OrderByDescending(x => x.Num)
+                    .ThenByDescending(x => x.InsertDateTime)
+                    .FirstOrDefault();
+
+                if (previous == null || versionChain.Any(x => x.ID == previous.ID))
+                    break;
+
+                versionChain.Add(previous);
+                cursor = previous;
             }
 
-            // پس از نسخه پیمانکار، نسخه ارجاع‌شده به کاربر جاری قرار می‌گیرد.
-            string receiverCaption = await GetTabOwnerDisplayAsync(currentEntity.UserId);
-            tabs.Add(new
+            versionChain.Reverse();
+
+            foreach (var version in versionChain)
             {
-                id = currentEntity.ID,
-                title = currentEntity.Name,
-                personRole = receiverCaption,
-                year = currentEntity.Year,
-                type = currentEntity.Type.ToString(),
-                noeFBs = currentEntity.NoeFBs,
-                isEditable = true
-            });
+                string ownerCaption = await GetTabOwnerDisplayAsync(version.UserId);
+                bool isCurrentVersion = version.ID == currentEntity.ID;
+
+                tabs.Add(new
+                {
+                    id = version.ID,
+                    title = version.Name,
+                    personRole = ownerCaption,
+                    year = version.Year,
+                    type = version.Type.ToString(),
+                    noeFBs = version.NoeFBs,
+                    isEditable = isCurrentVersion
+                });
+            }
         }
         else
         {
