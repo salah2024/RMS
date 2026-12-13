@@ -208,6 +208,19 @@ public class OperationController(ApplicationDbContext context) : Controller
 
                 versionChain.Add(previous);
                 cursor = previous;
+
+                bool reachedContractorVersion = await (
+                    from userRole in _context.UserRoles
+                    join role in _context.Roles on userRole.RoleId equals role.Id
+                    where userRole.UserId == previous.UserId.ToString() &&
+                          (role.NormalizedName == "PEYMANKAR" ||
+                           role.Name == "peymankar" ||
+                           role.Name == "پیمانکار")
+                    select userRole.UserId
+                ).AnyAsync();
+
+                if (reachedContractorVersion)
+                    break;
             }
 
             versionChain.Reverse();
