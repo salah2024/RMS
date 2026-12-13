@@ -206,6 +206,26 @@
 
 </style>
 
+<div class="col-12" id="assignedSooratVaziatSection" style="display:none; padding: 10px 0;">
+    <h5 id="assignedSooratVaziatTitle" style="text-align:right; padding:8px 6px; border-bottom:1px solid #6c757d;">
+        صورت‌وضعیت‌های ارجاع‌شده
+    </h5>
+    <div class="table-wrapper" style="max-height:35vh; overflow:auto;">
+        <table class="table" style="text-align:center; margin-bottom:0;">
+            <thead>
+                <tr>
+                    <th style="width:10%;">شماره</th>
+                    <th style="width:45%;">صورت‌وضعیت / قرارداد</th>
+                    <th style="width:20%;">مرحله گردش کار</th>
+                    <th style="width:15%;">سال</th>
+                    <th style="width:10%;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody id="assignedSooratVaziatBody"></tbody>
+        </table>
+    </div>
+</div>
+
 <div class="col-12" style="padding-right:0px;">
     <div class="row">
         @if (User.IsInRole("peymankar"))
