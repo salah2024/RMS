@@ -745,7 +745,19 @@ function ViewAssignedSooratVaziat() {
                 $("<td>", { style: "display:none" }).text(item.buId).appendTo($row);
                 $("<td>", { width: "5%" }).text(toPersianDigits(item.buNum)).appendTo($row);
                 $("<td>", { width: "35%", style: "text-wrap:auto;" }).text(title).appendTo($row);
-                $("<td>", { width: "30%" }).appendTo($row);
+                var noeFBNames = {
+                    "232": "راهداری",
+                    "233": "ابنیه",
+                    "234": "راه، راه‌آهن و باند فرودگاه",
+                    "235": "تأسیسات برقی",
+                    "236": "تأسیسات مکانیکی",
+                    "237": "مرمت بناهای تاریخی"
+                };
+                var noeFBText = (item.buNoeFBs || "").toString().split(",")
+                    .map(function (value) { return noeFBNames[value.trim()] || ""; })
+                    .filter(Boolean)
+                    .join(" - ");
+                $("<td>", { width: "30%" }).text(noeFBText).appendTo($row);
                 $("<td>", { width: "10%" }).appendTo($row);
                 $("<td>", { width: "10%" }).text("صورت وضعیت").appendTo($row);
                 $("<td>", { width: "10%" }).text(toPersianDigits(item.buYear)).appendTo($row);
