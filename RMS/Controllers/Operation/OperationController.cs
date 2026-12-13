@@ -136,13 +136,51 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         var tabs = new List<object>();
 
+        async Task<string> GetTabOwnerDisplayAsync(Guid ownerId)
+        {
+            string ownerIdText = ownerId.ToString();
+            var owner = await _context.Users.AsNoTracking()
+                .Where(x => x.Id == ownerIdText)
+                .Select(x => new { x.FullName, x.UserName })
+                .FirstOrDefaultAsync();
+
+            var roleNames = await (
+                from userRole in _context.UserRoles
+                join role in _context.Roles on userRole.RoleId equals role.Id
+                where userRole.UserId == ownerIdText
+                select role.Name
+            ).ToListAsync();
+
+            var roleTitles = roleNames.Select(role => (role ?? "").Trim().ToLowerInvariant() switch
+            {
+                "peymankar" => "پیمانکار",
+                "karfarma" => "کارفرما",
+                "moshaver" => "مشاور",
+                "nazer" => "ناظر",
+                "karshenasm" => "کارشناس میراث",
+                "admin" => "مدیر سیستم",
+                _ => role
+            }).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
+
+            string displayName = !string.IsNullOrWhiteSpace(owner?.FullName)
+                ? owner.FullName
+                : owner?.UserName ?? "کاربر";
+
+            return roleTitles.Count > 0
+                ? displayName + " (" + string.Join("، ", roleTitles) + ")"
+                : displayName;
+        }
+
         if (isAssignedReceiverCopy)
         {
-            // نسخه گیرنده: قابل ویرایش فقط تا زمانی که Assignment مرحله جاری فعال است.
+            string receiverCaption = await GetTabOwnerDisplayAsync(currentEntity.UserId);
+
+            // نسخه ارجاع‌شده به کاربر جاری، تب فعال و قابل ویرایش است.
             tabs.Add(new
             {
                 id = currentEntity.ID,
-                title = currentEntity.Name + " - نسخه ارجاع‌شده به من",
+                title = currentEntity.Name,
+                personRole = receiverCaption,
                 year = currentEntity.Year,
                 type = currentEntity.Type.ToString(),
                 noeFBs = currentEntity.NoeFBs,
@@ -165,10 +203,12 @@ public class OperationController(ApplicationDbContext context) : Controller
 
             if (contractorVersion != null)
             {
+                string contractorCaption = await GetTabOwnerDisplayAsync(contractorVersion.UserId);
                 tabs.Add(new
                 {
                     id = contractorVersion.ID,
-                    title = contractorVersion.Name + " - نسخه پیمانکار",
+                    title = contractorVersion.Name,
+                    personRole = contractorCaption,
                     year = contractorVersion.Year,
                     type = contractorVersion.Type.ToString(),
                     noeFBs = contractorVersion.NoeFBs,
