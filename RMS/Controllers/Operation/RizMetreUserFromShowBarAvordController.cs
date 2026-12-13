@@ -104,113 +104,127 @@ public class RizMetreUserFromShowBarAvordController(ApplicationDbContext _contex
         {
             FBShomareh = fehrestBahaItemsReplace.FBShomarehMain;
         }
-        await using var transaction = await context.Database.BeginTransactionAsync();
+        var strategy = context.Database.CreateExecutionStrategy();
 
-        clsFB? FB = await _context.FBs
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.BarAvordId == BarAvordId
-                && x.NoeFBId == NoeFBId
-                && x.Shomareh == FBShomareh);
-
-        decimal dBahayeVahed = 0;
-        decimal ItemZarib = 1;
-
-
-        clsFehrestBaha? fehrestBaha = await _context.FehrestBahas
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Sal == Year
-                && x.NoeFB == NoeFBId
-                && x.Shomareh == FBShomareh);
-        if (fehrestBaha != null)
+        return await strategy.ExecuteAsync(async () =>
         {
-            dBahayeVahed = decimal.Parse((fehrestBaha.BahayeVahed != null && fehrestBaha.BahayeVahed != "") ? fehrestBaha.BahayeVahed : "0");
-        }
+            await using var transaction = await context.Database.BeginTransactionAsync();
 
-        Guid FBId = new Guid();
-        if (FB == null)
-        {
-            clsFB newFB = new clsFB();
-            newFB.ID = Guid.NewGuid();
-            newFB.BarAvordId = BarAvordId;
-            newFB.Shomareh = FBShomareh;
-            newFB.BahayeVahedZarib = 0;
-            newFB.NoeFBId = NoeFBId;
-            _context.FBs.Add(newFB);
-            FBId = newFB.ID;
-        }
-        else
-        {
-            FBId = FB.ID;
-            if (FB.BahayeVahedNew != 0)
+            try
             {
-                dBahayeVahed = FB.BahayeVahedNew;
-                ItemZarib = FB.ItemZarib == null ? 1 : FB.ItemZarib.Value;
+        
+                clsFB? FB = await _context.FBs
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.BarAvordId == BarAvordId
+                        && x.NoeFBId == NoeFBId
+                        && x.Shomareh == FBShomareh);
+        
+                decimal dBahayeVahed = 0;
+                decimal ItemZarib = 1;
+        
+        
+                clsFehrestBaha? fehrestBaha = await _context.FehrestBahas
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Sal == Year
+                        && x.NoeFB == NoeFBId
+                        && x.Shomareh == FBShomareh);
+                if (fehrestBaha != null)
+                {
+                    dBahayeVahed = decimal.Parse((fehrestBaha.BahayeVahed != null && fehrestBaha.BahayeVahed != "") ? fehrestBaha.BahayeVahed : "0");
+                }
+        
+                Guid FBId = new Guid();
+                if (FB == null)
+                {
+                    clsFB newFB = new clsFB();
+                    newFB.ID = Guid.NewGuid();
+                    newFB.BarAvordId = BarAvordId;
+                    newFB.Shomareh = FBShomareh;
+                    newFB.BahayeVahedZarib = 0;
+                    newFB.NoeFBId = NoeFBId;
+                    _context.FBs.Add(newFB);
+                    FBId = newFB.ID;
+                }
+                else
+                {
+                    FBId = FB.ID;
+                    if (FB.BahayeVahedNew != 0)
+                    {
+                        dBahayeVahed = FB.BahayeVahedNew;
+                        ItemZarib = FB.ItemZarib == null ? 1 : FB.ItemZarib.Value;
+                    }
+                }
+        
+                clsRizMetreUsers? RizMetreUser = await context.RizMetreUserses.Where(x => x.FBId == FBId).OrderByDescending(x => x.Shomareh).FirstOrDefaultAsync();
+                long Shomareh = 0;
+                if (RizMetreUser != null)
+                    Shomareh = RizMetreUser.Shomareh + 1;
+                else
+                    Shomareh = 1;
+        
+                clsRizMetreUsers RizMetre = new clsRizMetreUsers();
+                RizMetre.ID = Guid.NewGuid();
+                RizMetre.Shomareh = Shomareh;
+                RizMetre.ShomarehNew = Shomareh.ToString();
+                RizMetre.TajmieItem = TajmieItem;
+                RizMetre.Sharh = Sharh;
+                RizMetre.Tedad = Tedad;
+                RizMetre.Tool = Tool;
+                RizMetre.Arz = Arz;
+                RizMetre.Ertefa = Ertefa;
+                RizMetre.Vazn = Vazn;
+                RizMetre.Des = Des;
+                RizMetre.FBId = FBId;
+                RizMetre.OperationsOfHamlId = 1;
+                RizMetre.Type = "1";
+                RizMetre.ForItem = null;
+                RizMetre.UseItem = "";
+                RizMetre.LevelNumber = 1;
+                RizMetre.InsertDateTime = Now;
+        
+        
+                RizMetre.MeghdarJoz = dMeghdarJoz;
+        
+                context.RizMetreUserses.Add(RizMetre);
+        
+        
+                    /////////////
+                    ///درج حمل///
+                    /////////////
+                    ///
+        
+                    ///درج ریز متره
+                    SaveHamlDto requestSaveHaml = new SaveHamlDto
+                    {
+                        BarAvordUserId = Request.BarAvordUserId,
+                        SourceRizMetreId = RizMetre.ID,
+                        Year = Year,
+                        ItemFBShomareh = FBShomareh,
+                        NoeFBId = NoeFBId,
+                        //BarAvordHamlId = gBarAvordHamlId,
+                        Shomareh = Shomareh,
+                        MeghdarJoz = dMeghdarJoz,
+                        LevelNumber = 1,
+                    };
+                    await HamlCommon.SaveHaml(requestSaveHaml, context, saveChanges: false);
+        
+                    await context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+        
+                    decimal dSumMeghdarJoz = await _context.FBs.AsNoTracking()
+                        .Where(x => x.ID == FBId)
+                        .Select(x => x.SumRizMetre ?? 0m)
+                        .FirstOrDefaultAsync();
+                    decimal? dBahayeItem = dSumMeghdarJoz * dBahayeVahed * ItemZarib;
+        
+                    return new JsonResult("OK_" + dMeghdarJoz + "_" + dSumMeghdarJoz + "_" + dBahayeItem + "_" + FBId);
             }
-        }
-
-        clsRizMetreUsers? RizMetreUser = await context.RizMetreUserses.Where(x => x.FBId == FBId).OrderByDescending(x => x.Shomareh).FirstOrDefaultAsync();
-        long Shomareh = 0;
-        if (RizMetreUser != null)
-            Shomareh = RizMetreUser.Shomareh + 1;
-        else
-            Shomareh = 1;
-
-        clsRizMetreUsers RizMetre = new clsRizMetreUsers();
-        RizMetre.ID = Guid.NewGuid();
-        RizMetre.Shomareh = Shomareh;
-        RizMetre.ShomarehNew = Shomareh.ToString();
-        RizMetre.TajmieItem = TajmieItem;
-        RizMetre.Sharh = Sharh;
-        RizMetre.Tedad = Tedad;
-        RizMetre.Tool = Tool;
-        RizMetre.Arz = Arz;
-        RizMetre.Ertefa = Ertefa;
-        RizMetre.Vazn = Vazn;
-        RizMetre.Des = Des;
-        RizMetre.FBId = FBId;
-        RizMetre.OperationsOfHamlId = 1;
-        RizMetre.Type = "1";
-        RizMetre.ForItem = null;
-        RizMetre.UseItem = "";
-        RizMetre.LevelNumber = 1;
-        RizMetre.InsertDateTime = Now;
-
-
-        RizMetre.MeghdarJoz = dMeghdarJoz;
-
-        context.RizMetreUserses.Add(RizMetre);
-
-
-            /////////////
-            ///درج حمل///
-            /////////////
-            ///
-
-            ///درج ریز متره
-            SaveHamlDto requestSaveHaml = new SaveHamlDto
+            catch
             {
-                BarAvordUserId = Request.BarAvordUserId,
-                SourceRizMetreId = RizMetre.ID,
-                Year = Year,
-                ItemFBShomareh = FBShomareh,
-                NoeFBId = NoeFBId,
-                //BarAvordHamlId = gBarAvordHamlId,
-                Shomareh = Shomareh,
-                MeghdarJoz = dMeghdarJoz,
-                LevelNumber = 1,
-            };
-            await HamlCommon.SaveHaml(requestSaveHaml, context, saveChanges: false);
-
-            await context.SaveChangesAsync();
-            await transaction.CommitAsync();
-
-            decimal dSumMeghdarJoz = await _context.FBs.AsNoTracking()
-                .Where(x => x.ID == FBId)
-                .Select(x => x.SumRizMetre ?? 0m)
-                .FirstOrDefaultAsync();
-            decimal? dBahayeItem = dSumMeghdarJoz * dBahayeVahed * ItemZarib;
-
-        return new JsonResult("OK_" + dMeghdarJoz + "_" + dSumMeghdarJoz + "_" + dBahayeItem + "_" + FBId);
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
     }
 
     public async Task<JsonResult> GetJameCurrentFasl([FromBody] JameCurrentFaslDto Request)
