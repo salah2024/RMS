@@ -836,6 +836,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
         Guid currentUserId = Guid.Parse(currentUser.Id);
+        var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
+        string receiverDisplay = string.IsNullOrWhiteSpace(currentUser.UserName)
+            ? currentUser.Id
+            : currentUser.UserName;
+        if (currentUserRoles.Count > 0)
+            receiverDisplay += " (" + string.Join("، ", currentUserRoles) + ")";
 
         var items = await _context.BaravordUsers
             .AsNoTracking()
@@ -876,7 +882,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             })
             .ToListAsync();
 
-        return new JsonResult(new { success = true, items });
+        return new JsonResult(new { success = true, receiverDisplay, items });
     }
 
     [HttpPost]
