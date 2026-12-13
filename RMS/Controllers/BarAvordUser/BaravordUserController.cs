@@ -501,9 +501,12 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             });
         }
 
+        Guid currentUserId = Guid.Parse(currentUser.Id);
+
         var sooratVaziat = await _context.BaravordUsers
             .FirstOrDefaultAsync(x =>
                 x.ID == id &&
+                x.UserId == currentUserId &&
                 x.Type == NoeBarAvord.SooratVaziat &&
                 (x.IsDeleted == false || x.IsDeleted == null));
 
@@ -512,11 +515,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             return new JsonResult(new
             {
                 success = false,
-                message = "صورت‌وضعیت موردنظر یافت نشد."
+                message = "صورت‌وضعیت متعلق به پیمانکار جاری یافت نشد."
             });
         }
-
-        Guid currentUserId = Guid.Parse(currentUser.Id);
 
         var canAccessContract = await _context.BaravordUsers.AnyAsync(x =>
             x.ID == sooratVaziat.ParentId.Value &&
@@ -537,6 +538,18 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             });
         }
 
+        // فقط آخرین نسخه قابل ویرایش پیمانکار اجازه ارجاع دارد.
+        // پس از ایجاد کپی برای گیرنده، همین شرط از ارجاع مجدد نسخه اصلی جلوگیری می‌کند.
+        if (await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, sooratVaziat.ID))
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                alreadySent = true,
+                message = "این صورت‌وضعیت قبلاً ارجاع شده یا دیگر نسخه قابل ویرایش پیمانکار نیست."
+            });
+        }
+
         var strategy = _context.Database.CreateExecutionStrategy();
 
         try
@@ -545,119 +558,93 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             {
                 await using var transaction = await _context.Database.BeginTransactionAsync(
                     System.Data.IsolationLevel.Serializable);
-            // اگر برای این صورت‌وضعیت Projection وجود دارد، از ساخت گردش تکراری جلوگیری کن.
-            var currentProjection = await _context.BarAvordProjectionWorkFlows
-                .Where(x =>
-                    x.BarAvordUserId == sooratVaziat.ID &&
-                    x.IsDeleted != true)
-                .OrderByDescending(x => x.InsertDateTime)
-                .FirstOrDefaultAsync();
 
-            if (currentProjection != null)
-            {
-                if (currentProjection.IsComplete)
+                // کنترل مجدد داخل تراکنش برای جلوگیری از ارجاع هم‌زمان و ساخت چند کپی.
+                var currentProjection = await _context.BarAvordProjectionWorkFlows
+                    .Where(x =>
+                        x.BarAvordUserId == sooratVaziat.ID &&
+                        x.IsDeleted != true)
+                    .OrderByDescending(x => x.InsertDateTime)
+                    .FirstOrDefaultAsync();
+
+                if (currentProjection != null)
                 {
                     await transaction.RollbackAsync();
                     return new JsonResult(new
                     {
                         success = false,
-                        message = "گردش این صورت‌وضعیت قبلاً تکمیل شده است."
+                        alreadySent = true,
+                        message = "برای این صورت‌وضعیت قبلاً گردش ایجاد شده است."
                     });
                 }
 
-                var runningInstance = await _context.WorkflowInstances
-                    .Include(x => x.Workflow)
+                var workflow = await _context.Workflows
                     .Where(x =>
-                        x.EntityId == sooratVaziat.ID &&
-                        x.EntityType == nameof(clsBaravordUser) &&
-                        x.Workflow.proccesType == currentProjection.proccesType &&
-                        x.Status == WorkflowInstanceStatus.Running)
-                    .OrderByDescending(x => x.InsertDateTime)
+                        x.proccesType == ProccesType.SooratVaziat &&
+                        x.IsActive &&
+                        x.IsDeleted != true)
+                    .OrderByDescending(x => x.IsDefault)
+                    .ThenByDescending(x => x.InsertDateTime)
                     .FirstOrDefaultAsync();
 
-                if (runningInstance != null)
+                if (workflow == null)
                 {
                     await transaction.RollbackAsync();
                     return new JsonResult(new
                     {
-                        success = true,
-                        alreadySent = true,
-                        message = "این صورت‌وضعیت قبلاً به گردش کار ارجاع شده است."
+                        success = false,
+                        message = "گردش کار فعالی برای صورت‌وضعیت تعریف نشده است."
                     });
                 }
 
-                await transaction.RollbackAsync();
-                return new JsonResult(new
+                var firstStep = await _context.WorkflowSteps
+                    .Include(x => x.Users)
+                    .Include(x => x.Roles)
+                    .Where(x =>
+                        x.WorkflowId == workflow.ID &&
+                        x.IsDeleted != true)
+                    .OrderBy(x => x.Order)
+                    .ThenBy(x => x.InsertDateTime)
+                    .FirstOrDefaultAsync();
+
+                if (firstStep == null)
                 {
-                    success = false,
-                    message = "Projection فعال وجود دارد، اما اجرای فعالی برای آن پیدا نشد. برای جلوگیری از ارجاع تکراری، عملیات انجام نشد."
-                });
-            }
+                    await transaction.RollbackAsync();
+                    return new JsonResult(new
+                    {
+                        success = false,
+                        message = "مرحله اول گردش صورت‌وضعیت تعریف نشده است."
+                    });
+                }
 
-            // نوع فرآیند صورت‌وضعیت برابر ProccesType.SooratVaziat است.
-            var workflow = await _context.Workflows
-                .Where(x =>
-                    x.proccesType == ProccesType.SooratVaziat &&
-                    x.IsActive &&
-                    x.IsDeleted != true)
-                .OrderByDescending(x => x.IsDefault)
-                .ThenByDescending(x => x.InsertDateTime)
-                .FirstOrDefaultAsync();
-
-            if (workflow == null)
-            {
-                await transaction.RollbackAsync();
-                return new JsonResult(new
-                {
-                    success = false,
-                    message = "گردش کار فعالی برای صورت‌وضعیت تعریف نشده است."
-                });
-            }
-
-            var firstStep = await _context.WorkflowSteps
-                .Include(x => x.Users)
-                .Include(x => x.Roles)
-                .Where(x =>
-                    x.WorkflowId == workflow.ID &&
-                    x.IsDeleted != true)
-                .OrderBy(x => x.Order)
-                .ThenBy(x => x.InsertDateTime)
-                .FirstOrDefaultAsync();
-
-            if (firstStep == null)
-            {
-                await transaction.RollbackAsync();
-                return new JsonResult(new
-                {
-                    success = false,
-                    message = "مرحله اول گردش صورت‌وضعیت تعریف نشده است."
-                });
-            }
-
-            // اگر مرحله اول انتخاب گیرنده دارد، اولین کاربر مجازِ تعریف‌شده
-            // در همان مرحله انتخاب می‌شود تا ارجاع بدون پنجره انتخاب انجام شود.
-            List<string>? selectedUsers = null;
-            if (firstStep.NeedSelectReceiver)
-            {
-                var firstReceiver = firstStep.Users
+                // گیرنده از اولین مرحله فعال گردش انتخاب می‌شود.
+                string? firstReceiver = firstStep.Users
                     .OrderBy(x => x.InsertDateTime)
                     .ThenBy(x => x.UserId)
                     .Select(x => x.UserId)
                     .FirstOrDefault();
 
-                if (string.IsNullOrWhiteSpace(firstReceiver))
-                {
-                    var roleIds = firstStep.Roles
-                        .Select(x => x.RoleId)
-                        .Where(x => !string.IsNullOrWhiteSpace(x))
-                        .Distinct()
-                        .ToList();
+                List<string>? selectedUsers = null;
 
-                    firstReceiver = await _context.UserRoles
-                        .Where(x => roleIds.Contains(x.RoleId))
-                        .OrderBy(x => x.UserId)
-                        .Select(x => x.UserId)
-                        .FirstOrDefaultAsync();
+                if (firstStep.NeedSelectReceiver)
+                {
+                    if (string.IsNullOrWhiteSpace(firstReceiver))
+                    {
+                        var roleIds = firstStep.Roles
+                            .Select(x => x.RoleId)
+                            .Where(x => !string.IsNullOrWhiteSpace(x))
+                            .Distinct()
+                            .ToList();
+
+                        firstReceiver = await _context.UserRoles
+                            .Where(x => roleIds.Contains(x.RoleId))
+                            .OrderBy(x => x.UserId)
+                            .Select(x => x.UserId)
+                            .FirstOrDefaultAsync();
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(firstReceiver))
+                        selectedUsers = new List<string> { firstReceiver };
                 }
 
                 if (string.IsNullOrWhiteSpace(firstReceiver))
@@ -666,52 +653,161 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     return new JsonResult(new
                     {
                         success = false,
-                        message = "برای مرحله اول گردش، گیرنده‌ای تعریف نشده است."
+                        message = "برای اولین مرحله گردش، کاربر گیرنده مشخص نشده است."
                     });
                 }
 
-                selectedUsers = new List<string> { firstReceiver };
-            }
+                var receiverId = Guid.Parse(firstReceiver);
+                var contractId = sooratVaziat.ParentId.Value;
+                var now = DateTime.Now;
 
-            // StartWorkflowAsync، Projection جاری، نمونه گردش و Assignment مرحله اول
-            // را در همین تراکنش ایجاد می‌کند و دسترسی گیرندگان را نیز تنظیم می‌کند.
-            var workflowInstanceId = await _workflowRuntimeService.StartWorkflowAsync(
-                workflow.ID,
-                sooratVaziat.ID,
-                nameof(clsBaravordUser),
-                currentUserId,
-                selectedUsers);
+                // نسخه ارجاعی، رکوردی مستقل با مالکیت اولین گیرنده است.
+                // شماره آن از تمام نسخه‌های همان قرارداد بزرگ‌تر است؛ در نتیجه نسخه پیمانکار
+                // با منطق فعلی ContractorBarAvordEditGuard از حالت ویرایش خارج می‌شود.
+                long nextNum = await _context.BaravordUsers
+                    .Where(x =>
+                        x.ParentId == contractId &&
+                        x.Type == NoeBarAvord.SooratVaziat &&
+                        x.IsDeleted != true)
+                    .MaxAsync(x => (long?)x.Num) ?? 0;
 
-            var projection = await _context.BarAvordProjectionWorkFlows
-                .SingleOrDefaultAsync(x =>
-                    x.BarAvordUserId == sooratVaziat.ID &&
-                    x.proccesType == ProccesType.SooratVaziat &&
-                    !x.IsComplete &&
-                    x.IsDeleted != true);
+                var receiverCopy = new clsBaravordUser
+                {
+                    ID = Guid.NewGuid(),
+                    UserId = receiverId,
+                    Num = nextNum + 1,
+                    Type = NoeBarAvord.SooratVaziat,
+                    ParentId = contractId,
+                    Name = sooratVaziat.Name,
+                    Year = sooratVaziat.Year,
+                    NoeFBs = sooratVaziat.NoeFBs,
+                    FromDate = sooratVaziat.FromDate,
+                    ToDate = sooratVaziat.ToDate,
+                    InsertDateTime = now,
+                    UserInserter = currentUserId,
+                    IsDeleted = false
+                };
 
-            if (projection == null)
-                throw new Exception("Projection جاری صورت‌وضعیت پس از آغاز گردش ایجاد نشد.");
+                _context.BaravordUsers.Add(receiverCopy);
 
-            var firstAssignments = await _context.WorkflowAssignments
-                .Where(x =>
-                    x.WorkflowInstanceId == workflowInstanceId &&
-                    x.WorkflowStepId == firstStep.ID &&
-                    !x.IsCompleted)
-                .Select(x => x.UserId)
-                .Distinct()
-                .ToListAsync();
+                // کپی مستقل ردیف‌های اصلی فهرست بها؛ شناسه‌های نسخه جدید مجزا هستند.
+                var sourceFBs = await _context.FBs
+                    .AsNoTracking()
+                    .Where(x => x.BarAvordId == sooratVaziat.ID)
+                    .ToListAsync();
 
-            if (firstAssignments.Count == 0)
-                throw new Exception("برای مرحله اول گردش، گیرنده‌ای تعیین نشده است.");
+                foreach (var item in sourceFBs)
+                {
+                    _context.FBs.Add(new clsFB
+                    {
+                        ID = Guid.NewGuid(),
+                        BarAvordId = receiverCopy.ID,
+                        NoeFBId = item.NoeFBId,
+                        Shomareh = item.Shomareh,
+                        BahayeVahedZarib = item.BahayeVahedZarib,
+                        ItemZarib = item.ItemZarib,
+                        BahayeVahedSharh = item.BahayeVahedSharh,
+                        BahayeVahedNew = item.BahayeVahedNew,
+                        SumRizMetre = item.SumRizMetre,
+                        InsertDateTime = now,
+                        UserInserter = currentUserId
+                    });
+                }
 
-            await transaction.CommitAsync();
+                // کپی مستقل آیتم‌های ستاره‌دار؛ ریزمتره‌ها به‌صورت رکورد مشترک منتقل نمی‌شوند.
+                var sourceStars = await _context.ItemFBStars
+                    .AsNoTracking()
+                    .Where(x => x.BaravordId == sooratVaziat.ID)
+                    .ToListAsync();
 
-            return new JsonResult(new
-            {
-                success = true,
-                alreadySent = false,
-                message = "صورت‌وضعیت با موفقیت به مرحله اول گردش ارجاع شد."
-            });
+                foreach (var item in sourceStars)
+                {
+                    _context.ItemFBStars.Add(new clsItemFBStar
+                    {
+                        ID = Guid.NewGuid(),
+                        BaravordId = receiverCopy.ID,
+                        NoeFBId = item.NoeFBId,
+                        Shomareh = item.Shomareh,
+                        BahayeVahed = item.BahayeVahed,
+                        VahedId = item.VahedId,
+                        Sharh = item.Sharh,
+                        blnKharidTajhizat = item.blnKharidTajhizat,
+                        ItemZaribStar = item.ItemZaribStar,
+                        InsertDateTime = now,
+                        UserInserter = currentUserId
+                    });
+                }
+
+                var sourceBalaSari = await _context.BaravordZaribBalaSaris
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.BaravordId == sooratVaziat.ID);
+
+                if (sourceBalaSari != null)
+                {
+                    _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
+                    {
+                        BaravordId = receiverCopy.ID,
+                        Monaghese = sourceBalaSari.Monaghese,
+                        Tarh = sourceBalaSari.Tarh
+                    });
+                }
+
+                var sourceManteghe = await _context.BaravordZaribManteghes
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.BaravordId == sooratVaziat.ID);
+
+                if (sourceManteghe != null)
+                {
+                    _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
+                    {
+                        BaravordId = receiverCopy.ID,
+                        OstanId = sourceManteghe.OstanId,
+                        ShahrId = sourceManteghe.ShahrId,
+                        BakhshId = sourceManteghe.BakhshId
+                    });
+                }
+
+                // گردش روی کپی اجرا می‌شود، نه روی نسخه اصلی پیمانکار.
+                var workflowInstanceId = await _workflowRuntimeService.StartWorkflowAsync(
+                    workflow.ID,
+                    receiverCopy.ID,
+                    nameof(clsBaravordUser),
+                    currentUserId,
+                    selectedUsers);
+
+                var projection = await _context.BarAvordProjectionWorkFlows
+                    .SingleOrDefaultAsync(x =>
+                        x.BarAvordUserId == receiverCopy.ID &&
+                        x.proccesType == ProccesType.SooratVaziat &&
+                        !x.IsComplete &&
+                        x.IsDeleted != true);
+
+                if (projection == null)
+                    throw new Exception("Projection گردش برای نسخه ارجاعی ایجاد نشد.");
+
+                var firstAssignments = await _context.WorkflowAssignments
+                    .Where(x =>
+                        x.WorkflowInstanceId == workflowInstanceId &&
+                        x.WorkflowStepId == firstStep.ID &&
+                        !x.IsCompleted)
+                    .Select(x => x.UserId)
+                    .Distinct()
+                    .ToListAsync();
+
+                if (firstAssignments.Count == 0 ||
+                    !firstAssignments.Contains(firstReceiver))
+                    throw new Exception("ارجاع نسخه کپی‌شده به اولین گیرنده گردش انجام نشد.");
+
+                await transaction.CommitAsync();
+
+                return new JsonResult(new
+                {
+                    success = true,
+                    alreadySent = false,
+                    copyId = receiverCopy.ID,
+                    receiverUserId = firstReceiver,
+                    message = "نسخه مستقل صورت‌وضعیت ایجاد و به اولین گیرنده گردش ارجاع شد. نسخه پیمانکار قفل شد."
+                });
             });
         }
         catch (Exception ex)
@@ -775,7 +871,18 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                   BUType = BU.Type,
                                   FromDate = BU.FromDate,
                                   ToDate = BU.ToDate,
-                                  CanEdit = !_context.BarAvordProjectionWorkFlows
+                                  CanEdit =
+                                      _context.BaravordUsers
+                                          .Where(x =>
+                                              x.ParentId == BU.ParentId &&
+                                              x.Type == NoeBarAvord.SooratVaziat &&
+                                              x.IsDeleted != true)
+                                          .OrderByDescending(x => x.Num)
+                                          .ThenByDescending(x => x.InsertDateTime)
+                                          .Select(x => x.ID)
+                                          .FirstOrDefault() == BU.ID
+                                      &&
+                                      !_context.BarAvordProjectionWorkFlows
                                           .Where(p => p.BarAvordUserId == BU.ID && p.IsDeleted != true)
                                           .OrderByDescending(p => p.InsertDateTime)
                                           .Select(p => p.IsComplete)
