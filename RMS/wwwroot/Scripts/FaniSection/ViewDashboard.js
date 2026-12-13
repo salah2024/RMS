@@ -732,7 +732,7 @@ function ViewAssignedSooratVaziat() {
                         goToBarAvord(item.buName || "صورت وضعیت");
                     });
 
-                $("#tableBody").append($row);
+                $("[id*=tableBody]").append($row);
             });
         },
         error: function () {
