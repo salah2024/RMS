@@ -724,8 +724,11 @@ function ViewAssignedSooratVaziat() {
             items.forEach(function (item) {
                 var $row = $("<tr>");
                 $("<td>").text(toPersianDigits(item.buNum)).appendTo($row);
-                $("<td>").text(item.buName || "").appendTo($row);
-                $("<td>").text(item.contractName || "").appendTo($row);
+                var sooratVaziatTitle = item.buName || "";
+                if (item.contractName) {
+                    sooratVaziatTitle += " - " + item.contractName;
+                }
+                $("<td>").text(sooratVaziatTitle).appendTo($row);
                 $("<td>").text(item.workflowStepTitle || "در انتظار بررسی").appendTo($row);
                 $("<td>").text(toPersianDigits(item.buYear)).appendTo($row);
 
