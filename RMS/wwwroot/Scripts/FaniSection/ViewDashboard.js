@@ -539,6 +539,13 @@ function ViewBarAvordClick() {
 
             $.each(response, function () {
 
+                // نسخه صورت‌وضعیت ارجاع‌شده ممکن است از مسیر دسترسی عمومی هم
+                // در List برگردد؛ نمایش آن فقط از endpoint اختصاصی انجام می‌شود
+                // تا عنوان قرارداد والد دوبار/بدون نام قرارداد درج نشود.
+                if (Number($(this)[0].buType) === 4) {
+                    return;
+                }
+
                 let actions = "";
 
                 debugger;
