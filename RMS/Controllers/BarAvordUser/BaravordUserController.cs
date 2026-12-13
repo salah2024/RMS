@@ -351,7 +351,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 {
                     // شروع گردش و آماده‌سازی اطلاعات پیمانکاران در یک تراکنش و واحد قابل retry انجام می‌شود.
             
-                        var instanceId = await _workflowRuntimeService.StartWorkflowAsync(
+                        instanceId = await _workflowRuntimeService.StartWorkflowAsync(
                             workflow.ID,
                             entityId,
                             nameof(clsBaravordUser),
