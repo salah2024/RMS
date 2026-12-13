@@ -1531,27 +1531,27 @@ function GetSooratVaziat(buId) {
 
         <div class="action-dropdown">
 
-        <a href="javascript:void(0)"
-               onclick="SendToNazer(this)"
-               data-id="${$(this)[0].buId}">
-                <i class="fa fa-share-square text-primary"></i>
-                تایید و ارجاع
-            </a>
-
             ${$(this)[0].canEdit ? `
+                <a href="javascript:void(0)"
+                   onclick="SendToNazer(this)"
+                   data-id="${$(this)[0].buId}">
+                    <i class="fa fa-share-square text-primary"></i>
+                    تایید و ارجاع
+                </a>
+
                 <a href="javascript:void(0)"
                    onclick="EditSooratVaziat(this,'${$(this)[0].buId}')">
                     <i class="fa fa-pencil text-primary"></i>
                     ویرایش
                 </a>
-            ` : ''}
 
-            <a href="javascript:void(0)"
-               onclick="Delete(this)"
-               data-id="${$(this)[0].buId}">
-                <i class="fa fa-trash text-danger"></i>
-                حذف
-            </a>
+                <a href="javascript:void(0)"
+                   onclick="Delete(this)"
+                   data-id="${$(this)[0].buId}">
+                    <i class="fa fa-trash text-danger"></i>
+                    حذف
+                </a>
+            ` : ''}
         </div>
     </div>
 </td>
