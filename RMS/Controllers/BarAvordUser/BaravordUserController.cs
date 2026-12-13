@@ -824,6 +824,61 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         }
     }
 
+    /// <summary>
+    /// صورت‌وضعیت‌هایی که در حال حاضر در گردش کار به کاربر جاری ارجاع شده‌اند.
+    /// این فهرست مستقل از فهرست برآوردها و قراردادهای متعلق به پیمانکار است.
+    /// </summary>
+    [HttpGet]
+    public async Task<JsonResult> ListAssignedSooratVaziat()
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null)
+            return new JsonResult(new { success = false, items = Array.Empty<object>() });
+
+        Guid currentUserId = Guid.Parse(currentUser.Id);
+
+        var items = await _context.BaravordUsers
+            .AsNoTracking()
+            .Where(bu =>
+                bu.Type == NoeBarAvord.SooratVaziat &&
+                bu.UserId == currentUserId &&
+                bu.IsDeleted != true &&
+                _context.WorkflowAssignments.Any(a =>
+                    a.UserId == currentUser.Id &&
+                    !a.IsCompleted &&
+                    a.WorkflowInstance.EntityId == bu.ID &&
+                    a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                    a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                    a.WorkflowInstance.Status == WorkflowInstanceStatus.Running))
+            .OrderByDescending(bu => bu.InsertDateTime)
+            .Select(bu => new
+            {
+                buId = bu.ID,
+                buNum = bu.Num,
+                buName = bu.Name,
+                buYear = bu.Year,
+                buInsertDate = bu.InsertDateTime,
+                contractName = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId)
+                    .Select(contract => contract.Name)
+                    .FirstOrDefault(),
+                workflowStepTitle = _context.WorkflowAssignments
+                    .Where(a =>
+                        a.UserId == currentUser.Id &&
+                        !a.IsCompleted &&
+                        a.WorkflowInstance.EntityId == bu.ID &&
+                        a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                        a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                        a.WorkflowInstance.Status == WorkflowInstanceStatus.Running)
+                    .OrderByDescending(a => a.WorkflowInstance.InsertDateTime)
+                    .Select(a => a.WorkflowInstance.CurrentStep.Title)
+                    .FirstOrDefault()
+            })
+            .ToListAsync();
+
+        return new JsonResult(new { success = true, items });
+    }
+
     [HttpPost]
     public async Task<JsonResult> ListSooratVaziat([FromBody] ListSooratVaziatDto request)
     {
