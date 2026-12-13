@@ -710,6 +710,10 @@ function ViewAssignedSooratVaziat() {
                 ? response.items
                 : [];
 
+            if (response && response.receiverDisplay) {
+                $section.find("h4").text("صورت‌وضعیت‌های ارجاع‌شده به: " + response.receiverDisplay);
+            }
+
             if (items.length === 0) {
                 $section.hide();
                 return;
