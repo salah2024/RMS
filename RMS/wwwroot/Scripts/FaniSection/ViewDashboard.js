@@ -654,8 +654,10 @@ function ViewBarAvordClick() {
                 // }
 
 
+                var insertDate = $(this)[0].buInsertDate;
+                var sortDate = insertDate ? new Date(insertDate).getTime() : 0;
                 var row =
-                    $(`<tr data-noefb="${$(this)[0].buNoeFB || ''}" data-can-create-soorat-vaziat="${$(this)[0].canCreateSooratVaziat ? 'true' : 'false'}" onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(${$(this)[0].buType},'${$(this)[0].buName}')">
+                    $(`<tr data-sort-date="${Number.isFinite(sortDate) ? sortDate : 0}" data-noefb="${$(this)[0].buNoeFB || ''}" data-can-create-soorat-vaziat="${$(this)[0].canCreateSooratVaziat ? 'true' : 'false'}" onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(${$(this)[0].buType},'${$(this)[0].buName}')">
                 <td style='display:none'></td>
                 <td width="5%"></td>
                 <td width="35%" style="text-wrap:auto;"></td>
@@ -690,7 +692,7 @@ function ViewBarAvordClick() {
                 row.find("td:nth-child(8)").html($(this)[0].buNoeFB);
                 $("[id*=tableBody]").append(row);
 
-                var rowFree = $(`<tr>
+                var rowFree = $(`<tr data-sort-date="${Number.isFinite(sortDate) ? sortDate : 0}">
                     <td colspan="8" style="background-color: #efd4f7;padding:0px !important;">
                     <div style="display:none;margin: 5px;" id="divSooratVaziat_${$(this)[0].buId}">
                     </div>
@@ -735,7 +737,11 @@ function ViewAssignedSooratVaziat() {
                     '<a href="javascript:void(0)" onclick="SubmitWorkflow(\'' + item.buId + '\',2)"><i class="fa fa-check text-success"></i> تأیید و ارجاع</a>' +
                     '<a href="javascript:void(0)" onclick="ReturnWorkflow(\'' + item.buId + '\')"><i class="fa fa-undo text-danger"></i> عودت</a>';
 
-                var $row = $("<tr>", { class: "assigned-soorat-vaziat-row" });
+                var insertDate = item.buInsertDate ? new Date(item.buInsertDate).getTime() : 0;
+                var $row = $("<tr>", {
+                    class: "assigned-soorat-vaziat-row",
+                    "data-sort-date": Number.isFinite(insertDate) ? insertDate : 0
+                });
                 $("<td>", { style: "display:none" }).text(item.buId).appendTo($row);
                 $("<td>", { width: "5%" }).text(toPersianDigits(item.buNum)).appendTo($row);
                 $("<td>", { width: "35%", style: "text-wrap:auto;" }).text(title).appendTo($row);
@@ -755,6 +761,17 @@ function ViewAssignedSooratVaziat() {
                     });
 
                 $("[id*=tableBody]").append($row);
+            });
+
+            // مرتب‌سازی یکپارچه همه ردیف‌ها بر اساس تاریخ ثبت؛ جدیدترین در بالا.
+            // ردیف جزئیات هر پروژه همان تاریخ ردیف اصلی را دارد و کنار آن باقی می‌ماند.
+            var $tbody = $("[id*=tableBody]").first();
+            var sortedRows = $tbody.children("tr").get().sort(function (a, b) {
+                return (Number($(b).attr("data-sort-date")) || 0) -
+                    (Number($(a).attr("data-sort-date")) || 0);
+            });
+            $.each(sortedRows, function (_, row) {
+                $tbody.append(row);
             });
         },
         error: function () {
