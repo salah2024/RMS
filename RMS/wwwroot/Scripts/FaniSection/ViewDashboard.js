@@ -1,4 +1,7 @@
 ﻿
+var dashboardListRequestId = 0;
+var assignedSooratRequestId = 0;
+
 $(document).ready(function () {
     ViewBarAvordClick();
 
@@ -507,6 +510,9 @@ function CreateBarAvordClick() {
 }
 /////
 function ViewBarAvordClick() {
+    // فقط پاسخ آخرین درخواست فهرست اجازه به‌روزرسانی جدول را دارد.
+    var requestId = ++dashboardListRequestId;
+
     // منوهایی که برای نمایش به body منتقل شده‌اند، قبل از بازسازی جدول
     // به محل اصلی برگردانده شوند تا بعد از حذف ردیف، روی صفحه باقی نمانند.
     $(".action-menu").each(function () {
@@ -527,6 +533,8 @@ function ViewBarAvordClick() {
         contentType: "application/json; charset=utf-8",
         dataType: "json",
         success: function (response) {
+            if (requestId !== dashboardListRequestId) return;
+
             debugger;
 
             $.each(response, function () {
@@ -699,11 +707,18 @@ function ViewBarAvordClick() {
  * این داده‌ها عمداً وارد جدول برآوردها/قراردادهای پیمانکار نمی‌شوند.
  */
 function ViewAssignedSooratVaziat() {
+    var requestId = ++assignedSooratRequestId;
+
     $.ajax({
         type: "GET",
         url: "/BaravordUser/ListAssignedSooratVaziat",
         dataType: "json",
         success: function (response) {
+            if (requestId !== assignedSooratRequestId) return;
+
+            // ردیف‌های قبلی این بخش حذف شوند تا در refresh یا درخواست‌های هم‌زمان تکراری نشوند.
+            $(".assigned-soorat-vaziat-row").remove();
+
             var items = response && response.success && Array.isArray(response.items) ? response.items : [];
             items.forEach(function (item) {
                 var title = item.buName || "";
