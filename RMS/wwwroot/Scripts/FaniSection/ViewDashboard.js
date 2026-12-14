@@ -734,6 +734,22 @@ function ViewBarAvordClick() {
  * بارگذاری مستقل صورت‌وضعیت‌هایی که به کاربر جاری ارجاع شده‌اند.
  * این داده‌ها عمداً وارد جدول برآوردها/قراردادهای پیمانکار نمی‌شوند.
  */
+function OpenSubmittedSooratVaziat(link) {
+    var $row = $(link).closest("tr");
+    var buId = $row.attr("data-bu-id");
+    var buYear = $row.attr("data-bu-year");
+    var buNoeFBs = $row.attr("data-bu-noefbs") || "";
+    var buName = $row.attr("data-bu-name") || "صورت وضعیت";
+
+    $("#HDFID, #HDFBarAvordUserID").val(buId);
+    $("#HDFBAType").val(4);
+    $("#HDFYear").val(buYear);
+    $("#HDFNoeFB").val(buNoeFBs);
+
+    // نسخه ارسال‌شده Projection جاری ندارد؛ بنابراین باید مستقیم در حالت مشاهده باز شود.
+    goToBarAvord(buName);
+}
+
 function ViewAssignedSooratVaziat() {
     var requestId = ++assignedSooratRequestId;
 
@@ -824,9 +840,11 @@ function ViewAssignedSooratVaziat() {
                     $container.data("assigned-table-created", true);
                 }
 
-                var actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\\'' + item.buId + '\\')"><i class="fa fa-eye"></i> مشاهده</a>';
-                if (item.canAct !== false) {
-                    actions +=
+                var actions;
+                if (item.canAct === false) {
+                    actions = '<a href="javascript:void(0)" onclick="OpenSubmittedSooratVaziat(this)"><i class="fa fa-eye"></i> مشاهده</a>';
+                } else {
+                    actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\\'' + item.buId + '\\')"><i class="fa fa-eye"></i> مشاهده</a>' +
                         '<a href="javascript:void(0)" onclick="SubmitWorkflow(\\'' + item.buId + '\\',2)"><i class="fa fa-check text-success"></i> تأیید و ارجاع</a>' +
                         '<a href="javascript:void(0)" onclick="ReturnWorkflow(\\'' + item.buId + '\\')"><i class="fa fa-undo text-danger"></i> عودت</a>';
                 }
@@ -841,7 +859,10 @@ function ViewAssignedSooratVaziat() {
 
                 var $child = $("<tr>", {
                     class: "assigned-soorat-vaziat-row",
-                    "data-bu-id": item.buId
+                    "data-bu-id": item.buId,
+                    "data-bu-year": item.buYear,
+                    "data-bu-noefbs": item.buNoeFBs || "",
+                    "data-bu-name": item.buName || ""
                 });
                 $("<td>").text(toPersianDigits(item.buNum)).appendTo($child);
                 $("<td>").text(item.buName || "").appendTo($child);
