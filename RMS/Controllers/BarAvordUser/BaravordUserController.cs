@@ -925,6 +925,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             join bu in _context.BaravordUsers.AsNoTracking()
                 on access.BaravordUserId equals bu.ID
             where access.UserId == currentUser.Id
+                && (access.IsDeleted == false || access.IsDeleted == null)
                 && access.AccessType == ProjectAccessType.View
                 && bu.UserId == Guid.Parse(currentUser.Id)
                 && bu.Type == NoeBarAvord.SooratVaziat
