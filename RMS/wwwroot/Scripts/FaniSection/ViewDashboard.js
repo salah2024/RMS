@@ -2184,6 +2184,16 @@ function SendToNazer(button) {
         success: function (response) {
             if (response && response.success) {
                 toastr.success(response.message || "صورت‌وضعیت به گردش کار ارجاع شد.");
+
+                // پس از ارجاع موفق، کاربر ارجاع‌دهنده دیگر نباید
+                // برای همین صورت‌وضعیت گزینه‌های ارجاع یا عودت را ببیند.
+                var $statementRow = $button.closest("tr");
+                $statementRow.find(".action-dropdown a").filter(function () {
+                    var action = $(this).attr("onclick") || "";
+                    return action.indexOf("SendToNazer") >= 0 ||
+                           action.indexOf("SubmitWorkflow") >= 0 ||
+                           action.indexOf("ReturnWorkflow") >= 0;
+                }).remove();
             } else {
                 toastr.warning(
                     response && response.message
