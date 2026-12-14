@@ -806,6 +806,8 @@ function ViewAssignedSooratVaziat() {
                             })));
                         $tbody.append($parent, $detail);
                         $contractRow = $parent;
+
+                        contracts[contractId] = true;
                     }
                 }
 
