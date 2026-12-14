@@ -1449,17 +1449,15 @@ function MainTableClick(Obj, Type) {
 
 function GetPishnahadGhaymatRows(buId) {
 
+    // پیشنهاد قیمت نیز مانند قرارداد باید آکاردئونی باشد:
+    // با باز شدن آن، جزئیات سایر قراردادها/پیشنهادها بسته شوند.
+    // اگر همین مورد باز باشد، تابع آن را می‌بندد و ادامه نمی‌دهیم.
+    if (!ToggleContractSooratVaziat(buId)) return;
+
     var $container = $('#divSooratVaziat_' + buId);
 
-    // اگر قبلاً باز شده، فقط بسته شود.
-    if ($container.is(':visible')) {
-        $container.hide();
-        return;
-    }
-
-    // اگر قبلاً اطلاعات ساخته شده، مجدداً درخواست ارسال نشود.
+    // اگر قبلاً اطلاعات ساخته شده، همان محفظه‌ای که helper باز کرده کافی است.
     if ($container.data('loaded')) {
-        $container.show();
         return;
     }
 
