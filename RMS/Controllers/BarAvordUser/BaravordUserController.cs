@@ -917,6 +917,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             })
             .ToListAsync();
 
+        var currentUserGuid = Guid.Parse(currentUser.Id);
+
         // نسخه‌های ارسال‌شده توسط همین کاربر: در GoNextStep نسخه قبلی فقط‌خواندنی می‌شود
         // و دسترسی View آن در tblBaravordUserAccess ثبت می‌شود. این نسخه‌ها باید در
         // داشبورد فرستنده باقی بمانند، اما هیچ اقدام گردش کاری روی آن‌ها مجاز نیست.
@@ -927,7 +929,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             where access.UserId == currentUser.Id
                 && (access.IsDeleted == false || access.IsDeleted == null)
                 && access.AccessType == ProjectAccessType.View
-                && bu.UserId == Guid.Parse(currentUser.Id)
+                && bu.UserId == currentUserGuid
                 && bu.Type == NoeBarAvord.SooratVaziat
                 && bu.IsDeleted != true
                 && bu.ParentId.HasValue
