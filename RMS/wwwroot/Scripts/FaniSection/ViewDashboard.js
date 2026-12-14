@@ -2185,15 +2185,20 @@ function SendToNazer(button) {
             if (response && response.success) {
                 toastr.success(response.message || "صورت‌وضعیت به گردش کار ارجاع شد.");
 
-                // پس از ارجاع موفق، کاربر ارجاع‌دهنده دیگر نباید
-                // برای همین صورت‌وضعیت گزینه‌های ارجاع یا عودت را ببیند.
-                var $statementRow = $button.closest("tr");
-                $statementRow.find(".action-dropdown a").filter(function () {
+                // منوی عملیات ممکن است هنگام باز شدن به body منتقل شده باشد؛
+                // بنابراین آن را مستقیماً از روی دکمه‌ای که کلیک شده پیدا می‌کنیم.
+                var $dropdown = $button.closest(".action-dropdown");
+                $dropdown.find("a").filter(function () {
                     var action = $(this).attr("onclick") || "";
                     return action.indexOf("SendToNazer") >= 0 ||
                            action.indexOf("SubmitWorkflow") >= 0 ||
                            action.indexOf("ReturnWorkflow") >= 0;
                 }).remove();
+
+                // اطلاعات داشبورد را از سرور دوباره دریافت می‌کنیم.
+                // نسخه اصلی پیمانکار پس از ایجاد کپی گیرنده دیگر آخرین نسخه نیست
+                // و در نتیجه گزینه‌های عملیاتی آن مجدداً ساخته نمی‌شوند.
+                ViewBarAvordClick();
             } else {
                 toastr.warning(
                     response && response.message
