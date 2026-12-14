@@ -898,10 +898,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     .Where(contract => contract.ID == bu.ParentId)
                     .Select(contract => contract.InsertDateTime)
                     .FirstOrDefault(),
-                contractInsertDateSolar = _context.BaravordUsers
-                    .Where(contract => contract.ID == bu.ParentId)
-                    .Select(contract => contract.InsertDateSolar)
-                    .FirstOrDefault(),
+
                 workflowStepTitle = _context.WorkflowAssignments
                     .Where(a =>
                         a.UserId == currentUser.Id &&
