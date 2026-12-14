@@ -856,20 +856,24 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (currentUserRoles.Count > 0)
             receiverDisplay += " (" + string.Join("، ", currentUserRoles) + ")";
 
-        var items = await _context.BaravordUsers
-            .AsNoTracking()
-            .Where(bu =>
-                bu.Type == NoeBarAvord.SooratVaziat &&
-                bu.IsDeleted != true &&
-                _context.WorkflowAssignments.Any(a =>
-                    a.UserId == currentUser.Id &&
-                    !a.IsCompleted &&
-                    a.WorkflowInstance.EntityId == bu.ID &&
-                    a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                    a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
-                    a.WorkflowInstance.Status == WorkflowInstanceStatus.Running))
-            .OrderByDescending(bu => bu.InsertDateTime)
-            .Select(bu => new
+        // مبنای فهرست، Assignment فعال کاربر است؛ شناسه نسخه از خود WorkflowInstance
+        // خوانده می‌شود، چون هنگام ارجاع صورت‌وضعیت، EntityId به نسخه مستقل گیرنده منتقل می‌شود.
+        // عمداً EntityType را محدود نمی‌کنیم تا تفاوت نام‌گذاری قدیمی/جدید مانع نمایش نشود.
+        var items = await (
+            from assignment in _context.WorkflowAssignments.AsNoTracking()
+            join workflow in _context.WorkflowInstances.AsNoTracking()
+                on assignment.WorkflowInstanceId equals workflow.ID
+            join bu in _context.BaravordUsers.AsNoTracking()
+                on workflow.EntityId equals bu.ID
+            where assignment.UserId == currentUser.Id
+                && !assignment.IsCompleted
+                && workflow.Status == WorkflowInstanceStatus.Running
+                && workflow.Workflow.proccesType == ProccesType.SooratVaziat
+                && bu.Type == NoeBarAvord.SooratVaziat
+                && bu.IsDeleted != true
+                && bu.ParentId.HasValue
+            orderby bu.InsertDateTime descending
+            select new
             {
                 buId = bu.ID,
                 buNum = bu.Num,
@@ -879,37 +883,36 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 buInsertDate = bu.InsertDateTime,
                 contractId = bu.ParentId,
                 contractName = _context.BaravordUsers
-                    .Where(contract => contract.ID == bu.ParentId)
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
                     .Select(contract => contract.Name)
                     .FirstOrDefault(),
                 contractNum = _context.BaravordUsers
-                    .Where(contract => contract.ID == bu.ParentId)
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
                     .Select(contract => contract.Num)
                     .FirstOrDefault(),
                 contractYear = _context.BaravordUsers
-                    .Where(contract => contract.ID == bu.ParentId)
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
                     .Select(contract => contract.Year)
                     .FirstOrDefault(),
                 contractNoeFBs = _context.BaravordUsers
-                    .Where(contract => contract.ID == bu.ParentId)
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
                     .Select(contract => contract.NoeFBs)
                     .FirstOrDefault(),
                 contractInsertDate = _context.BaravordUsers
-                    .Where(contract => contract.ID == bu.ParentId)
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
                     .Select(contract => contract.InsertDateTime)
                     .FirstOrDefault(),
-
-                workflowStepTitle = _context.WorkflowAssignments
-                    .Where(a =>
-                        a.UserId == currentUser.Id &&
-                        !a.IsCompleted &&
-                        a.WorkflowInstance.EntityId == bu.ID &&
-                        a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
-                        a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
-                        a.WorkflowInstance.Status == WorkflowInstanceStatus.Running)
-                    .OrderByDescending(a => a.WorkflowInstance.InsertDateTime)
-                    .Select(a => a.WorkflowInstance.CurrentStep.Title)
-                    .FirstOrDefault()
+                workflowStepTitle = workflow.CurrentStep.Title
             })
             .ToListAsync();
 
