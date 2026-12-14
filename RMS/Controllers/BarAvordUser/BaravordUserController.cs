@@ -877,9 +877,30 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 buYear = bu.Year,
                 buNoeFBs = bu.NoeFBs,
                 buInsertDate = bu.InsertDateTime,
+                contractId = bu.ParentId,
                 contractName = _context.BaravordUsers
                     .Where(contract => contract.ID == bu.ParentId)
                     .Select(contract => contract.Name)
+                    .FirstOrDefault(),
+                contractNum = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId)
+                    .Select(contract => contract.Num)
+                    .FirstOrDefault(),
+                contractYear = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId)
+                    .Select(contract => contract.Year)
+                    .FirstOrDefault(),
+                contractNoeFBs = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId)
+                    .Select(contract => contract.NoeFBs)
+                    .FirstOrDefault(),
+                contractInsertDate = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId)
+                    .Select(contract => contract.InsertDateTime)
+                    .FirstOrDefault(),
+                contractInsertDateSolar = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId)
+                    .Select(contract => contract.InsertDateSolar)
                     .FirstOrDefault(),
                 workflowStepTitle = _context.WorkflowAssignments
                     .Where(a =>
