@@ -1379,6 +1379,23 @@ function OpenSooratVaziatFromMenu(anchor) {
     }
 }
 
+function ToggleContractSooratVaziat(contractId) {
+    var $current = $("#divSooratVaziat_" + contractId);
+    if (!$current.length) return false;
+
+    // تمام جزئیات قراردادهای دیگر، چه پیمانکار و چه ارجاع‌شده، بسته شوند.
+    $("#tableBodyTable [id^='divSooratVaziat_']").not($current).hide();
+
+    var isOpen = $current.is(":visible");
+    if (isOpen) {
+        $current.hide();
+        return false;
+    }
+
+    $current.show();
+    return true;
+}
+
 function MainTableClick(Obj, Type) {
     var $row = $(Obj);
 
@@ -1423,8 +1440,7 @@ function MainTableClick(Obj, Type) {
 
     // قراردادهای فقط‌نمایشیِ گیرنده، صورت‌وضعیت‌های ارجاع‌شده را نشان می‌دهند.
     if (Type == 3 && $row.attr("data-has-assigned-soorat") === "true") {
-        var $assignedContainer = $("#divSooratVaziat_" + projectId);
-        $assignedContainer.toggle();
+        ToggleContractSooratVaziat(projectId);
         return;
     }
 }
@@ -1714,6 +1730,9 @@ function EditSooratVaziat(btn, id) {
 
 function GetSooratVaziat(buId) {
 
+    // با کلیک روی قرارداد باز، آن را ببند؛ در غیر این صورت سایر قراردادها بسته و این یکی باز شود.
+    if (!ToggleContractSooratVaziat(buId)) return;
+
     CompanyId = $('#HDFCompanyID').val();
     Year = parseInt($('#HDFYear').val());
 
@@ -1985,7 +2004,7 @@ function GetSooratVaziat(buId) {
 
 
 
-            $('#divSooratVaziat_' + buId).toggle();
+            $('#divSooratVaziat_' + buId).show();
 
 
             GetJamBarAvordAll(buId);
