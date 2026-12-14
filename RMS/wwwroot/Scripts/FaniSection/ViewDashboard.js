@@ -1309,10 +1309,91 @@ function MainTableClick(Obj, Type) {
     var currentProjectTitle = projectYear + " - " + projectTitle;
     $('#aCurrentProject, #spanProjectTitle').text(currentProjectTitle);
 
+
+    // پیشنهاد قیمت
+    if (Type == 2) {
+        GetPishnahadGhaymatRows(projectId);
+    }
+
+
     if (Type == 3 && $row.attr("data-can-create-soorat-vaziat") === "true") {
         GetSooratVaziat(projectId);
     }
 }
+
+
+
+function GetPishnahadGhaymatRows(buId) {
+
+    var $container = $('#divSooratVaziat_' + buId);
+
+    // اگر قبلاً باز شده، فقط بسته شود.
+    if ($container.is(':visible')) {
+        $container.hide();
+        return;
+    }
+
+    // اگر قبلاً اطلاعات ساخته شده، مجدداً درخواست ارسال نشود.
+    if ($container.data('loaded')) {
+        $container.show();
+        return;
+    }
+
+    var str = `
+        <table style="width:100%;">
+            <tr style="background-color:#ccc;">
+                <td style="width:5%">شماره</td>
+                <td style="width:25%">عنوان</td>
+                <td style="width:10%">از تاریخ</td>
+                <td style="width:10%">تا تاریخ</td>
+                <td style="width:13%">مبلغ (ریال)</td>
+                <td style="width:13%">تعدیل</td>
+                <td style="width:13%">مابه التفاوت</td>
+                <td style="width:11%">عملیات</td>
+            </tr>
+
+            <tr ondblclick="goToBarAvordSV('${buId}',1,'برآورد اولیه')">
+                <td></td>
+                <td>برآورد اولیه</td>
+                <td></td>
+                <td></td>
+                <td>
+                    <span id="tdJamBarAvordKolWithZarib-${buId}"></span>
+                </td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+
+            <tr style="background-color:rgb(165 182 205);"
+                ondblclick="goToPishnahadGhaymat('${buId}',2,'پیشنهاد قیمت')">
+                <td></td>
+                <td>پیشنهاد قیمت</td>
+                <td>
+                    <span id="tdDatePGh-${buId}"></span>
+                </td>
+                <td></td>
+                <td>
+                    <span id="tdJamBarAvordKolWithZaribPGh-${buId}"></span>
+                </td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </table>
+    `;
+
+    $container.html(str);
+    $container.data('loaded', true);
+    $container.show();
+
+    // محاسبه مبلغ برآورد اولیه
+    GetJamBarAvordAll(buId);
+
+    // محاسبه مبلغ پیشنهاد قیمت
+    GetPishnahadGhaymat(buId);
+}
+
 
 
 /////
