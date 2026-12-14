@@ -867,7 +867,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 on workflow.EntityId equals bu.ID
             where assignment.UserId == currentUser.Id
                 && !assignment.IsCompleted
-                && workflow.Status == WorkflowInstanceStatus.Running
+                && assignment.WorkflowStepId == workflow.CurrentStepId
+                && workflow.IsDeleted != true
                 && workflow.Workflow.proccesType == ProccesType.SooratVaziat
                 && bu.Type == NoeBarAvord.SooratVaziat
                 && bu.IsDeleted != true
