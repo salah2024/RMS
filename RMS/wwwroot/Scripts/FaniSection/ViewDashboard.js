@@ -844,9 +844,9 @@ function ViewAssignedSooratVaziat() {
                 if (item.canAct === false) {
                     actions = '<a href="javascript:void(0)" onclick="OpenSubmittedSooratVaziat(this)"><i class="fa fa-eye"></i> مشاهده</a>';
                 } else {
-                    actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\\'' + item.buId + '\\')"><i class="fa fa-eye"></i> مشاهده</a>' +
-                        '<a href="javascript:void(0)" onclick="SubmitWorkflow(\\'' + item.buId + '\\',2)"><i class="fa fa-check text-success"></i> تأیید و ارجاع</a>' +
-                        '<a href="javascript:void(0)" onclick="ReturnWorkflow(\\'' + item.buId + '\\')"><i class="fa fa-undo text-danger"></i> عودت</a>';
+                    actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\'' + item.buId + '\')"><i class="fa fa-eye"></i> مشاهده</a>' +
+                        '<a href="javascript:void(0)" onclick="SubmitWorkflow(\'' + item.buId + '\',2)"><i class="fa fa-check text-success"></i> تأیید و ارجاع</a>' +
+                        '<a href="javascript:void(0)" onclick="ReturnWorkflow(\'' + item.buId + '\')"><i class="fa fa-undo text-danger"></i> عودت</a>';
                 }
 
                 var noeFBNames = {
