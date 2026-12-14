@@ -856,10 +856,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (currentUserRoles.Count > 0)
             receiverDisplay += " (" + string.Join("، ", currentUserRoles) + ")";
 
-        // مبنای فهرست، Assignment فعال کاربر است؛ شناسه نسخه از خود WorkflowInstance
-        // خوانده می‌شود، چون هنگام ارجاع صورت‌وضعیت، EntityId به نسخه مستقل گیرنده منتقل می‌شود.
-        // عمداً EntityType را محدود نمی‌کنیم تا تفاوت نام‌گذاری قدیمی/جدید مانع نمایش نشود.
-        var items = await (
+        // نسخه‌های فعال: فقط صورت‌وضعیت‌هایی که اکنون در مرحله جاری به این کاربر ارجاع شده‌اند.
+        var activeItems = await (
             from assignment in _context.WorkflowAssignments.AsNoTracking()
             join workflow in _context.WorkflowInstances.AsNoTracking()
                 on assignment.WorkflowInstanceId equals workflow.ID
@@ -913,9 +911,76 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         && contract.IsDeleted != true)
                     .Select(contract => contract.InsertDateTime)
                     .FirstOrDefault(),
-                workflowStepTitle = workflow.CurrentStep.Title
+                workflowStepTitle = workflow.CurrentStep.Title,
+                canAct = true,
+                isHistory = false
             })
             .ToListAsync();
+
+        // نسخه‌های ارسال‌شده توسط همین کاربر: در GoNextStep نسخه قبلی فقط‌خواندنی می‌شود
+        // و دسترسی View آن در tblBaravordUserAccess ثبت می‌شود. این نسخه‌ها باید در
+        // داشبورد فرستنده باقی بمانند، اما هیچ اقدام گردش کاری روی آن‌ها مجاز نیست.
+        var historyItems = await (
+            from access in _context.BaravordUserAccesses.AsNoTracking()
+            join bu in _context.BaravordUsers.AsNoTracking()
+                on access.BaravordUserId equals bu.ID
+            where access.UserId == currentUser.Id
+                && access.AccessType == ProjectAccessType.View
+                && bu.UserId == Guid.Parse(currentUser.Id)
+                && bu.Type == NoeBarAvord.SooratVaziat
+                && bu.IsDeleted != true
+                && bu.ParentId.HasValue
+            orderby bu.InsertDateTime descending
+            select new
+            {
+                buId = bu.ID,
+                buNum = bu.Num,
+                buName = bu.Name,
+                buYear = bu.Year,
+                buNoeFBs = bu.NoeFBs,
+                buInsertDate = bu.InsertDateTime,
+                contractId = bu.ParentId,
+                contractName = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
+                    .Select(contract => contract.Name)
+                    .FirstOrDefault(),
+                contractNum = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
+                    .Select(contract => contract.Num)
+                    .FirstOrDefault(),
+                contractYear = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
+                    .Select(contract => contract.Year)
+                    .FirstOrDefault(),
+                contractNoeFBs = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
+                    .Select(contract => contract.NoeFBs)
+                    .FirstOrDefault(),
+                contractInsertDate = _context.BaravordUsers
+                    .Where(contract => contract.ID == bu.ParentId
+                        && contract.Type == NoeBarAvord.Gharardad
+                        && contract.IsDeleted != true)
+                    .Select(contract => contract.InsertDateTime)
+                    .FirstOrDefault(),
+                workflowStepTitle = "ارسال‌شده",
+                canAct = false,
+                isHistory = true
+            })
+            .ToListAsync();
+
+        var activeIds = activeItems.Select(x => x.buId).ToHashSet();
+        var items = activeItems
+            .Concat(historyItems.Where(x => !activeIds.Contains(x.buId)))
+            .OrderByDescending(x => x.buInsertDate)
+            .ToList();
 
         return new JsonResult(new { success = true, receiverDisplay, items });
     }
