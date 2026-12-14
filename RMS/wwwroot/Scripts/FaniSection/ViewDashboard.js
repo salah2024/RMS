@@ -753,7 +753,7 @@ function ViewAssignedSooratVaziat() {
             $(".assigned-soorat-vaziat-row").remove();
 
             var items = response && response.success && Array.isArray(response.items) ? response.items : [];
-            var $tbody = $("#tableBody");
+            var $tbody = $("#tableBodyTable");
 
             // صورت‌وضعیت‌ها فقط در زیر قرارداد والد نمایش داده می‌شوند.
             // اگر قرارداد در فهرست اصلی کاربر وجود نداشته باشد، ردیف والدِ فقط‌نمایشی ساخته می‌شود.
