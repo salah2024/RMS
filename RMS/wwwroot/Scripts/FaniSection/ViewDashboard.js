@@ -750,67 +750,143 @@ function ViewAssignedSooratVaziat() {
         success: function (response) {
             if (requestId !== assignedSooratRequestId) return;
 
-            // ردیف‌های قبلی این بخش حذف شوند تا در refresh یا درخواست‌های هم‌زمان تکراری نشوند.
             $(".assigned-soorat-vaziat-row").remove();
 
             var items = response && response.success && Array.isArray(response.items) ? response.items : [];
+            var $tbody = $("#tableBody");
+
+            // صورت‌وضعیت‌ها فقط در زیر قرارداد والد نمایش داده می‌شوند.
+            // اگر قرارداد در فهرست اصلی کاربر وجود نداشته باشد، ردیف والدِ فقط‌نمایشی ساخته می‌شود.
+            var contracts = {};
             items.forEach(function (item) {
-                var title = item.buName || "";
-                if (item.contractName) title += " - " + item.contractName;
+                var contractId = item.contractId;
+                if (!contractId) return;
+
+                var $contractRow = $tbody.children("tr").filter(function () {
+                    return $(this).children("td:first").text().trim().toLowerCase() === contractId.toString().toLowerCase();
+                }).first();
+
+                if (!$contractRow.length) {
+                    if (!contracts[contractId]) {
+                        var contractDate = item.contractInsertDate ? new Date(item.contractInsertDate).getTime() : 0;
+                        var $parent = $('<tr>', {
+                            "data-sort-date": Number.isFinite(contractDate) ? contractDate : 0,
+                            "data-noefb": item.contractNoeFBs || "",
+                            "data-can-create-soorat-vaziat": "false",
+                            "data-has-assigned-soorat": "true",
+                            "class": "assigned-soorat-contract-row"
+                        }).attr("onclick", "MainTableClick(this,3)");
+
+                        $("<td>", { style: "display:none" }).text(contractId).appendTo($parent);
+                        $("<td>", { width: "5%" }).text(toPersianDigits(item.contractNum || "")).appendTo($parent);
+                        $("<td>", { width: "35%", style: "text-wrap:auto;" }).text(item.contractName || "قرارداد").appendTo($parent);
+
+                        var contractNoeFBNames = {
+                            "22": "راهداری", "11": "ابنیه", "21": "راه، راه‌آهن و باند فرودگاه",
+                            "13": "تأسیسات برقی", "12": "تأسیسات مکانیکی", "16": "مرمت بناهای تاریخی",
+                            "232": "راهداری", "233": "ابنیه", "234": "راه، راه‌آهن و باند فرودگاه",
+                            "235": "تأسیسات برقی", "236": "تأسیسات مکانیکی", "237": "مرمت بناهای تاریخی"
+                        };
+                        var contractFBText = (item.contractNoeFBs || "").toString().split(",")
+                            .map(function (v) { return contractNoeFBNames[v.trim()] || ""; })
+                            .filter(Boolean).join(" - ");
+                        $("<td>", { width: "30%" }).text(contractFBText).appendTo($parent);
+                        $("<td>", { width: "10%" }).text(toPersianDigits(item.contractInsertDateSolar || "")).appendTo($parent);
+                        $("<td>", { width: "10%" }).text("قرارداد").appendTo($parent);
+                        $("<td>", { width: "10%" }).text(toPersianDigits(item.contractYear || "")).appendTo($parent);
+                        $("<td>", { class: "action-cell" }).appendTo($parent);
+
+                        var $detail = $('<tr>', {
+                            "data-sort-date": Number.isFinite(contractDate) ? contractDate : 0,
+                            "class": "assigned-soorat-contract-detail"
+                        }).append($("<td>", { colspan: 8, style: "background-color:#efd4f7;padding:0!important;" })
+                            .append($("<div>", {
+                                id: "divSooratVaziat_" + contractId,
+                                style: "display:none;margin:5px;"
+                            })));
+                        $tbody.append($parent, $detail);
+                        $contractRow = $parent;
+                    }
+                }
+
+                $contractRow.attr("data-has-assigned-soorat", "true");
+                var $container = $("#divSooratVaziat_" + contractId);
+                if (!$container.length) {
+                    var $detailRow = $contractRow.next("tr");
+                    if (!$detailRow.length || !$detailRow.find("#divSooratVaziat_" + contractId).length) {
+                        $detailRow = $('<tr>', { "data-sort-date": $contractRow.attr("data-sort-date") })
+                            .append($("<td>", { colspan: 8, style: "background-color:#efd4f7;padding:0!important;" })
+                                .append($("<div>", { id: "divSooratVaziat_" + contractId, style: "display:none;margin:5px;" })));
+                        $contractRow.after($detailRow);
+                    }
+                    $container = $("#divSooratVaziat_" + contractId);
+                }
+
+                if (!$container.data("assigned-table-created")) {
+                    $container.empty().append(
+                        '<table class="table table-sm assigned-soorat-table" style="width:100%;margin-bottom:5px;">' +
+                        '<thead><tr style="background:#d9c4e8;"><th>شماره</th><th>عنوان صورت‌وضعیت</th><th>فهرست بها</th><th>تاریخ</th><th>سال</th><th>عملیات</th></tr></thead><tbody></tbody></table>'
+                    );
+                    $container.data("assigned-table-created", true);
+                }
 
                 var actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\'' + item.buId + '\')"><i class="fa fa-eye"></i> مشاهده</a>' +
                     '<a href="javascript:void(0)" onclick="SubmitWorkflow(\'' + item.buId + '\',2)"><i class="fa fa-check text-success"></i> تأیید و ارجاع</a>' +
                     '<a href="javascript:void(0)" onclick="ReturnWorkflow(\'' + item.buId + '\')"><i class="fa fa-undo text-danger"></i> عودت</a>';
 
-                var insertDate = item.buInsertDate ? new Date(item.buInsertDate).getTime() : 0;
-                var $row = $("<tr>", {
-                    class: "assigned-soorat-vaziat-row",
-                    "data-sort-date": Number.isFinite(insertDate) ? insertDate : 0
-                });
-                $("<td>", { style: "display:none" }).text(item.buId).appendTo($row);
-                $("<td>", { width: "5%" }).text(toPersianDigits(item.buNum)).appendTo($row);
-                $("<td>", { width: "35%", style: "text-wrap:auto;" }).text(title).appendTo($row);
-                // مقادیر باید با enum NoeFehrestBaha در سمت سرور یکسان باشند.
                 var noeFBNames = {
-                    "22": "راهداری",
-                    "11": "ابنیه",
-                    "21": "راه، راه‌آهن و باند فرودگاه",
-                    "13": "تأسیسات برقی",
-                    "12": "تأسیسات مکانیکی",
-                    "16": "مرمت بناهای تاریخی"
+                    "22": "راهداری", "11": "ابنیه", "21": "راه، راه‌آهن و باند فرودگاه",
+                    "13": "تأسیسات برقی", "12": "تأسیسات مکانیکی", "16": "مرمت بناهای تاریخی"
                 };
                 var noeFBText = (item.buNoeFBs || "").toString().split(",")
                     .map(function (value) { return noeFBNames[value.trim()] || ""; })
-                    .filter(Boolean)
-                    .join(" - ");
-                $("<td>", { width: "30%" }).text(noeFBText).appendTo($row);
-                $("<td>", { width: "10%" }).appendTo($row);
-                $("<td>", { width: "10%" }).text("صورت وضعیت").appendTo($row);
-                $("<td>", { width: "10%" }).text(toPersianDigits(item.buYear)).appendTo($row);
-                $("<td>", { class: "action-cell" }).html('<div class="action-menu"><button class="action-btn" type="button"><i class="fa fa-cogs"></i></button><div class="action-dropdown">' + actions + '</div></div>').appendTo($row);
+                    .filter(Boolean).join(" - ");
 
-                $row.attr("data-noefb", "").attr("data-can-create-soorat-vaziat", "false")
-                    .css("cursor", "pointer")
-                    .on("dblclick", function () {
-                        $("#HDFID").val(item.buId);
-                        $("#HDFBAType").val(4);
-                        $("#HDFYear").val(item.buYear);
-                        goToBarAvord(item.buName || "صورت وضعیت");
-                    });
+                var $child = $("<tr>", {
+                    class: "assigned-soorat-vaziat-row",
+                    "data-bu-id": item.buId
+                });
+                $("<td>").text(toPersianDigits(item.buNum)).appendTo($child);
+                $("<td>").text(item.buName || "").appendTo($child);
+                $("<td>").text(noeFBText).appendTo($child);
+                $("<td>").text(toPersianDigits(item.buInsertDateSolar || "")).appendTo($child);
+                $("<td>").text(toPersianDigits(item.buYear || "")).appendTo($child);
+                $("<td>", { class: "action-cell" }).html(
+                    '<div class="action-menu"><button class="action-btn" type="button"><i class="fa fa-cogs"></i></button>' +
+                    '<div class="action-dropdown">' + actions + '</div></div>'
+                ).appendTo($child);
 
-                $("[id*=tableBody]").append($row);
+                $child.css("cursor", "pointer").on("dblclick", function () {
+                    $("#HDFID, #HDFBarAvordUserID").val(item.buId);
+                    $("#HDFBAType").val(4);
+                    $("#HDFYear").val(item.buYear);
+                    $("#HDFNoeFB").val(item.buNoeFBs || "");
+                    goToBarAvord(item.buName || "صورت وضعیت");
+                });
+
+                $container.find("tbody").append($child);
             });
 
-            // مرتب‌سازی یکپارچه همه ردیف‌ها بر اساس تاریخ ثبت؛ جدیدترین در بالا.
-            // ردیف جزئیات هر پروژه همان تاریخ ردیف اصلی را دارد و کنار آن باقی می‌ماند.
-            var $tbody = $("[id*=tableBody]").first();
-            var sortedRows = $tbody.children("tr").get().sort(function (a, b) {
-                return (Number($(b).attr("data-sort-date")) || 0) -
-                    (Number($(a).attr("data-sort-date")) || 0);
-            });
-            $.each(sortedRows, function (_, row) {
-                $tbody.append(row);
-            });
+            // مرتب‌سازی فقط ردیف‌های اصلی؛ ردیف جزئیات هر قرارداد کنار والد می‌ماند.
+            var rows = $tbody.children("tr").get();
+            var pairs = [];
+            for (var i = 0; i < rows.length; i++) {
+                var $row = $(rows[i]);
+                if ($row.hasClass("assigned-soorat-vaziat-row")) continue;
+                if ($row.find("[id^='divSooratVaziat_']").length) {
+                    pairs.push({ date: Number($row.attr("data-sort-date")) || 0, rows: [rows[i]] });
+                    continue;
+                }
+                var next = rows[i + 1];
+                if (next && $(next).find("[id^='divSooratVaziat_']").length) {
+                    pairs.push({ date: Number($row.attr("data-sort-date")) || 0, rows: [rows[i], next] });
+                    i++;
+                } else {
+                    pairs.push({ date: Number($row.attr("data-sort-date")) || 0, rows: [rows[i]] });
+                }
+            }
+            pairs.sort(function (a, b) { return b.date - a.date; });
+            pairs.forEach(function (pair) { pair.rows.forEach(function (row) { $tbody.append(row); }); });
         },
         error: function () {
             toastr.error("خطا در دریافت صورت‌وضعیت‌های ارجاع‌شده به کاربر.");
@@ -1315,6 +1391,12 @@ function MainTableClick(Obj, Type) {
         GetPishnahadGhaymatRows(projectId);
     }
 
+
+    if (Type == 3 && $row.attr("data-has-assigned-soorat") === "true") {
+        var $assignedContainer = $("#divSooratVaziat_" + projectId);
+        $assignedContainer.toggle();
+        return;
+    }
 
     if (Type == 3 && $row.attr("data-can-create-soorat-vaziat") === "true") {
         GetSooratVaziat(projectId);
