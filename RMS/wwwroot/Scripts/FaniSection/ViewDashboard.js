@@ -1386,14 +1386,22 @@ function MainTableClick(Obj, Type) {
     }
 
 
+    // اگر قرارداد متعلق به پیمانکار جاری است، فهرست صورت‌وضعیت‌های خودِ
+    // پیمانکار باید نمایش داده شود؛ وجود صورت‌وضعیت ارجاع‌شده نباید این مسیر را
+    // به شاخه نمایش صرفاً گیرنده هدایت کند.
+    var canCreateSooratVaziat =
+        $row.attr("data-can-create-soorat-vaziat") === "true";
+
+    if (Type == 3 && canCreateSooratVaziat) {
+        GetSooratVaziat(projectId);
+        return;
+    }
+
+    // قراردادهای فقط‌نمایشیِ گیرنده، صورت‌وضعیت‌های ارجاع‌شده را نشان می‌دهند.
     if (Type == 3 && $row.attr("data-has-assigned-soorat") === "true") {
         var $assignedContainer = $("#divSooratVaziat_" + projectId);
         $assignedContainer.toggle();
         return;
-    }
-
-    if (Type == 3 && $row.attr("data-can-create-soorat-vaziat") === "true") {
-        GetSooratVaziat(projectId);
     }
 }
 
