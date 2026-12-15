@@ -837,7 +837,7 @@ function ViewAssignedSooratVaziat() {
                         '<table class="table table-sm assigned-soorat-table" style="width:100%;margin-bottom:5px;">' +
                         '<thead><tr style="background:#d9c4e8;text-align:right;">' +
                         '<th style="text-align:right;">شماره</th><th style="text-align:right;">عنوان صورت‌وضعیت</th>' +
-                        '<th style="text-align:right;">فهرست بها</th><th style="text-align:right;">تاریخ</th>' +
+                        '<th style="text-align:right;">فهرست بها</th><th style="text-align:right;">از تاریخ</th><th style="text-align:right;">تا تاریخ</th>' +
                         '<th style="text-align:right;">سال</th><th style="text-align:right;">عملیات</th></tr></thead><tbody></tbody></table>'
                     );
                     $container.data("assigned-table-created", true);
@@ -871,20 +871,23 @@ function ViewAssignedSooratVaziat() {
                 });
                 // تاریخ ثبت در API به‌صورت DateTime میلادی ارسال می‌شود؛
                 // آن را در مرورگر به تاریخ شمسی تبدیل می‌کنیم.
-                var buInsertDateSolar = "";
-                if (item.buInsertDate) {
-                    var parsedInsertDate = new Date(item.buInsertDate);
-                    if (!isNaN(parsedInsertDate.getTime())) {
-                        buInsertDateSolar = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-                            year: "numeric", month: "2-digit", day: "2-digit"
-                        }).format(parsedInsertDate);
-                    }
+                function toPersianDate(value) {
+                    if (!value) return "";
+                    var parsedDate = new Date(value);
+                    if (isNaN(parsedDate.getTime())) return "";
+                    return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+                        year: "numeric", month: "2-digit", day: "2-digit"
+                    }).format(parsedDate);
                 }
+
+                var fromDateSolar = toPersianDate(item.fromDate);
+                var toDateSolar = toPersianDate(item.toDate);
 
                 $("<td>").css("text-align", "right").text(toPersianDigits(item.buNum)).appendTo($child);
                 $("<td>").css("text-align", "right").text(item.buName || "").appendTo($child);
                 $("<td>").css("text-align", "right").text(noeFBText).appendTo($child);
-                $("<td>").css("text-align", "right").text(buInsertDateSolar).appendTo($child);
+                $("<td>").css("text-align", "right").text(fromDateSolar).appendTo($child);
+                $("<td>").css("text-align", "right").text(toDateSolar).appendTo($child);
                 $("<td>").css("text-align", "right").text(toPersianDigits(item.buYear || "")).appendTo($child);
                 $("<td>", { class: "action-cell" }).css("text-align", "right").html(
                     '<div class="action-menu"><button class="action-btn" type="button"><i class="fa fa-cogs"></i></button>' +
