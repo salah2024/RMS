@@ -989,7 +989,43 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             .OrderByDescending(x => x.buInsertDate)
             .ToList();
 
-        return new JsonResult(new { success = true, receiverDisplay, items });
+        // مبلغ نهایی هر صورت‌وضعیت با همان موتور محاسبه‌ای که در نمایش صورت‌وضعیت پیمانکار استفاده می‌شود.
+        var amounts = new Dictionary<Guid, decimal>();
+        foreach (var item in items)
+        {
+            var calculation = await RizMetreCommon.fnCalculateBarAvord(
+                new CalculateBarAvordDto
+                {
+                    BarAvordId = item.buId,
+                    Year = item.buYear
+                }, _context);
+
+            amounts[item.buId] = calculation?.JameFaslKolInZarib ?? 0m;
+        }
+
+        var resultItems = items.Select(item => new
+        {
+            item.buId,
+            item.buNum,
+            item.buName,
+            item.buYear,
+            item.buNoeFBs,
+            item.buInsertDate,
+            item.fromDate,
+            item.toDate,
+            item.contractId,
+            item.contractName,
+            item.contractNum,
+            item.contractYear,
+            item.contractNoeFBs,
+            item.contractInsertDate,
+            item.workflowStepTitle,
+            item.canAct,
+            item.isHistory,
+            amount = amounts.TryGetValue(item.buId, out var amount) ? amount : 0m
+        });
+
+        return new JsonResult(new { success = true, receiverDisplay, items = resultItems });
     }
 
     [HttpPost]
