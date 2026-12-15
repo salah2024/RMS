@@ -880,6 +880,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 buYear = bu.Year,
                 buNoeFBs = bu.NoeFBs,
                 buInsertDate = bu.InsertDateTime,
+                fromDate = bu.FromDate,
+                toDate = bu.ToDate,
                 contractId = bu.ParentId,
                 contractName = _context.BaravordUsers
                     .Where(contract => contract.ID == bu.ParentId
@@ -942,6 +944,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 buYear = bu.Year,
                 buNoeFBs = bu.NoeFBs,
                 buInsertDate = bu.InsertDateTime,
+                fromDate = bu.FromDate,
+                toDate = bu.ToDate,
                 contractId = bu.ParentId,
                 contractName = _context.BaravordUsers
                     .Where(contract => contract.ID == bu.ParentId
