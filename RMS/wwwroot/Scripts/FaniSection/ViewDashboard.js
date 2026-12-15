@@ -838,7 +838,7 @@ function ViewAssignedSooratVaziat() {
                         '<thead><tr style="background:#d9c4e8;text-align:right;">' +
                         '<th style="text-align:right;">شماره</th><th style="text-align:right;">عنوان صورت‌وضعیت</th>' +
                         '<th style="text-align:right;">فهرست بها</th><th style="text-align:right;">از تاریخ</th><th style="text-align:right;">تا تاریخ</th>' +
-                        '<th style="text-align:right;">سال</th><th style="text-align:right;">عملیات</th></tr></thead><tbody></tbody></table>'
+                        '<th style="text-align:right;">مبلغ (ریال)</th><th style="text-align:right;">سال</th><th style="text-align:right;">عملیات</th></tr></thead><tbody></tbody></table>'
                     );
                     $container.data("assigned-table-created", true);
                 }
@@ -891,6 +891,8 @@ function ViewAssignedSooratVaziat() {
                 $("<td>").css("text-align", "right").text(noeFBText).appendTo($child);
                 $("<td>").css("text-align", "right").text(fromDateSolar).appendTo($child);
                 $("<td>").css("text-align", "right").text(toDateSolar).appendTo($child);
+                var amountText = Number(item.amount || 0).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
+                $("<td>").css("text-align", "right").text(amountText).appendTo($child);
                 $("<td>").css("text-align", "right").text(toPersianDigits(item.buYear || "")).appendTo($child);
                 $("<td>", { class: "action-cell" }).css("text-align", "right").html(
                     '<div class="action-menu"><button class="action-btn" type="button"><i class="fa fa-cogs"></i></button>' +
