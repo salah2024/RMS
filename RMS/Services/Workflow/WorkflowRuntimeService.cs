@@ -258,6 +258,50 @@ public class WorkflowRuntimeService
             });
         }
 
+        // ارتباط ریزمتره‌های آیتم‌های دارای شرط نیز باید به شناسه‌های نسخه جدید منتقل شود.
+        var sourceConditionRows = await _context.ItemsHasConditionAddedToFBs.AsNoTracking()
+            .Where(x => x.BarAvordId == sourceId).ToListAsync();
+        var conditionIdMap = new Dictionary<Guid, Guid>();
+        foreach (var condition in sourceConditionRows)
+        {
+            var newConditionId = Guid.NewGuid();
+            conditionIdMap[condition.ID] = newConditionId;
+            _context.ItemsHasConditionAddedToFBs.Add(new clsItemsHasConditionAddedToFB
+            {
+                ID = newConditionId,
+                FBShomareh = condition.FBShomareh,
+                BarAvordId = copy.ID,
+                Meghdar = condition.Meghdar,
+                Meghdar2 = condition.Meghdar2,
+                ItemsHasCondition_ConditionContextId = condition.ItemsHasCondition_ConditionContextId,
+                ConditionGroupId = condition.ConditionGroupId,
+                NoeFB = condition.NoeFB,
+                InsertDateTime = now,
+                UserInserter = Guid.Parse(senderUserId)
+            });
+        }
+
+        var sourceConditionIds = conditionIdMap.Keys.ToList();
+        var sourceConditionLinks = await _context.ItemsHasConditionAddedToFBRizMetres.AsNoTracking()
+            .Where(x => sourceConditionIds.Contains(x.ItemsHasConditionAddedToFBId)).ToListAsync();
+        foreach (var conditionLink in sourceConditionLinks)
+        {
+            if (!conditionIdMap.TryGetValue(conditionLink.ItemsHasConditionAddedToFBId, out var newConditionId) ||
+                !rizMetreIdMap.TryGetValue(conditionLink.RizMetreId, out var newRizMetreId) ||
+                !rizMetreIdMap.TryGetValue(conditionLink.BaseRizMetreId, out var newBaseRizMetreId))
+                continue;
+
+            _context.ItemsHasConditionAddedToFBRizMetres.Add(new clsItemsHasConditionAddedToFBRizMetre
+            {
+                ID = Guid.NewGuid(),
+                ItemsHasConditionAddedToFBId = newConditionId,
+                RizMetreId = newRizMetreId,
+                BaseRizMetreId = newBaseRizMetreId,
+                InsertDateTime = now,
+                UserInserter = Guid.Parse(senderUserId)
+            });
+        }
+
         // تاریخچه ویرایش هر ریزمتره نیز به شناسه ریزمتره جدید متصل می‌شود.
         var sourceRizIds = rizMetreIdMap.Keys.ToList();
         var sourceRizHistories = await _context.RizMetreUsersHistories.AsNoTracking()
