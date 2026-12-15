@@ -857,12 +857,14 @@ function ViewAssignedSooratVaziat() {
                     .map(function (value) { return noeFBNames[value.trim()] || ""; })
                     .filter(Boolean).join(" - ");
 
+                var buInsertDate = item.buInsertDate ? new Date(item.buInsertDate).getTime() : 0;
                 var $child = $("<tr>", {
                     class: "assigned-soorat-vaziat-row",
                     "data-bu-id": item.buId,
                     "data-bu-year": item.buYear,
                     "data-bu-noefbs": item.buNoeFBs || "",
-                    "data-bu-name": item.buName || ""
+                    "data-bu-name": item.buName || "",
+                    "data-sort-date": Number.isFinite(buInsertDate) ? buInsertDate : 0
                 });
                 $("<td>").text(toPersianDigits(item.buNum)).appendTo($child);
                 $("<td>").text(item.buName || "").appendTo($child);
@@ -883,6 +885,15 @@ function ViewAssignedSooratVaziat() {
                 });
 
                 $container.find("tbody").append($child);
+
+                // مرتب‌سازی صورت‌وضعیت‌های همین قرارداد بر اساس تاریخ ثبت؛ جدیدترین اول.
+                var $childBody = $container.find("tbody");
+                var childRows = $childBody.children("tr.assigned-soorat-vaziat-row").get();
+                childRows.sort(function (a, b) {
+                    return (Number($(b).attr("data-sort-date")) || 0) -
+                           (Number($(a).attr("data-sort-date")) || 0);
+                });
+                childRows.forEach(function (row) { $childBody.append(row); });
             });
 
             // مرتب‌سازی فقط ردیف‌های اصلی؛ ردیف جزئیات هر قرارداد کنار والد می‌ماند.
