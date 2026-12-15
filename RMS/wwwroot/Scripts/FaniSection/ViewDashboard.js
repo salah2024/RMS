@@ -873,11 +873,14 @@ function ViewAssignedSooratVaziat() {
                 // آن را در مرورگر به تاریخ شمسی تبدیل می‌کنیم.
                 function toPersianDate(value) {
                     if (!value) return "";
-                    var parsedDate = new Date(value);
-                    if (isNaN(parsedDate.getTime())) return "";
-                    return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-                        year: "numeric", month: "2-digit", day: "2-digit"
-                    }).format(parsedDate);
+
+                    // FromDate و ToDate از ابتدا به‌صورت رشته تاریخ شمسی ذخیره شده‌اند؛
+                    // تبدیل آن‌ها به Date میلادی باعث تغییر سال (مثلاً 1404 به 784) می‌شود.
+                    // فقط بخش تاریخ را جدا کرده و ارقام را فارسی نمایش می‌دهیم.
+                    var dateText = String(value).trim().split(/[T ]/)[0];
+                    if (!dateText) return "";
+
+                    return toPersianDigits(dateText.replace(/-/g, "/"));
                 }
 
                 var fromDateSolar = toPersianDate(item.fromDate);
