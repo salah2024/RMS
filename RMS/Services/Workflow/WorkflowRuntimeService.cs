@@ -193,14 +193,19 @@ public class WorkflowRuntimeService
 
         _context.BaravordUsers.Add(copy);
 
+        // ابتدا تمام FBهای نسخه مبدأ کپی می‌شوند تا شناسه جدید هر FB در دسترس باشد.
         var sourceFBs = await _context.FBs.AsNoTracking()
             .Where(x => x.BarAvordId == sourceId).ToListAsync();
 
+        var fbIdMap = new Dictionary<Guid, Guid>();
         foreach (var item in sourceFBs)
         {
+            var newFbId = Guid.NewGuid();
+            fbIdMap[item.ID] = newFbId;
+
             _context.FBs.Add(new clsFB
             {
-                ID = Guid.NewGuid(),
+                ID = newFbId,
                 BarAvordId = copy.ID,
                 NoeFBId = item.NoeFBId,
                 Shomareh = item.Shomareh,
@@ -208,7 +213,117 @@ public class WorkflowRuntimeService
                 ItemZarib = item.ItemZarib,
                 BahayeVahedSharh = item.BahayeVahedSharh,
                 BahayeVahedNew = item.BahayeVahedNew,
-                SumRizMetre = null,
+                SumRizMetre = item.SumRizMetre,
+                InsertDateTime = now,
+                UserInserter = Guid.Parse(senderUserId)
+            });
+        }
+
+        // ریزمتره‌های هر FB با شناسه‌های مستقل کپی می‌شوند.
+        var sourceFbIds = fbIdMap.Keys.ToList();
+        var sourceRizMetres = await _context.RizMetreUserses.AsNoTracking()
+            .Where(x => sourceFbIds.Contains(x.FBId))
+            .ToListAsync();
+
+        var rizMetreIdMap = new Dictionary<Guid, Guid>();
+        foreach (var item in sourceRizMetres)
+        {
+            var newId = Guid.NewGuid();
+            rizMetreIdMap[item.ID] = newId;
+            _context.RizMetreUserses.Add(new clsRizMetreUsers
+            {
+                ID = newId,
+                Shomareh = item.Shomareh,
+                ShomarehNew = item.ShomarehNew,
+                TajmieItem = item.TajmieItem,
+                Sharh = item.Sharh,
+                Tedad = item.Tedad,
+                Tool = item.Tool,
+                Arz = item.Arz,
+                Ertefa = item.Ertefa,
+                Vazn = item.Vazn,
+                MeghdarJoz = item.MeghdarJoz,
+                Des = item.Des,
+                FBId = fbIdMap[item.FBId],
+                OperationsOfHamlId = item.OperationsOfHamlId,
+                ForItem = item.ForItem,
+                Type = item.Type,
+                UseItem = item.UseItem,
+                ConditionContextId = item.ConditionContextId,
+                ConditionContextRel = item.ConditionContextRel,
+                LevelNumber = item.LevelNumber,
+                InsertDateTime = now,
+                UserInserter = Guid.Parse(senderUserId),
+                IsDeleted = item.IsDeleted
+            });
+        }
+
+        // تاریخچه ویرایش هر ریزمتره نیز به شناسه ریزمتره جدید متصل می‌شود.
+        var sourceRizIds = rizMetreIdMap.Keys.ToList();
+        var sourceRizHistories = await _context.RizMetreUsersHistories.AsNoTracking()
+            .Where(x => sourceRizIds.Contains(x.RizMetreUsersId)).ToListAsync();
+        foreach (var history in sourceRizHistories)
+        {
+            _context.RizMetreUsersHistories.Add(new clsRizMetreUsersHistory
+            {
+                ID = Guid.NewGuid(),
+                RizMetreUsersId = rizMetreIdMap[history.RizMetreUsersId],
+                Shomareh = history.Shomareh,
+                ShomarehNew = history.ShomarehNew,
+                Sharh = history.Sharh,
+                Tedad = history.Tedad,
+                Tool = history.Tool,
+                Arz = history.Arz,
+                Ertefa = history.Ertefa,
+                Vazn = history.Vazn,
+                MeghdarJoz = history.MeghdarJoz,
+                Des = history.Des,
+                InsertDateTime = now,
+                UserInserter = Guid.Parse(senderUserId)
+            });
+        }
+
+        // کپی ضرایب/مقادیر حمل و ارتباط آن‌ها با ریزمتره مبدأ و ریزمتره حمل.
+        var sourceHamls = await _context.BarAvordHamls.AsNoTracking()
+            .Where(x => x.BarAvordId == sourceId).ToListAsync();
+        var hamlIdMap = new Dictionary<Guid, Guid>();
+        foreach (var haml in sourceHamls)
+        {
+            var newHamlId = Guid.NewGuid();
+            hamlIdMap[haml.ID] = newHamlId;
+            _context.BarAvordHamls.Add(new clsBarAvordHaml
+            {
+                ID = newHamlId,
+                BarAvordId = copy.ID,
+                NoeFBId = haml.NoeFBId,
+                FBShomareh = haml.FBShomareh,
+                FBShomarehHaml = haml.FBShomarehHaml,
+                Value = haml.Value,
+                ValueBase = haml.ValueBase,
+                InsertDateTime = now,
+                UserInserter = Guid.Parse(senderUserId)
+            });
+        }
+
+        var sourceHamlIds = hamlIdMap.Keys.ToList();
+        var sourceHamlLinks = await _context.BarAvordHamlRizMetres.AsNoTracking()
+            .Where(x => sourceHamlIds.Contains(x.BarAvordHamlId)).ToListAsync();
+        foreach (var link in sourceHamlLinks)
+        {
+            if (!rizMetreIdMap.TryGetValue(link.RizMetreId, out var newRizMetreId))
+                continue;
+
+            Guid? newSourceRizMetreId = null;
+            if (link.SourceRizMetreId.HasValue &&
+                rizMetreIdMap.TryGetValue(link.SourceRizMetreId.Value, out var mappedSourceId))
+                newSourceRizMetreId = mappedSourceId;
+
+            _context.BarAvordHamlRizMetres.Add(new clsBarAvordHamlRizMetre
+            {
+                ID = Guid.NewGuid(),
+                BarAvordHamlId = hamlIdMap[link.BarAvordHamlId],
+                RizMetreId = newRizMetreId,
+                SourceRizMetreId = newSourceRizMetreId,
                 InsertDateTime = now,
                 UserInserter = Guid.Parse(senderUserId)
             });
