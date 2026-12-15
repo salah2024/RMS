@@ -186,6 +186,8 @@ public class WorkflowRuntimeService
             NoeFBs = source.NoeFBs,
             FromDate = source.FromDate,
             ToDate = source.ToDate,
+            ZaribBalasari = source.ZaribBalasari,
+            ZaribManteghe = source.ZaribManteghe,
             InsertDateTime = now,
             UserInserter = Guid.Parse(senderUserId),
             IsDeleted = false
