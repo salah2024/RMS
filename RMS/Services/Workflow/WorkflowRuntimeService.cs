@@ -421,6 +421,9 @@ public class WorkflowRuntimeService
             });
         }
 
+        await SooratVaziatSpecializedCopy.CopyAsync(
+            _context, sourceId, copy.ID, Guid.Parse(senderUserId), now, rizMetreIdMap);
+
         return copy.ID;
     }
 
