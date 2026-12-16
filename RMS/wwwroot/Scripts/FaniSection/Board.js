@@ -1516,9 +1516,6 @@ function ClearInfoBoard() {
 }
 
 function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
-    $(".styleRowTable").css("background-color", "#fff");
-    $(".styleRowTable[data-boardid='" + BarAvordAddedBoardId + "']").css("background-color", "#f9e79f");
-
     const operationId = $('#HDFOperationId').val();
     const $container = $('#ula' + operationId);
 
@@ -1528,6 +1525,8 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
     }
 
     $('#HDFBarAvordAddedBoardId').val(BarAvordAddedBoardId);
+    $(".styleRowTable").css("background-color", "#fff");
+    $(".styleRowTable[data-boardid='" + BarAvordAddedBoardId + "']").css("background-color", "#f9e79f");
 
     $.ajax({
         type: "POST",
@@ -1541,15 +1540,25 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
                 return;
             }
 
-            const material = String(data.material ?? '');
-            const thickness = String(data.thickness ?? '');
-            const printType = String(data.printType ?? '');
-            const arz = data.arz == null ? '' : Number(data.arz) * 1000;
-            const ertefa = data.ertefa == null ? '' : Number(data.ertefa) * 1000;
-            const percentPrintPOP = data.percentPrintPOP == null ? '' : Number(data.percentPrintPOP) * 100;
-            const usePOP = data.usePOP === true;
+            // پشتیبانی از هر دو حالت نام‌گذاری camelCase و PascalCase در پاسخ JSON
+            const field = function (camelName, pascalName) {
+                return data[camelName] !== undefined ? data[camelName] : data[pascalName];
+            };
+            const material = String(field('material', 'Material') ?? '');
+            const thickness = String(field('thickness', 'Thickness') ?? '');
+            const printType = String(field('printType', 'PrintType') ?? '');
+            const arzValue = field('arz', 'Arz');
+            const ertefaValue = field('ertefa', 'Ertefa');
+            const percentValue = field('percentPrintPOP', 'PercentPrintPOP');
+            const usePOPValue = field('usePOP', 'UsePOP');
+            const usePOP = usePOPValue === true || usePOPValue === 1 ||
+                String(usePOPValue).toLowerCase() === 'true';
 
-            // ابتدا همه انتخاب‌ها را پاک می‌کنیم تا انتخاب پیش‌فرض فرم باقی نماند.
+            const arz = arzValue == null ? '' : Number(arzValue) * 1000;
+            const ertefa = ertefaValue == null ? '' : Number(ertefaValue) * 1000;
+            const percentPrintPOP = percentValue == null ? '' : Number(percentValue) * 100;
+
+            // همه گزینه‌ها را پاک می‌کنیم تا انتخاب پیش‌فرض فرم باقی نماند.
             $container.find('input[name="materialInfoBoard"], input[name="printInfoBoard"], input[name="printInfoBoard_POP"], input[name="zakhamatInfoBoard"]').prop('checked', false);
 
             // جنس ورق
@@ -1557,10 +1566,9 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
                 return String(this.value) === material;
             }).prop('checked', true);
 
-            // نوع شبرنگ: گزینه POP چک‌باکس است، نه رادیو؛ باید جداگانه بررسی شود.
+            // نوع شبرنگ؛ POP یک checkbox مستقل است.
             const $popOption = $container.find('#ckPrintPOPBoardInfo');
-            const popValue = String($popOption.val() ?? '');
-            if (usePOP || (popValue !== '' && popValue === printType)) {
+            if (usePOP || String($popOption.val()) === printType) {
                 $popOption.prop('checked', true);
                 $container.find('#txtPercentPOPBoardInfo').val(percentPrintPOP);
             } else {
@@ -1570,33 +1578,45 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
                 $container.find('#txtPercentPOPBoardInfo').val('');
             }
 
-            // ابعاد تابلو بر حسب میلی‌متر
+            // ابعاد در دیتابیس بر حسب متر ذخیره شده‌اند و فرم میلی‌متر می‌خواهد.
             $container.find('#MorabaArzInfoBoard').val(arz);
             $container.find('#MorabaErtefaInfoBoard').val(ertefa);
-            $container.find('#InfoBoardSharh').val(data.sharh ?? '');
-            $container.find('#InfoBoardTedad').val(data.tedad ?? '');
+            $container.find('#InfoBoardSharh').val(field('sharh', 'Sharh') ?? '');
+            $container.find('#InfoBoardTedad').val(field('tedad', 'Tedad') ?? '');
 
-            // نمایش ضخامت‌های مجاز بر اساس جنس انتخاب‌شده
-            const $thicknessOptions = $container.find('input[name="zakhamatInfoBoard"]').closest('label');
-            $thicknessOptions.hide();
+            // گزینه ضخامت ذخیره‌شده را حتماً قابل مشاهده و انتخاب می‌کنیم.
+            const $thicknessInputs = $container.find('input[name="zakhamatInfoBoard"]');
+            const $thicknessLabels = $thicknessInputs.closest('label');
+            $thicknessLabels.hide();
 
-            if (material === "1" || material === "2") {
-                $thicknessOptions.has('input[value="1.25"], input[value="1.5"]').show();
+            // نمایش ضخامت‌های مجاز بر اساس جنس و شبرنگ، مطابق منطق فرم
+            let allowedThicknesses = [];
+            if (material === "1") {
+                allowedThicknesses = ["1.25", "1.5"];
+            } else if (material === "2") {
+                allowedThicknesses = (printType === "3" && !usePOP) ? ["1.25"] : ["1.25", "1.5"];
             } else if (material === "3") {
-                $thicknessOptions.has('input[value="1.25"], input[value="1.5"], input[value="2"]').show();
+                allowedThicknesses = ["1.25", "1.5", "2"];
             } else if (material === "4") {
-                $thicknessOptions.has('input[value="3"]').show();
+                allowedThicknesses = ["3"];
             }
 
-            $container.find('input[name="zakhamatInfoBoard"]').filter(function () {
-                return String(this.value) === thickness;
-            }).prop('checked', true);
+            $thicknessInputs.each(function () {
+                const value = String(this.value);
+                if (allowedThicknesses.includes(value) || value === thickness) {
+                    $(this).closest('label').show();
+                }
+                if (value === thickness) {
+                    $(this).prop('checked', true);
+                }
+            });
 
             $container.find('#buttonInfoBoardDel, #buttonInfoBoardCancel').show();
 
             toastr.success('اطلاعات تابلو بدرستی بارگزاری شد', 'موفقیت');
         },
-        error: function () {
+        error: function (xhr) {
+            console.error('GetBarAvordAddedBoardWithId failed:', xhr.responseText);
             toastr.error('خطا در بارگزاری اطلاعات تابلو', 'خطا');
         }
     });
