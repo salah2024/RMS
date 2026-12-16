@@ -1519,9 +1519,13 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
     $(".styleRowTable").css("background-color", "#fff");
     $(".styleRowTable[data-boardid='" + BarAvordAddedBoardId + "']").css("background-color", "#f9e79f");
 
-    const vardata = { BarAvordAddedBoardId: BarAvordAddedBoardId };
     const operationId = $('#HDFOperationId').val();
     const $container = $('#ula' + operationId);
+
+    if (!$container.length) {
+        toastr.error('فرم اطلاعات تابلو بارگذاری نشده است', 'خطا');
+        return;
+    }
 
     $('#HDFBarAvordAddedBoardId').val(BarAvordAddedBoardId);
 
@@ -1529,7 +1533,7 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
         type: "POST",
         url: '/Board/GetBarAvordAddedBoardWithId',
         dataType: "json",
-        data: JSON.stringify(vardata),
+        data: JSON.stringify({ BarAvordAddedBoardId: BarAvordAddedBoardId }),
         contentType: "application/json; charset=utf-8",
         success: function (data) {
             if (!data || data === "NOK") {
@@ -1537,44 +1541,58 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
                 return;
             }
 
-            const material = data.material;
-            const thickness = data.thickness;
-            const printType = data.printType;
-            const boardTedad = data.tedad;
-            const boardSharh = data.sharh;
+            const material = String(data.material ?? '');
+            const thickness = String(data.thickness ?? '');
+            const printType = String(data.printType ?? '');
             const arz = data.arz == null ? '' : Number(data.arz) * 1000;
             const ertefa = data.ertefa == null ? '' : Number(data.ertefa) * 1000;
             const percentPrintPOP = data.percentPrintPOP == null ? '' : Number(data.percentPrintPOP) * 100;
             const usePOP = data.usePOP === true;
 
-            $container.find('input[name="materialInfoBoard"]').prop('checked', false);
-            $container.find('input[name="printInfoBoard"]').prop('checked', false);
-            $container.find('input[name="zakhamatInfoBoard"]').prop('checked', false);
+            // ابتدا همه انتخاب‌ها را پاک می‌کنیم تا انتخاب پیش‌فرض فرم باقی نماند.
+            $container.find('input[name="materialInfoBoard"], input[name="printInfoBoard"], input[name="printInfoBoard_POP"], input[name="zakhamatInfoBoard"]').prop('checked', false);
 
-            $container.find('input[name="materialInfoBoard"][value="' + material + '"]').prop('checked', true);
-            $container.find('input[name="printInfoBoard"][value="' + printType + '"]').prop('checked', true);
-            $container.find('#InfoBoardSharh').val(boardSharh ?? '');
-            $container.find('#InfoBoardTedad').val(boardTedad ?? '');
+            // جنس ورق
+            $container.find('input[name="materialInfoBoard"]').filter(function () {
+                return String(this.value) === material;
+            }).prop('checked', true);
+
+            // نوع شبرنگ: گزینه POP چک‌باکس است، نه رادیو؛ باید جداگانه بررسی شود.
+            const $popOption = $container.find('#ckPrintPOPBoardInfo');
+            const popValue = String($popOption.val() ?? '');
+            if (usePOP || (popValue !== '' && popValue === printType)) {
+                $popOption.prop('checked', true);
+                $container.find('#txtPercentPOPBoardInfo').val(percentPrintPOP);
+            } else {
+                $container.find('input[name="printInfoBoard"]').filter(function () {
+                    return String(this.value) === printType;
+                }).prop('checked', true);
+                $container.find('#txtPercentPOPBoardInfo').val('');
+            }
+
+            // ابعاد تابلو بر حسب میلی‌متر
             $container.find('#MorabaArzInfoBoard').val(arz);
             $container.find('#MorabaErtefaInfoBoard').val(ertefa);
-            $container.find('#ckPrintPOPBoardInfo').prop('checked', usePOP);
-            $container.find('#txtPercentPOPBoardInfo').val(percentPrintPOP);
+            $container.find('#InfoBoardSharh').val(data.sharh ?? '');
+            $container.find('#InfoBoardTedad').val(data.tedad ?? '');
 
+            // نمایش ضخامت‌های مجاز بر اساس جنس انتخاب‌شده
             const $thicknessOptions = $container.find('input[name="zakhamatInfoBoard"]').closest('label');
             $thicknessOptions.hide();
 
-            if (material == "1" || material == "2") {
+            if (material === "1" || material === "2") {
                 $thicknessOptions.has('input[value="1.25"], input[value="1.5"]').show();
-            } else if (material == "3") {
+            } else if (material === "3") {
                 $thicknessOptions.has('input[value="1.25"], input[value="1.5"], input[value="2"]').show();
-            } else if (material == "4") {
+            } else if (material === "4") {
                 $thicknessOptions.has('input[value="3"]').show();
             }
 
-            $container.find('input[name="zakhamatInfoBoard"][value="' + thickness + '"]').prop('checked', true);
-            $container.find('#buttonInfoBoard').text('ویرایش تابلو');
-            $container.find('#buttonInfoBoardDel').show();
-            $container.find('#buttonInfoBoardCancel').show();
+            $container.find('input[name="zakhamatInfoBoard"]').filter(function () {
+                return String(this.value) === thickness;
+            }).prop('checked', true);
+
+            $container.find('#buttonInfoBoardDel, #buttonInfoBoardCancel').show();
 
             toastr.success('اطلاعات تابلو بدرستی بارگزاری شد', 'موفقیت');
         },
