@@ -954,6 +954,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     });
                 }
 
+                await RMS.Services.Workflow.SooratVaziatSpecializedCopy.CopyAsync(
+                    _context, sooratVaziat.ID, receiverCopy.ID, currentUserId, now, rizMetreIdMap);
+
                 // فقط اولین گیرنده مرحله اول باید Assignment بگیرد؛ حتی اگر چند کاربر
                 // برای آن مرحله تعریف شده باشند. تنظیم اصلی گردش پس از شروع اجرا بازگردانده می‌شود.
                 bool originalNeedSelectReceiver = firstStep.NeedSelectReceiver;
