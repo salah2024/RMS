@@ -15,13 +15,14 @@ public static class SooratVaziatSpecializedCopy
         Guid sourceId,
         Guid targetId,
         Guid userId,
-        DateTime now)
+        DateTime now,
+        IReadOnlyDictionary<Guid, Guid> rizMetreMap)
     {
-        await CopyKhakiAsync(db, sourceId, targetId, userId, now);
-        await CopyPayKaniAsync(db, sourceId, targetId, userId, now);
-        await CopyPolVaAbroAsync(db, sourceId, targetId, userId, now);
-        await CopyBoardsAsync(db, sourceId, targetId, userId, now);
-        await CopyKhakRiziAsync(db, sourceId, targetId, userId, now);
+        await CopyKhakiAsync(db, sourceId, targetId, userId, now, rizMetreMap);
+        await CopyPayKaniAsync(db, sourceId, targetId, userId, now, rizMetreMap);
+        await CopyPolVaAbroAsync(db, sourceId, targetId, userId, now, rizMetreMap);
+        await CopyBoardsAsync(db, sourceId, targetId, userId, now, rizMetreMap);
+        await CopyKhakRiziAsync(db, sourceId, targetId, userId, now, rizMetreMap);
     }
 
     private static async Task CopyKhakiAsync(ApplicationDbContext db, Guid sourceId, Guid targetId, Guid userId, DateTime now)
@@ -69,7 +70,7 @@ public static class SooratVaziatSpecializedCopy
             .Where(x=>detailIds.Contains(x.AmalyateKhakiInfoForBarAvordDetailsId)).ToListAsync();
         foreach(var x in rizDetails)
         {
-            if (!TryMapRizMetre(db, x.RizMetreUserId, out var mapped)) continue;
+            if (!TryMapRizMetre(rizMetreMap, x.RizMetreUserId, out var mapped)) continue;
             db.AmalyateKhakiInfoForBarAvordDetailsRizMetres.Add(new clsAmalyateKhakiInfoForBarAvordDetailsRizMetre
             {
                 ID=Guid.NewGuid(), AmalyateKhakiInfoForBarAvordDetailsId=detailMap[x.AmalyateKhakiInfoForBarAvordDetailsId],
@@ -104,7 +105,7 @@ public static class SooratVaziatSpecializedCopy
             .Where(x=>ezafeIds.Contains(x.AmalyateKhakiInfoForBarAvordEzafeBahaId)).ToListAsync();
         foreach(var x in ezafeRiz)
         {
-            if(!TryMapRizMetre(db,x.RizMetreUserId,out var mapped)) continue;
+            if(!TryMapRizMetre(rizMetreMap,x.RizMetreUserId,out var mapped)) continue;
             db.AmalyateKhakiInfoForBarAvordEzafeBahaRizMetres.Add(new clsAmalyateKhakiInfoForBarAvordEzafeBahaRizMetre
             {
                 ID=Guid.NewGuid(), AmalyateKhakiInfoForBarAvordEzafeBahaId=ezafeMap[x.AmalyateKhakiInfoForBarAvordEzafeBahaId],
@@ -115,7 +116,7 @@ public static class SooratVaziatSpecializedCopy
             .Where(x=>ezafeIds.Contains(x.AmalyateKhakiInfoForBarAvordEzafeBahaId)).ToListAsync();
         foreach(var x in hamlRiz)
         {
-            if(!TryMapRizMetre(db,x.RizMetreId,out var mapped)) continue;
+            if(!TryMapRizMetre(rizMetreMap,x.RizMetreId,out var mapped)) continue;
             db.AmalyateKhakiInfoForBarAvordEzafeBahaHamlRizMetres.Add(new clsAmalyateKhakiInfoForBarAvordEzafeBahaHamlRizMetre
             {
                 ID=Guid.NewGuid(), AmalyateKhakiInfoForBarAvordEzafeBahaId=ezafeMap[x.AmalyateKhakiInfoForBarAvordEzafeBahaId],
@@ -348,15 +349,6 @@ public static class SooratVaziatSpecializedCopy
         }
     }
 
-    private static bool TryMapRizMetre(ApplicationDbContext db, Guid sourceRizMetreId, out Guid mapped)
-    {
-        // IDs are deterministic only within the active DbContext copy operation: the
-        // source and target FBs share no IDs, so resolve by the copy's source->target map
-        // populated by the copy caller before this helper is invoked.
-        mapped = Guid.Empty;
-        return RizMetreMap.TryGetValue(sourceRizMetreId, out mapped);
-    }
-
-    // Populated for the duration of a single sequential request. See CopyAsync wrapper.
-    private static readonly Dictionary<Guid, Guid> RizMetreMap = new();
+    private static bool TryMapRizMetre(IReadOnlyDictionary<Guid, Guid> rizMetreMap, Guid sourceRizMetreId, out Guid mapped)
+        => rizMetreMap.TryGetValue(sourceRizMetreId, out mapped);
 }
