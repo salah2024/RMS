@@ -487,8 +487,9 @@ public class WorkflowRuntimeService
             // برای هر مرحله یک گیرنده/نسخه فعال در نظر گرفته می‌شود.
             var nextReceiver = users[0];
             var previousEntityId = instance.EntityId;
-            var nextEntityId = await CreateSooratVaziatReceiverCopyAsync(
+            var nextReceiverCopy = await CreateSooratVaziatReceiverCopyAsync(
                 previousEntityId, nextReceiver, senderUserId);
+            var nextEntityId = nextReceiverCopy.ID;
 
             await ChangeProjectAccessToReadOnly(previousEntityId);
 
