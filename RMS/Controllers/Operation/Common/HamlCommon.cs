@@ -28,8 +28,10 @@ public static class HamlCommon
         long? conditionContextId = request.ConditionContextId;
         string? baseFBItem = request.BaseFBItem?.Trim();
 
+        // اگر شناسه مبدأ حمل وجود ندارد، این ریزمتره حملی ندارد؛
+        // بنابراین بدون درج ریزمتره حمل یا ارتباط آن، از متد خارج می‌شویم.
         if (request.SourceRizMetreId == Guid.Empty)
-            throw new ArgumentException("شناسه ریزمتره مبدأ حمل الزامی است.", nameof(request));
+            return new List<Guid>();
 
         // منبع ممکن است در همین واحد کاری تازه ایجاد شده و هنوز ذخیره نشده باشد.
         clsRizMetreUsers? sourceRizMetre = _context.RizMetreUserses.Local
