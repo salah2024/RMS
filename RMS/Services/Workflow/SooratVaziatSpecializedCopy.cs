@@ -437,7 +437,10 @@ public static class SooratVaziatSpecializedCopy
                 x.NoeFBId == sourceStar.NoeFBId &&
                 x.Shomareh == sourceStar.Shomareh &&
                 x.BahayeVahed == sourceStar.BahayeVahed &&
-                x.VahedId == sourceStar.VahedId);
+                x.VahedId == sourceStar.VahedId &&
+                x.Sharh == sourceStar.Sharh &&
+                x.blnKharidTajhizat == sourceStar.blnKharidTajhizat &&
+                x.ItemZaribStar == sourceStar.ItemZaribStar);
             if (targetStar == null)
                 throw new InvalidOperationException($"کپی آیتم ستاره‌دار {sourceStar.Shomareh} برای نسخه گیرنده پیدا نشد.");
             targetStars.Remove(targetStar);
