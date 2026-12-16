@@ -223,7 +223,11 @@ public class WorkflowRuntimeService
 
         // ریزمتره‌های هر FB با شناسه‌های مستقل کپی می‌شوند.
         var sourceFbIds = fbIdMap.Keys.ToList();
-        var sourceRizMetres = await _context.RizMetreUserses.AsNoTracking()
+        // ریزمتره‌های حمل ممکن است IsDeleted داشته باشند اما هنوز در جدول ارتباط حمل
+        // ارجاع شده باشند؛ فیلتر سراسری EF نباید آن‌ها را از نگاشت حذف کند.
+        var sourceRizMetres = await _context.RizMetreUserses
+            .IgnoreQueryFilters()
+            .AsNoTracking()
             .Where(x => sourceFbIds.Contains(x.FBId))
             .ToListAsync();
 
