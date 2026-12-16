@@ -154,7 +154,7 @@ public class WorkflowRuntimeService
     }
 
 
-    private async Task<Guid> CreateSooratVaziatReceiverCopyAsync(
+    public async Task<clsBaravordUser> CreateSooratVaziatReceiverCopyAsync(
         Guid sourceId,
         string receiverUserId,
         string senderUserId)
@@ -424,7 +424,7 @@ public class WorkflowRuntimeService
         await SooratVaziatSpecializedCopy.CopyAsync(
             _context, sourceId, copy.ID, Guid.Parse(senderUserId), now, rizMetreIdMap);
 
-        return copy.ID;
+        return copy;
     }
 
     private async Task GoNextStepAsync(
