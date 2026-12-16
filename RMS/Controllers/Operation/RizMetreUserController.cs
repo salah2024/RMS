@@ -2768,6 +2768,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                 if (DtRizMetreUsers.Rows.Count == 0)
                                 {
                                     clsRizMetreUsers RizMetreUsers = new clsRizMetreUsers();
+                                    RizMetreUsers.ID = Guid.NewGuid();
                                     RizMetreUsers.Shomareh = RM.Shomareh;
                                     ShomareNew++;
                                     RizMetreUsers.ShomarehNew = ShomareNew.ToString();
@@ -3037,6 +3038,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                 if (DtRizMetreUsers.Rows.Count == 0)
                                 {
                                     clsRizMetreUsers RizMetreUsers = new clsRizMetreUsers();
+                                    RizMetreUsers.ID = Guid.NewGuid();
                                     RizMetreUsers.Shomareh = long.Parse(DtRizMetreUsersCurrent.Rows[0]["Shomareh"].ToString());
                                     ShomareNew++;
                                     RizMetreUsers.ShomarehNew = ShomareNew.ToString();
@@ -3333,6 +3335,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                 if (DtRizMetreUsers.Rows.Count == 0)
                                 {
                                     clsRizMetreUsers RizMetreUsers = new clsRizMetreUsers();
+                                    RizMetreUsers.ID = Guid.NewGuid();
                                     RizMetreUsers.Shomareh = RM.Shomareh;
                                     ShomareNew++;
                                     RizMetreUsers.ShomarehNew = ShomareNew.ToString();
@@ -3556,6 +3559,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                         if (DtRizMetreUsers.Rows.Count == 0)
                                         {
                                             clsRizMetreUsers RizMetreUsers = new clsRizMetreUsers();
+                                    RizMetreUsers.ID = Guid.NewGuid();
                                             RizMetreUsers.Shomareh = RM.Shomareh;
                                             ShomareNew++;
                                             RizMetreUsers.ShomarehNew = ShomareNew.ToString();
@@ -3802,6 +3806,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                 if (DtRizMetreUsers.Rows.Count == 0)
                                 {
                                     clsRizMetreUsers RizMetreUsers = new clsRizMetreUsers();
+                                    RizMetreUsers.ID = Guid.NewGuid();
                                     RizMetreUsers.Shomareh = long.Parse(DtRizMetreUsersCurrent.Rows[0]["Shomareh"].ToString());
                                     ShomareNew++;
                                     RizMetreUsers.ShomarehNew = ShomareNew.ToString();
@@ -4054,6 +4059,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                                 if (DtRizMetreUsers.Rows.Count == 0)
                                 {
                                     clsRizMetreUsers RizMetreUsers = new clsRizMetreUsers();
+                                    RizMetreUsers.ID = Guid.NewGuid();
                                     RizMetreUsers.Shomareh = long.Parse(DtRizMetreUsersCurrent.Rows[0]["Shomareh"].ToString());
                                     ShomareNew++;
 
@@ -4356,6 +4362,7 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
                 if (DtRizMetreUsers.Rows.Count == 0)
                 {
                     clsRizMetreUsers RizMetreUsers = new clsRizMetreUsers();
+                                    RizMetreUsers.ID = Guid.NewGuid();
                     RizMetreUsers.Shomareh = long.Parse(DtRizMetreUsersCurrent.Rows[0]["Shomareh"].ToString());
                     ShomareNew++;
                     RizMetreUsers.ShomarehNew = ShomareNew.ToString();
