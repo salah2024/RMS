@@ -23,6 +23,7 @@ public static class SooratVaziatSpecializedCopy
         await CopyPolVaAbroAsync(db, sourceId, targetId, userId, now, rizMetreMap);
         await CopyBoardsAsync(db, sourceId, targetId, userId, now, rizMetreMap);
         await CopyKhakRiziAsync(db, sourceId, targetId, userId, now, rizMetreMap);
+        await CopyTajmieAndConditionLinksAsync(db, sourceId, targetId, userId, now, rizMetreMap);
     }
 
     private static async Task CopyKhakiAsync(ApplicationDbContext db, Guid sourceId, Guid targetId, Guid userId, DateTime now, IReadOnlyDictionary<Guid, Guid> rizMetreMap)
@@ -347,6 +348,66 @@ public static class SooratVaziatSpecializedCopy
                 InsertDateTime=now, UserInserter=userId, IsDeleted=x.IsDeleted
             });
         }
+    }
+
+    private static async Task CopyTajmieAndConditionLinksAsync(
+        ApplicationDbContext db, Guid sourceId, Guid targetId, Guid userId, DateTime now,
+        IReadOnlyDictionary<Guid, Guid> rizMetreMap)
+    {
+        var tajmies = await db.BarAvordUserTajmies.AsNoTracking()
+            .Where(x => x.BarAvordUserId == sourceId).ToListAsync();
+        foreach (var x in tajmies)
+            db.BarAvordUserTajmies.Add(new clsBarAvordUserTajmie
+            {
+                ID = Guid.NewGuid(), BarAvordUserId = targetId,
+                TajmieFosoulItemId = x.TajmieFosoulItemId,
+                BahayeVahed = x.BahayeVahed, Meghdar = x.Meghdar, BahayeKol = x.BahayeKol,
+                InsertDateTime = now, UserInserter = userId, IsDeleted = x.IsDeleted
+            });
+
+        var removedBaseItems = await db.ItemHasConditionBaseItemRemoveds.AsNoTracking()
+            .Where(x => x.BarAvordId == sourceId).ToListAsync();
+        foreach (var x in removedBaseItems)
+            db.ItemHasConditionBaseItemRemoveds.Add(new clsItemHasConditionBaseItemRemoved
+            {
+                ID = Guid.NewGuid(), BarAvordId = targetId,
+                RizMetreId = MapRizMetre(rizMetreMap, x.RizMetreId),
+                ConditionContextId = x.ConditionContextId,
+                InsertDateTime = now, UserInserter = userId, IsDeleted = x.IsDeleted
+            });
+
+        // ItemFBStar rows are already copied by both existing paths. Match those newly
+        // tracked rows by their business key, then remap each star's detailed measures.
+        var sourceStars = await db.ItemFBStars.AsNoTracking()
+            .Where(x => x.BaravordId == sourceId).ToListAsync();
+        var targetStars = db.ItemFBStars.Local
+            .Where(x => x.BaravordId == targetId).ToList();
+        var starMap = new Dictionary<Guid, Guid>();
+        foreach (var sourceStar in sourceStars)
+        {
+            var targetStar = targetStars.FirstOrDefault(x =>
+                x.NoeFBId == sourceStar.NoeFBId &&
+                x.Shomareh == sourceStar.Shomareh &&
+                x.BahayeVahed == sourceStar.BahayeVahed &&
+                x.VahedId == sourceStar.VahedId);
+            if (targetStar == null)
+                throw new InvalidOperationException($"کپی آیتم ستاره‌دار {sourceStar.Shomareh} برای نسخه گیرنده پیدا نشد.");
+            targetStars.Remove(targetStar);
+            starMap[sourceStar.ID] = targetStar.ID;
+        }
+
+        var sourceStarIds = starMap.Keys.ToList();
+        var starMeasures = await db.RizMetreStars.AsNoTracking()
+            .Where(x => sourceStarIds.Contains(x.ItemFBStarId)).ToListAsync();
+        foreach (var x in starMeasures)
+            db.RizMetreStars.Add(new clsRizMetreStar
+            {
+                ID = Guid.NewGuid(), ItemFBStarId = starMap[x.ItemFBStarId],
+                Shomareh = x.Shomareh, ShomarehNew = x.ShomarehNew, Sharh = x.Sharh,
+                TajmieItem = x.TajmieItem, Tedad = x.Tedad, Tool = x.Tool, Arz = x.Arz,
+                Ertefa = x.Ertefa, Vazn = x.Vazn, MeghdarJoz = x.MeghdarJoz, Des = x.Des,
+                InsertDateTime = now, UserInserter = userId, IsDeleted = x.IsDeleted
+            });
     }
 
     private static Guid MapRizMetre(IReadOnlyDictionary<Guid, Guid> rizMetreMap, Guid sourceRizMetreId)
