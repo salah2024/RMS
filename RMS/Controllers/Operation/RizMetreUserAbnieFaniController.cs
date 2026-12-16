@@ -105,15 +105,12 @@ public class RizMetreUserAbnieFaniController(ApplicationDbContext context) : Con
             // سپس خود ریزمتره اصلی حذف می‌شود تا FK جدول HamlRizMetre نقض نشود.
             foreach (clsRizMetreUsers rizMetre in lstRizMetreUsers)
             {
-                if (rizMetre.FB == null)
-                    continue;
-
                 await HamlCommon.DeleteHaml(new DeleteHamlDto
                 {
                     RIzMetreId = rizMetre.ID,
                     BarAvordId = BarAvordId,
                     NoeFBId = NoeFBId,
-                    FBShomareh = rizMetre.FB.Shomareh,
+                    FBShomareh = rizMetre.FB?.Shomareh ?? string.Empty,
                     RMShomareh = rizMetre.Shomareh
                 }, _context);
             }
