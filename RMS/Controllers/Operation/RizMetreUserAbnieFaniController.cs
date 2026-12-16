@@ -2,6 +2,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RMS.Controllers.AbnieFani.Dto;
+using RMS.Controllers.Operation.Common;
 using RMS.Controllers.Operation.Dto;
 using RMS.Models.Common;
 using RMS.Models.Entity;
@@ -90,13 +91,34 @@ public class RizMetreUserAbnieFaniController(ApplicationDbContext context) : Con
 
         if (lstPolRMU.Count != 0)
         {
-            List<Guid> lstPolRMUIds = lstPolRMU.Select(x => x.RizMetreId).ToList();
-            List<clsRizMetreUsers> lstRizMetreUsers = _context.RizMetreUserses.Where(x => lstPolRMUIds.Contains(x.ID)).ToList();
-            if (lstRizMetreUsers.Count != 0)
+            List<Guid> lstPolRMUIds = lstPolRMU
+                .Select(x => x.RizMetreId)
+                .Distinct()
+                .ToList();
+
+            List<clsRizMetreUsers> lstRizMetreUsers = await _context.RizMetreUserses
+                .Include(x => x.FB)
+                .Where(x => lstPolRMUIds.Contains(x.ID))
+                .ToListAsync();
+
+            // ابتدا ارتباطات و ریزمتره‌های حمل هر ریزمتره اصلی پاک می‌شوند؛
+            // سپس خود ریزمتره اصلی حذف می‌شود تا FK جدول HamlRizMetre نقض نشود.
+            foreach (clsRizMetreUsers rizMetre in lstRizMetreUsers)
             {
-                context.RizMetreUserses.RemoveRange(lstRizMetreUsers);
-                context.SaveChanges();
+                if (rizMetre.FB == null)
+                    continue;
+
+                await HamlCommon.DeleteHaml(new DeleteHamlDto
+                {
+                    RIzMetreId = rizMetre.ID,
+                    BarAvordId = BarAvordId,
+                    NoeFBId = NoeFBId,
+                    FBShomareh = rizMetre.FB.Shomareh,
+                    RMShomareh = rizMetre.Shomareh
+                }, _context);
             }
+
+            _context.RizMetreUserses.RemoveRange(lstRizMetreUsers);
         }
 
         AbnieFaniCommonGhalebBandi AbnieFaniGhalebBandi = new AbnieFaniCommonGhalebBandi(_context);
