@@ -643,6 +643,7 @@ function ShowRizMetreInfoBoard() {
                             str += "<div class='col-md-1'><label class='RMMJozStyle' id='MeghdarJoz" + rizmetreid + "'>" + MeghdarJoz + "</label></div>";
 
                             str += "<div class='col-md-2'><input disabled type='text' title='" + row.des + "' class='form-control spanStyleMitraSmall input-sm' id='txtDes" + rizmetreid + "' value='" + row.des + "'/></div>";
+
                             str += "<div class='col-md-1' style='text-align:center;'><i class='fa fa-pen' onclick=\"ViewRMUDetailsInfoBoardClick('" + BarAvordAddedBoardId + "')\"></i></div>";
                             //str += "<i id =\"iSave\" class=\"fa fa-save SaveRMUStyle\" onclick=\"UpdateRMUDetailsClick('" + rizmetreid + "')\" class=\"ButtonRowsSaveStyle\"></i>";
 
@@ -1516,6 +1517,8 @@ function ClearInfoBoard() {
 }
 
 function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
+
+
     const operationId = $('#HDFOperationId').val();
     const $container = $('#ula' + operationId);
 
@@ -1528,6 +1531,8 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
     $(".styleRowTable").css("background-color", "#fff");
     $(".styleRowTable[data-boardid='" + BarAvordAddedBoardId + "']").css("background-color", "#f9e79f");
 
+
+
     $.ajax({
         type: "POST",
         url: '/Board/GetBarAvordAddedBoardWithId',
@@ -1535,10 +1540,6 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
         data: JSON.stringify({ BarAvordAddedBoardId: BarAvordAddedBoardId }),
         contentType: "application/json; charset=utf-8",
         success: function (data) {
-            if (!data || data === "NOK") {
-                toastr.error('اطلاعات تابلو یافت نشد', 'خطا');
-                return;
-            }
 
             // پشتیبانی از هر دو حالت نام‌گذاری camelCase و PascalCase در پاسخ JSON
             const field = function (camelName, pascalName) {
@@ -1568,15 +1569,17 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
 
             // نوع شبرنگ؛ POP یک checkbox مستقل است.
             const $popOption = $container.find('#ckPrintPOPBoardInfo');
-            if (usePOP || String($popOption.val()) === printType) {
-                $popOption.prop('checked', true);
-                $container.find('#txtPercentPOPBoardInfo').val(percentPrintPOP);
-            } else {
-                $container.find('input[name="printInfoBoard"]').filter(function () {
-                    return String(this.value) === printType;
-                }).prop('checked', true);
-                $container.find('#txtPercentPOPBoardInfo').val('');
-            }
+            // ابتدا نوع شبرنگ پایه را انتخاب کن
+            $container.find('input[name="printInfoBoard"]').filter(function () {
+                return String(this.value) === printType;
+            }).prop('checked', true);
+
+            // سپس وضعیت POP را مستقل تنظیم کن
+            $popOption.prop('checked', usePOP);
+
+            $container.find('#txtPercentPOPBoardInfo')
+                .val(usePOP ? percentPrintPOP : '');
+
 
             // ابعاد در دیتابیس بر حسب متر ذخیره شده‌اند و فرم میلی‌متر می‌خواهد.
             $container.find('#MorabaArzInfoBoard').val(arz);
@@ -1616,7 +1619,7 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
             toastr.success('اطلاعات تابلو بدرستی بارگزاری شد', 'موفقیت');
         },
         error: function (xhr) {
-            console.error('GetBarAvordAddedBoardWithId failed:', xhr.responseText);
+           
             toastr.error('خطا در بارگزاری اطلاعات تابلو', 'خطا');
         }
     });

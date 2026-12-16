@@ -63,9 +63,11 @@ namespace RMS.Models.Entity
         /// نوع تابلو مربع 
         /// دارای ارتفاع و عرض میباشد
         /// </summary>
+        /// 
+        [Column(TypeName = "decimal(18,4)")]
         public decimal? Ertefa { get; set; }
+        [Column(TypeName = "decimal(18,4)")]
         public decimal? Arz { get; set; }
-
         public string? Sharh { get; set; }
         public long? Tedad { get; set; }
         public bool? UsePOP { get; set; }

@@ -1048,7 +1048,7 @@ namespace RMS.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal?>("Arz")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<Guid>("BarAvordId")
                         .HasColumnType("uniqueidentifier");
@@ -1060,7 +1060,7 @@ namespace RMS.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal?>("Ertefa")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<DateTime?>("InsertDateTime")
                         .HasColumnType("datetime2");
@@ -5090,10 +5090,7 @@ namespace RMS.Migrations
             modelBuilder.Entity("RMS.Models.Entity.clsWorkflowAction", b =>
                 {
                     b.Property<int>("ID")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ID"));
 
                     b.Property<string>("Action")
                         .IsRequired()
