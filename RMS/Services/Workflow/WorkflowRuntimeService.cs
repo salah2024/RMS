@@ -288,10 +288,12 @@ public class WorkflowRuntimeService
             .Where(x => sourceConditionIds.Contains(x.ItemsHasConditionAddedToFBId)).ToListAsync();
         foreach (var conditionLink in sourceConditionLinks)
         {
-            if (!conditionIdMap.TryGetValue(conditionLink.ItemsHasConditionAddedToFBId, out var newConditionId) ||
-                !rizMetreIdMap.TryGetValue(conditionLink.RizMetreId, out var newRizMetreId) ||
-                !rizMetreIdMap.TryGetValue(conditionLink.BaseRizMetreId, out var newBaseRizMetreId))
-                continue;
+            if (!conditionIdMap.TryGetValue(conditionLink.ItemsHasConditionAddedToFBId, out var newConditionId))
+                throw new InvalidOperationException($"شرط {conditionLink.ItemsHasConditionAddedToFBId} در نگاشت نسخه گیرنده وجود ندارد.");
+            if (!rizMetreIdMap.TryGetValue(conditionLink.RizMetreId, out var newRizMetreId))
+                throw new InvalidOperationException($"ریزمتره {conditionLink.RizMetreId} برای شرط در نسخه گیرنده کپی نشده است.");
+            if (!rizMetreIdMap.TryGetValue(conditionLink.BaseRizMetreId, out var newBaseRizMetreId))
+                throw new InvalidOperationException($"ریزمتره پایه {conditionLink.BaseRizMetreId} برای شرط در نسخه گیرنده کپی نشده است.");
 
             _context.ItemsHasConditionAddedToFBRizMetres.Add(new clsItemsHasConditionAddedToFBRizMetre
             {
@@ -357,12 +359,15 @@ public class WorkflowRuntimeService
         foreach (var link in sourceHamlLinks)
         {
             if (!rizMetreIdMap.TryGetValue(link.RizMetreId, out var newRizMetreId))
-                continue;
+                throw new InvalidOperationException($"ریزمتره حمل {link.RizMetreId} در نسخه گیرنده کپی نشده است.");
 
             Guid? newSourceRizMetreId = null;
-            if (link.SourceRizMetreId.HasValue &&
-                rizMetreIdMap.TryGetValue(link.SourceRizMetreId.Value, out var mappedSourceId))
+            if (link.SourceRizMetreId.HasValue)
+            {
+                if (!rizMetreIdMap.TryGetValue(link.SourceRizMetreId.Value, out var mappedSourceId))
+                    throw new InvalidOperationException($"ریزمتره مبدأ حمل {link.SourceRizMetreId.Value} در نسخه گیرنده کپی نشده است.");
                 newSourceRizMetreId = mappedSourceId;
+            }
 
             _context.BarAvordHamlRizMetres.Add(new clsBarAvordHamlRizMetre
             {
