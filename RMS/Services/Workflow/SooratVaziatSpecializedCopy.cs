@@ -354,6 +354,54 @@ public static class SooratVaziatSpecializedCopy
         ApplicationDbContext db, Guid sourceId, Guid targetId, Guid userId, DateTime now,
         IReadOnlyDictionary<Guid, Guid> rizMetreMap)
     {
+        var timings = await db.GeneralProjectTimings.AsNoTracking()
+            .Where(x => x.BaravordUserId == sourceId).ToListAsync();
+        foreach (var x in timings)
+            db.GeneralProjectTimings.Add(new clsGeneralProjectTiming
+            {
+                ID = Guid.NewGuid(), BaravordUserId = targetId, StartDate = x.StartDate,
+                CountDaies = x.CountDaies, CourseCountDaies = x.CourseCountDaies,
+                HolyCourseCountDaies = x.HolyCourseCountDaies,
+                InsertDateTime = now, UserInserter = userId, IsDeleted = x.IsDeleted
+            });
+
+        var equipment = await db.TajhizKargahDarsads.AsNoTracking()
+            .Where(x => x.BarAvordUserId == sourceId).ToListAsync();
+        foreach (var x in equipment)
+            db.TajhizKargahDarsads.Add(new clsTajhizKargahDarsad
+            {
+                ID = Guid.NewGuid(), BarAvordUserId = targetId, NoeFB = x.NoeFB,
+                Darsad = x.Darsad, Meghdar = x.Meghdar,
+                InsertDateTime = now, UserInserter = userId, IsDeleted = x.IsDeleted
+            });
+
+        var consultants = await db.BarAvordMoshavers.AsNoTracking()
+            .Where(x => x.BarAvordUserId == sourceId).ToListAsync();
+        foreach (var x in consultants)
+            db.BarAvordMoshavers.Add(new clsBarAvordMoshaver
+            {
+                ID = Guid.NewGuid(), BarAvordUserId = targetId, MoshaverId = x.MoshaverId,
+                InsertDateTime = now, UserInserter = userId, IsDeleted = x.IsDeleted
+            });
+
+        var employers = await db.BarAvordKarfarmas.AsNoTracking()
+            .Where(x => x.BarAvordUserId == sourceId).ToListAsync();
+        foreach (var x in employers)
+            db.BarAvordKarfarmas.Add(new clsBarAvordKarfarma
+            {
+                ID = Guid.NewGuid(), BarAvordUserId = targetId, KarFarmaId = x.KarFarmaId,
+                InsertDateTime = now, UserInserter = userId, IsDeleted = x.IsDeleted
+            });
+
+        var contractors = await db.BarAvordPaymanKars.AsNoTracking()
+            .Where(x => x.BarAvordUserId == sourceId).ToListAsync();
+        foreach (var x in contractors)
+            db.BarAvordPaymanKars.Add(new clsBarAvordPaymanKar
+            {
+                ID = Guid.NewGuid(), BarAvordUserId = targetId, PayManKarId = x.PayManKarId,
+                InsertDateTime = now, UserInserter = userId, IsDeleted = x.IsDeleted
+            });
+
         var tajmies = await db.BarAvordUserTajmies.AsNoTracking()
             .Where(x => x.BarAvordUserId == sourceId).ToListAsync();
         foreach (var x in tajmies)
