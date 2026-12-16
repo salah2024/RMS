@@ -1516,15 +1516,12 @@ function ClearInfoBoard() {
 }
 
 function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
-
-
     $(".styleRowTable").css("background-color", "#fff");
-
-    // فقط ردیف‌هایی که مقدار BarAvordAddedBoardId مشابه دارند رو رنگی کن
     $(".styleRowTable[data-boardid='" + BarAvordAddedBoardId + "']").css("background-color", "#f9e79f");
 
-    var vardata = new Object();
-    vardata.BarAvordAddedBoardId = BarAvordAddedBoardId;
+    const vardata = { BarAvordAddedBoardId: BarAvordAddedBoardId };
+    const operationId = $('#HDFOperationId').val();
+    const $container = $('#ula' + operationId);
 
     $('#HDFBarAvordAddedBoardId').val(BarAvordAddedBoardId);
 
@@ -1535,70 +1532,54 @@ function ViewRMUDetailsInfoBoardClick(BarAvordAddedBoardId) {
         data: JSON.stringify(vardata),
         contentType: "application/json; charset=utf-8",
         success: function (data) {
-            debugger;
-            material = data.material;
-            thickness = data.thickness;
-            printType = data.printType;
-            BoardTedad = data.tedad;
-            BoardSharh = data.sharh;
-            Arz = (data.arz != 0 && data.arz != '') ? data.arz * 1000 : 0;
-            Ertefa = (data.ertefa != 0 && data.ertefa != '') ? data.ertefa * 1000 : 0;
-            PercentPrintPOP = (data.percentPrintPOP != 0 && data.percentPrintPOP != '') ? data.percentPrintPOP * 100 : 0;
-            UsePOP = data.usePOP;
-            OperationId = $('#HDFOperationId').val();
-
-            $('#ula' + operationId + ' input[name="materialInfoBoard"][value="' + material + '"]').prop('checked', true);
-            $('#ula' + operationId + ' input[name="printInfoBoard"][value="' + printType + '"]').prop('checked', true);
-            $('#ula' + operationId + ' input[name="InfoBoardSharh"]').val(BoardSharh);
-            $('#ula' + operationId + ' input[name="InfoBoardTedad"]').val(BoardTedad);
-            $('#ula' + operationId + ' input[name="MorabaArzInfoBoard"]').val(Arz);
-            $('#ula' + operationId + ' input[name="MorabaErtefaInfoBoard"]').val(Ertefa);
-
-            $('#ula' + operationId + ' input[id="ckPrintPOPBoardInfo"]').prop('checked', UsePOP);
-            $('#ula' + operationId + ' input[name="printInfoBoard_percent"]').val(PercentPrintPOP);
-
-            $('#ula' + operationId + ' #buttonInfoBoard').text('ویرایش تالبو');
-            $('#ula' + operationId + ' #buttonInfoBoardDel').show();
-            $('#ula' + operationId + ' #buttonInfoBoardCancel').show();
-
-            /////
-            ///////
-            ////////
-            let val = $('#ula' + operationId + ' input[name="materialInfoBoard"][value="' + material + '"]').val();  // مقدار انتخاب شده
-            let $options = $("input[name='zakhamatInfoBoard']").closest("label"); // همه ضخامت‌ها
-
-            $options.hide(); // اول همه رو مخفی می‌کنیم
-
-            if (val == "1") {
-                // ورق گالوانیزه → فقط 1.25 و 1.5
-                $options.find("input[value='1.25'], input[value='1.5']").closest("label").show();
+            if (!data || data === "NOK") {
+                toastr.error('اطلاعات تابلو یافت نشد', 'خطا');
+                return;
             }
-            else if (val == "2") {
-                // ریل گالوانیزه → 1.25 و 1.5 
-                $options.find("input[value='1.25'], input[value='1.5']").closest("label").show();
-            }
-            else if (val == "3") {
-                $options.find("input[value='1.25'], input[value='1.5'], input[value='2']").closest("label").show();
-            }
-            else if (val == "4") {
-                // ورق روغنی → فقط 3
-                $options.find("input[value='3']").closest("label").show();
-            }
-            else {
-                // پیش‌فرض همه مخفی بمونه (یا می‌تونی همه رو نمایش بدی)
-            }
-            // پاک کردن انتخاب قبلی
-            $("input[name='zakhamatInfoBoard']").prop("checked", false);
-            ////////
-            //////////
-            $('#ula' + operationId + ' input[name="zakhamatInfoBoard"][value="' + thickness + '"]').prop('checked', true);
 
+            const material = data.material;
+            const thickness = data.thickness;
+            const printType = data.printType;
+            const boardTedad = data.tedad;
+            const boardSharh = data.sharh;
+            const arz = data.arz == null ? '' : Number(data.arz) * 1000;
+            const ertefa = data.ertefa == null ? '' : Number(data.ertefa) * 1000;
+            const percentPrintPOP = data.percentPrintPOP == null ? '' : Number(data.percentPrintPOP) * 100;
+            const usePOP = data.usePOP === true;
+
+            $container.find('input[name="materialInfoBoard"]').prop('checked', false);
+            $container.find('input[name="printInfoBoard"]').prop('checked', false);
+            $container.find('input[name="zakhamatInfoBoard"]').prop('checked', false);
+
+            $container.find('input[name="materialInfoBoard"][value="' + material + '"]').prop('checked', true);
+            $container.find('input[name="printInfoBoard"][value="' + printType + '"]').prop('checked', true);
+            $container.find('#InfoBoardSharh').val(boardSharh ?? '');
+            $container.find('#InfoBoardTedad').val(boardTedad ?? '');
+            $container.find('#MorabaArzInfoBoard').val(arz);
+            $container.find('#MorabaErtefaInfoBoard').val(ertefa);
+            $container.find('#ckPrintPOPBoardInfo').prop('checked', usePOP);
+            $container.find('#txtPercentPOPBoardInfo').val(percentPrintPOP);
+
+            const $thicknessOptions = $container.find('input[name="zakhamatInfoBoard"]').closest('label');
+            $thicknessOptions.hide();
+
+            if (material == "1" || material == "2") {
+                $thicknessOptions.has('input[value="1.25"], input[value="1.5"]').show();
+            } else if (material == "3") {
+                $thicknessOptions.has('input[value="1.25"], input[value="1.5"], input[value="2"]').show();
+            } else if (material == "4") {
+                $thicknessOptions.has('input[value="3"]').show();
+            }
+
+            $container.find('input[name="zakhamatInfoBoard"][value="' + thickness + '"]').prop('checked', true);
+            $container.find('#buttonInfoBoard').text('ویرایش تابلو');
+            $container.find('#buttonInfoBoardDel').show();
+            $container.find('#buttonInfoBoardCancel').show();
 
             toastr.success('اطلاعات تابلو بدرستی بارگزاری شد', 'موفقیت');
-
         },
-        error: function (msg) {
-            toastr.error('خطا در درج اطلاعات', 'خطا');
+        error: function () {
+            toastr.error('خطا در بارگزاری اطلاعات تابلو', 'خطا');
         }
     });
 }
