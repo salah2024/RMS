@@ -1169,7 +1169,7 @@ public class RizMetreCommon
 
             foreach (var itemFBStarCurrent in lstItemFBStars)
             {
-                decimal ItemZaribStar = itemFBStarCurrent.ItemZaribStar == null ? 1 : itemFBStarCurrent.ItemZaribStar.Value;
+                decimal ItemZaribStar = (itemFBStarCurrent.ItemZaribStar == null || itemFBStarCurrent.ItemZaribStar == 0) ? 1 : itemFBStarCurrent.ItemZaribStar.Value;
 
                 decimal BahayeVahedStar = itemFBStarCurrent.BahayeVahed * ItemZaribStar;
 
@@ -1180,12 +1180,13 @@ public class RizMetreCommon
                 JameFaslStar += JameItemFBStar * BahayeVahedStar;
                 bool blnKharidTajhizat = itemFBStarCurrent.blnKharidTajhizat == null ? false : itemFBStarCurrent.blnKharidTajhizat.Value;
                 decimal ZaribStar2 = zaribBalaSari;
+                decimal itemZaribManteghe = zaribManteghe;
                 if (blnKharidTajhizat)
                 {
-                    zaribManteghe = 1;
+                    itemZaribManteghe = 1;
                     ZaribStar2 = 1.14m;
                 }
-                JameFaslStarWithZarib += (JameItemFBStar * BahayeVahedStar * zaribManteghe * ZaribStar2);
+                JameFaslStarWithZarib += (JameItemFBStar * BahayeVahedStar * itemZaribManteghe * ZaribStar2);
             }
 
             clsBaravordZaribBalaSari? baravordZaribBalaSari = _context.BaravordZaribBalaSaris.FirstOrDefault(x => x.BaravordId == BarAvordId);
