@@ -542,45 +542,6 @@ public class ShowBarAvordCommon
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
 
-            // عیب‌یابی موقت اختلاف جمع فصل ۱۸؛ پس از دریافت خروجی کنسول می‌توان این بخش را حذف کرد.
-            if (fasl.Code == "18")
-            {
-                var debugItems = userBarAvordOutPutFiltered
-                    .Where(x =>
-                        x.ItemFbShomarehMain == "181052" ||
-                        x.ItemFbShomarehMain == "181075" ||
-                        x.ItemFbShomareh == "681052" ||
-                        x.ItemFbShomareh == "681075" ||
-                        x.ItemFbShomareh == "180707" ||
-                        x.ItemFbShomareh == "180709")
-                    .Select(x => new
-                    {
-                        x.ItemFbShomareh,
-                        x.ItemFbShomarehMain,
-                        x.FBId,
-                        x.Meghdar,
-                        x.BahayeVahed,
-                        x.BahayeVahedNew,
-                        x.ItemZarib,
-                        x.BahayeKol
-                    })
-                    .ToList();
-
-                Console.WriteLine("========== DEBUG FASL 18 ==========");
-                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(
-                    debugItems,
-                    new System.Text.Json.JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    }));
-                Console.WriteLine($"FaslId: {fasl.Id}");
-                Console.WriteLine($"FaslCode: {fasl.Code}");
-                Console.WriteLine($"FaslAsli: {fasl.FaslAsli}");
-                Console.WriteLine($"ItemsBeforeCalculation: {userBarAvordOutPutFiltered.Count}");
-                Console.WriteLine($"DebugItemsCount: {debugItems.Count}");
-                Console.WriteLine("===================================");
-            }
-
             foreach (var item in userBarAvordOutPutFiltered)
             {
                 decimal currentJameFasl = 0;
