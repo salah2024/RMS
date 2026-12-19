@@ -796,7 +796,11 @@ function endBarAvordButtonWait(button) {
         });
     });
 
-    initRowEvents(RowNew);
+    // در فصل‌های غیر اصلی، ردیف افزودن آیتم ساخته نمی‌شود و RowNew رشته خالی است.
+    // فقط وقتی ردیف واقعاً به‌صورت jQuery object ساخته شده، رویدادهای فوکوس را ثبت کن.
+    if (RowNew && RowNew.jquery && RowNew.length) {
+        initRowEvents(RowNew);
+    }
 
     const initialFilterStartedAt = window.performance.now();
     const $nonZeroFilter = $(`#chkNonZeroMeghdar-${Code}`);
