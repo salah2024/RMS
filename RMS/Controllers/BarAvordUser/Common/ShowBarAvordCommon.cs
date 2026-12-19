@@ -415,17 +415,7 @@ public class ShowBarAvordCommon
             string.IsNullOrEmpty(number) ? string.Empty :
             number.Length >= 2 ? number.Substring(0, 2) : number;
 
-        // آیتم‌های عادی بر اساس پیشوند شماره فصل‌بندی می‌شوند؛
-        // اما آیتم‌های جایگزین فقط در فصل مقصد (FaslId) قرار می‌گیرند.
-        var fehrestByFaslCode = lstFehrestBahas
-            .Where(x => x.FaslId == null)
-            .GroupBy(x => GetFaslPrefix(x.Shomareh), StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
-
-        var fehrestByFaslId = lstFehrestBahas
-            .Where(x => x.FaslId.HasValue)
-            .GroupBy(x => x.FaslId!.Value)
-            .ToDictionary(g => g.Key, g => g.ToList());
+        // فصل‌بندی آیتم‌های جایگزین در حلقه هر فصل بر اساس FaslId انجام می‌شود.
 
         // اتصال FB به فهرست بها بر اساس شماره کامل انجام می‌شود.
         // بنابراین 010307 و 010307a هرگز یک FBId مشترک دریافت نمی‌کنند.
@@ -448,13 +438,14 @@ public class ShowBarAvordCommon
             // سپس FehrestBahas رو از دیتابیس بگیر و join کن در حافظه
             List<ViewUserBarAvordOutPutDto> userBarAvordOutPut = new List<ViewUserBarAvordOutPutDto>();
 
-            var chapterFehrestItems = new List<dynamic>();
-
-            if (fehrestByFaslCode.TryGetValue(fasl.Code, out var regularChapterItems))
-                chapterFehrestItems.AddRange(regularChapterItems);
-
-            if (fehrestByFaslId.TryGetValue(fasl.Id, out var replacementChapterItems))
-                chapterFehrestItems.AddRange(replacementChapterItems);
+            // آیتم عادی با پیشوند شماره و آیتم جایگزین با FaslId مقصد
+            // انتخاب می‌شود؛ در نتیجه شماره جدید 68... از فصل اصلی 18 خارج نمی‌شود.
+            var chapterFehrestItems = lstFehrestBahas
+                .Where(x =>
+                    (x.FaslId == null &&
+                     string.Equals(GetFaslPrefix(x.Shomareh), fasl.Code, StringComparison.Ordinal)) ||
+                    x.FaslId == fasl.Id)
+                .ToList();
 
             if (chapterFehrestItems.Count > 0)
             {
