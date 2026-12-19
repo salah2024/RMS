@@ -244,7 +244,9 @@ public class ShowBarAvordCommon
         // فهرست بها یک بار برای کل بارگذاری فصول دریافت می‌شود.
         var lstFehrestBahas =await (
             from fb in _context.FehrestBahas.AsNoTracking()
-            join replace in _context.FehrestBahaItemsReplaces.AsNoTracking()
+            join replace in _context.FehrestBahaItemsReplaces
+                .AsNoTracking()
+                .Where(x => x.Year == Year && x.NoeFB == NoeFBId)
             on fb.Shomareh equals replace.FBShomarehMain into replaces
             from replace in replaces.DefaultIfEmpty()
             where fb.Sal == Year
