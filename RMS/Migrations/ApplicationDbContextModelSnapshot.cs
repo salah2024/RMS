@@ -2143,7 +2143,7 @@ namespace RMS.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal?>("SumRizMetre")
-                        .HasColumnType("decimal(18,4)");
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<Guid?>("UserInserter")
                         .HasColumnType("uniqueidentifier");
