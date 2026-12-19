@@ -727,6 +727,44 @@ function GetBarAvord(ItemId, Code, faslName, faslAsli) {
             userBarAvordOutPut = response.userBarAvordOutPut || [];
             lstItemFBStars = response.lstItemFBStars || [];
 
+            // عیب‌یابی محاسبه فصل ۱۸ در بخش فهرست‌بها؛ داده‌ها از پاسخ واقعی سرور چاپ می‌شوند.
+            // این لاگ فقط برای فصل ۱۸ فعال است و روی محاسبات/نمایش اثری ندارد.
+            if (String(Code).trim() === "18") {
+                var debugTargetNumbers = ["181052", "181075", "681052", "681075", "180707", "180709"];
+                var debugChapterItems = userBarAvordOutPut.filter(function (item) {
+                    var currentNumber = String(item.ItemFbShomareh || "").trim();
+                    var mainNumber = String(item.ItemFbShomarehMain || "").trim();
+                    return debugTargetNumbers.indexOf(currentNumber) !== -1 ||
+                        debugTargetNumbers.indexOf(mainNumber) !== -1;
+                }).map(function (item) {
+                    return {
+                        ItemFbShomareh: item.ItemFbShomareh,
+                        ItemFbShomarehMain: item.ItemFbShomarehMain,
+                        FBId: item.FBId,
+                        Meghdar: item.Meghdar,
+                        BahayeVahed: item.BahayeVahed,
+                        BahayeVahedNew: item.BahayeVahedNew,
+                        ItemZarib: item.ItemZarib,
+                        BahayeKol: item.BahayeKol,
+                        SumRizMetre: item.SumRizMetre
+                    };
+                });
+
+                console.groupCollapsed("[ShowBarAvord][DEBUG] فهرست‌بها - فصل ۱۸");
+                console.log("درخواست فصل:", {
+                    Code: Code,
+                    ItemId: ItemId,
+                    BarAvordUserId: vardata.BarAvordUserId,
+                    NoeFBId: vardata.NoeFBId,
+                    Year: vardata.Year
+                });
+                console.log("تعداد کل آیتم‌های پاسخ:", userBarAvordOutPut.length);
+                console.log("تعداد آیتم‌های مورد بررسی:", debugChapterItems.length);
+                console.table(debugChapterItems);
+                console.log("پاسخ debug سرور:", response.debug || null);
+                console.groupEnd();
+            }
+
             // فایل جزئیات از ابتدای درخواست فصل در حال دانلود بوده یا از قبل آماده است.
             detailAssetPromise.then(function () {
                 var detailAssetReadyAt = window.performance.now();
