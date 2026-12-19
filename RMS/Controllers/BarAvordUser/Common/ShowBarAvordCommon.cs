@@ -287,8 +287,14 @@ public class ShowBarAvordCommon
             })
             .ToListAsync();
 
+        // حذف رکوردهای تکراری فقط بر اساس شماره کامل؛ پسوندهایی مانند a و e حفظ می‌شوند.
+        static string NormalizeItemNumber(string? number) =>
+            number?.Trim() ?? string.Empty;
+
         fbItems = fbItems
-            .GroupBy(x => x.Shomareh)
+            .GroupBy(
+                x => NormalizeItemNumber(x.Shomareh),
+                StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First())
             .ToList();
 
@@ -304,18 +310,25 @@ public class ShowBarAvordCommon
         }
 
 
+        // نگاشت جایگزینی شماره‌ها؛ مقایسه بدون حساسیت به حروف و فاصله انجام می‌شود.
         var replaceDictionary = lstFBItemReplaces
-            .GroupBy(x => x.FBShomarehMain)
+            .Where(x => !string.IsNullOrWhiteSpace(x.FBShomarehMain))
+            .GroupBy(
+                x => NormalizeItemNumber(x.FBShomarehMain),
+                StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
-                x => x.Key,
-                x => x.Last().FBShomarehNew
-            );
+                g => g.Key,
+                g => g.Last().FBShomarehNew,
+                StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in fbItems)
         {
-            if (replaceDictionary.TryGetValue(item.Shomareh, out var newShomareh))
+            string currentNumber = NormalizeItemNumber(item.Shomareh);
+
+            if (replaceDictionary.TryGetValue(currentNumber, out var newShomareh) &&
+                !string.IsNullOrWhiteSpace(newShomareh))
             {
-                item.Shomareh = newShomareh;
+                item.Shomareh = NormalizeItemNumber(newShomareh);
             }
         }
 
@@ -403,11 +416,16 @@ public class ShowBarAvordCommon
             .GroupBy(x => GetFaslPrefix(x.Shomareh), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
 
-        // کلید اتصال دقیقاً معادل شش رقم اول شماره FB پس از اعمال جایگزینی است.
-        var fbByMainNumber = fbItems
-            .GroupBy(x => x.Shomareh.Length >= 6 ? x.Shomareh.Substring(0, 6) : x.Shomareh,
-                StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        // اتصال FB به فهرست بها بر اساس شماره کامل انجام می‌شود.
+        // بنابراین 010307 و 010307a هرگز یک FBId مشترک دریافت نمی‌کنند.
+        var fbByNumber = fbItems
+            .GroupBy(
+                x => NormalizeItemNumber(x.Shomareh),
+                StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => g.First(),
+                StringComparer.OrdinalIgnoreCase);
 
         var starsByFaslCode = allItemFBStars
             .GroupBy(x => GetFaslPrefix(x.Shomareh), StringComparer.Ordinal)
@@ -424,7 +442,9 @@ public class ShowBarAvordCommon
                 userBarAvordOutPut = chapterFehrestItems
                     .Select(fehrest =>
                     {
-                        fbByMainNumber.TryGetValue(fehrest.Shomareh, out var fbItem);
+                        fbByNumber.TryGetValue(
+                            NormalizeItemNumber(fehrest.Shomareh),
+                            out var fbItem);
                         return new ViewUserBarAvordOutPutDto
                         {
                             ItemFbShomareh = fehrest.Shomareh,
