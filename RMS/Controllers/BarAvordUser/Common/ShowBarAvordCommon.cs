@@ -678,7 +678,7 @@ public class ShowBarAvordCommon
                 : new List<clsItemFBStar>();
             foreach (var itemFBStarCurrent in lstItemFBStars)
             {
-                decimal ItemZaribStar = itemFBStarCurrent.ItemZaribStar == null ? 1 : itemFBStarCurrent.ItemZaribStar.Value;
+                decimal ItemZaribStar = (itemFBStarCurrent.ItemZaribStar == null || itemFBStarCurrent.ItemZaribStar == 0) ? 1 : itemFBStarCurrent.ItemZaribStar.Value;
 
                 decimal BahayeVahedStar = itemFBStarCurrent.BahayeVahed * ItemZaribStar;
                 decimal JameItemFBStar = rizMetreStarSums.TryGetValue(itemFBStarCurrent.Shomareh.Trim(), out var starSum)
@@ -688,14 +688,15 @@ public class ShowBarAvordCommon
                 AllJameFaslStar += JameItemFBStar * BahayeVahedStar;
                 bool blnKharidTajhizat = itemFBStarCurrent.blnKharidTajhizat == null ? false : itemFBStarCurrent.blnKharidTajhizat.Value;
                 decimal ZaribStar2 = zaribBalaSari;
+                decimal itemZaribManteghe = zaribManteghe;
                 ///خرید تجهیزات
                 if (blnKharidTajhizat)
                 {
-                    zaribManteghe = 1;
+                    itemZaribManteghe = 1;
                     ZaribStar2 = 1.14m;
                 }
 
-                decimal? AllZaribStar = zaribManteghe * ZaribStar2;
+                decimal? AllZaribStar = itemZaribManteghe * ZaribStar2;
                 if (NoeBAType != NoeBarAvord.BarAvord)
                 {
                     AllZaribStar *= ZaribFasl == null ? 1 : ZaribFasl;
