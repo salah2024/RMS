@@ -729,7 +729,7 @@ function GetBarAvord(ItemId, Code, faslName, faslAsli) {
 
             // عیب‌یابی محاسبه فصل ۱۸ در بخش فهرست‌بها؛ داده‌ها از پاسخ واقعی سرور چاپ می‌شوند.
             // این لاگ فقط برای فصل ۱۸ فعال است و روی محاسبات/نمایش اثری ندارد.
-            if (String(Code).trim() === "18") {
+            if (["18", "68"].indexOf(String(Code).trim()) !== -1) {
                 var debugTargetNumbers = ["181052", "181075", "681052", "681075", "180707", "180709"];
                 function readDebugField(item, pascalName, camelName) {
                     return item[pascalName] !== undefined ? item[pascalName] : item[camelName];
@@ -756,7 +756,7 @@ function GetBarAvord(ItemId, Code, faslName, faslAsli) {
                         debugTargetNumbers.indexOf(mainNumber) !== -1;
                 });
 
-                console.groupCollapsed("[ShowBarAvord][DEBUG] فهرست‌بها - فصل ۱۸");
+                console.groupCollapsed("[ShowBarAvord][DEBUG] فهرست‌بها - فصل " + String(Code).trim());
                 console.log("درخواست فصل:", {
                     Code: Code,
                     ItemId: ItemId,
