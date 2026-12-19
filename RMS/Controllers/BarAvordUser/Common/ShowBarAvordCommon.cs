@@ -681,7 +681,7 @@ public class ShowBarAvordCommon
                 decimal ItemZaribStar = (itemFBStarCurrent.ItemZaribStar == null || itemFBStarCurrent.ItemZaribStar == 0) ? 1 : itemFBStarCurrent.ItemZaribStar.Value;
 
                 decimal BahayeVahedStar = itemFBStarCurrent.BahayeVahed * ItemZaribStar;
-                decimal JameItemFBStar = rizMetreStarSums.TryGetValue(itemFBStarCurrent.Shomareh.Trim(), out var starSum)
+                decimal JameItemFBStar = rizMetreStarSums.TryGetValue(itemFBStarCurrent.ID, out var starSum)
                     ? starSum
                     : 0m;
 
