@@ -731,23 +731,29 @@ function GetBarAvord(ItemId, Code, faslName, faslAsli) {
             // این لاگ فقط برای فصل ۱۸ فعال است و روی محاسبات/نمایش اثری ندارد.
             if (String(Code).trim() === "18") {
                 var debugTargetNumbers = ["181052", "181075", "681052", "681075", "180707", "180709"];
-                var debugChapterItems = userBarAvordOutPut.filter(function (item) {
+                function readDebugField(item, pascalName, camelName) {
+                    return item[pascalName] !== undefined ? item[pascalName] : item[camelName];
+                }
+
+                var debugAllItems = userBarAvordOutPut.map(function (item) {
+                    return {
+                        ItemFbShomareh: readDebugField(item, "ItemFbShomareh", "itemFbShomareh"),
+                        ItemFbShomarehMain: readDebugField(item, "ItemFbShomarehMain", "itemFbShomarehMain"),
+                        FBId: readDebugField(item, "FBId", "fbId"),
+                        Meghdar: readDebugField(item, "Meghdar", "meghdar"),
+                        BahayeVahed: readDebugField(item, "BahayeVahed", "bahayeVahed"),
+                        BahayeVahedNew: readDebugField(item, "BahayeVahedNew", "bahayeVahedNew"),
+                        ItemZarib: readDebugField(item, "ItemZarib", "itemZarib"),
+                        BahayeKol: readDebugField(item, "BahayeKol", "bahayeKol"),
+                        SumRizMetre: readDebugField(item, "SumRizMetre", "sumRizMetre")
+                    };
+                });
+
+                var debugChapterItems = debugAllItems.filter(function (item) {
                     var currentNumber = String(item.ItemFbShomareh || "").trim();
                     var mainNumber = String(item.ItemFbShomarehMain || "").trim();
                     return debugTargetNumbers.indexOf(currentNumber) !== -1 ||
                         debugTargetNumbers.indexOf(mainNumber) !== -1;
-                }).map(function (item) {
-                    return {
-                        ItemFbShomareh: item.ItemFbShomareh,
-                        ItemFbShomarehMain: item.ItemFbShomarehMain,
-                        FBId: item.FBId,
-                        Meghdar: item.Meghdar,
-                        BahayeVahed: item.BahayeVahed,
-                        BahayeVahedNew: item.BahayeVahedNew,
-                        ItemZarib: item.ItemZarib,
-                        BahayeKol: item.BahayeKol,
-                        SumRizMetre: item.SumRizMetre
-                    };
                 });
 
                 console.groupCollapsed("[ShowBarAvord][DEBUG] فهرست‌بها - فصل ۱۸");
@@ -759,8 +765,11 @@ function GetBarAvord(ItemId, Code, faslName, faslAsli) {
                     Year: vardata.Year
                 });
                 console.log("تعداد کل آیتم‌های پاسخ:", userBarAvordOutPut.length);
+                console.log("کلیدهای اولین آیتم پاسخ:", userBarAvordOutPut.length ? Object.keys(userBarAvordOutPut[0]) : []);
                 console.log("تعداد آیتم‌های مورد بررسی:", debugChapterItems.length);
                 console.table(debugChapterItems);
+                console.log("خلاصه تمام آیتم‌های فصل ۱۸:");
+                console.table(debugAllItems);
                 console.log("پاسخ debug سرور:", response.debug || null);
                 console.groupEnd();
             }
