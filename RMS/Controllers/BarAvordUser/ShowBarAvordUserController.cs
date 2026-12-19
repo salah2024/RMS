@@ -29,27 +29,6 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         NoeFehrestBaha NoeFBId = request.NoeFBId;
         int Year = request.Year;
 
-        //var RizMetre = _context.RizMetreUserses.Include(x => x.FB).Where(x => x.FB.BarAvordId == request.BarAvordUserId && x.FB.NoeFBId == NoeFBId)
-        //    .Select(riz => new ViewUserBarAvordOutPutRizMetreDto
-        //    {
-        //        Id = riz.ID,
-        //        tajmieItem = riz.TajmieItem,
-        //        Sharh = riz.Sharh,
-        //        Shomareh = riz.Shomareh,
-        //        ShomarehNew = riz.ShomarehNew,
-        //        Arz = riz.Arz,
-        //        Des = riz.Des,
-        //        Ertefa = riz.Ertefa,
-        //        Tedad = riz.Tedad,
-        //        Tool = riz.Tool,
-        //        Vazn = riz.Vazn,
-        //        FBId = riz.FBId,
-        //        MeghdarJoz = riz.MeghdarJoz
-        //    }).OrderBy(x => x.Shomareh).ToList();
-
-
-        //var lstFB = _context.FBs.Where(x => x.BarAvordId == request.BarAvordUserId && x.NoeFBId == NoeFBId).ToList();
-
 
         string chapterCode = request.ShomarehFasl?.Trim() ?? string.Empty;
 
@@ -101,51 +80,6 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
             }).ToListAsync();
         perfStages["fehrestQuery"] = perfWatch.ElapsedMilliseconds;
         perfWatch.Restart();
-
-
-
-
-        //var lstFehrestBahas = (from FehrestBaha in _context.FehrestBahas
-        //                       join FehrestBahaItemsReplace in _context.FehrestBahaItemsReplaces
-        //                       on FehrestBaha.Shomareh equals FehrestBahaItemsReplace.FBShomarehMain into joinGroup
-        //                       from FehrestBahaItemsReplace in joinGroup.DefaultIfEmpty()
-        //                       where FehrestBaha.Sal == Year && FehrestBaha.NoeFB == NoeFBId
-        //                       select new
-        //                       {
-        //                           Id = FehrestBaha.Id,
-        //                           BahayeVahed = FehrestBaha.BahayeVahed,
-        //                           Vahed = FehrestBaha.Vahed,
-        //                           Sharh = FehrestBaha.Sharh,
-        //                           ShomarehMain = FehrestBaha.Shomareh,
-        //                           Shomareh = FehrestBahaItemsReplace != null && FehrestBahaItemsReplace.FBShomarehNew != null
-        //                                                     ? FehrestBahaItemsReplace.FBShomarehNew
-        //                                                     : FehrestBaha.Shomareh,
-        //                           Sal = FehrestBaha.Sal,
-        //                           NoeFB = FehrestBaha.NoeFB,
-        //                       }).ToList();
-
-
-
-        //var fbItems = await (from fb in _context.FBs
-        //                     join fehrestbaha in _context.FehrestBahas
-        //                     on fb.Shomareh.Substring(0, 6) equals fehrestbaha.Shomareh.Trim()
-        //                     where fb.BarAvordId == request.BarAvordUserId && fb.NoeFBId == NoeFBId
-        //                            && fehrestbaha.NoeFB == NoeFBId && fehrestbaha.Sal == request.Year
-        //                     select new FBForGetUserBarAvordDto
-        //                     {
-        //                         ID = fb.ID,
-        //                         BahayeVahedSharh = fb.BahayeVahedSharh,
-        //                         Shomareh = fb.Shomareh.Substring(0, 6),
-        //                         BahayeVahed = fehrestbaha == null ? "0" : fehrestbaha.BahayeVahed != null ? (fb.BahayeVahedZarib * decimal.Parse(fehrestbaha.BahayeVahed.Trim() == "" ? "0" :
-        //                                                      fehrestbaha.BahayeVahed)).ToString() : fehrestbaha.BahayeVahed,
-        //                         Vahed = fehrestbaha.Vahed,
-        //                         BahayeVahedZarib = fb.BahayeVahedZarib,
-        //                         BahayeVahedNew = fb.BahayeVahedNew,
-        //                         ItemZarib = fb.ItemZarib
-        //                     })
-        //                .GroupBy(f => f.Shomareh)
-        //                .Select(g => g.FirstOrDefault())
-        //                .ToListAsync();
 
 
 
@@ -246,17 +180,6 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
             }
         }
 
-        //foreach (var item in fbItems)
-        //{
-        //    foreach (var fbItemReplace in lstFBItemReplaces)
-        //    {
-        //        if (item.Shomareh == fbItemReplace.FBShomarehMain)
-        //        {
-        //            item.Shomareh = fbItemReplace.FBShomarehNew;
-        //        }
-        //    }
-        //}
-
 
         var replaceDictionary = lstFBItemReplaces
             .GroupBy(x => x.FBShomarehMain)
@@ -292,8 +215,7 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
             ItemFbShomareh = x.fehrest.Shomareh,
             ItemFbShomarehMain = x.fehrest.ShomarehMain,
             Sharh = x.fehrest.Sharh,
-            //BahayeVahed = x.fehrest.BahayeVahed != null ? x.fbItem != null ? x.fbItem.BahayeVahedZarib != 0 ?
-            //             (x.fbItem.BahayeVahedZarib * decimal.Parse(x.fehrest.BahayeVahed)).ToString() : x.fehrest.BahayeVahed : x.fehrest.BahayeVahed : "0",
+
             BahayeVahed = x.fehrest.BahayeVahed != null ? x.fehrest.BahayeVahed : "0",
             BahayeVahedNew = x.fbItem != null ? x.fbItem.BahayeVahedNew : 0,
             ItemZarib = x.fbItem != null ? x.fbItem.ItemZarib : null,
@@ -329,8 +251,6 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
             .Concat(barAvordOnlyInFbItems)
             .OrderBy(x => x.ItemFbShomareh)
             .ToList();
-
-        //List<ViewUserBarAvordOutPutDto> userBarAvordOutPutFilter = userBarAvordOutPut.Where(x => x.FBId != null).ToList();
 
 
         List<string> lstItemFbShomarehs = userBarAvordOutPut.Select(x => x.ItemFbShomareh).Distinct().ToList();
@@ -413,18 +333,6 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
                 item.BahayeKol = dBahayeKol * ItemZarib;
             }
         }
-
-        //var lstUserBarAvordOutPut7L = userBarAvordOutPut.Where(x => x.ItemFbShomareh.Length == 7).ToList();
-
-        //foreach (var item in lstUserBarAvordOutPut7L)
-        //{
-        //    string currentItemFB = item.ItemFbShomareh.Substring(0, 6);
-        //    var currentItem = userBarAvordOutPut.First(x => x.ItemFbShomareh.Trim() == currentItemFB.Trim());
-        //    currentItem.RizMetre.AddRange(item.RizMetre);
-        //    currentItem.Meghdar += item.Meghdar;
-        //    currentItem.BahayeKol = decimal.Parse(currentItem.BahayeVahed == null ? "0" : currentItem.BahayeVahed) * currentItem.Meghdar;
-        //    userBarAvordOutPut.Remove(item);
-        //}
 
         List<ItemFBStarForShowBaravordDto> lstItemFBStars = await
             _context.ItemFBStars.AsNoTracking()
