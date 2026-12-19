@@ -399,13 +399,13 @@ public class ShowBarAvordCommon
             .AsNoTracking()
             .Where(x => x.ItemFBStar.BaravordId == BarAvordUserId &&
                         x.ItemFBStar.NoeFBId == NoeFBId)
-            .GroupBy(x => x.ItemFBStar.Shomareh.Trim())
+            .GroupBy(x => x.ItemFBStarId)
             .Select(g => new
             {
-                Shomareh = g.Key,
+                ItemFBStarId = g.Key,
                 SumMeghdar = g.Sum(x => x.MeghdarJoz ?? 0m)
             })
-            .ToDictionaryAsync(x => x.Shomareh, x => x.SumMeghdar);
+            .ToDictionaryAsync(x => x.ItemFBStarId, x => x.SumMeghdar);
 
         // داده‌های فهرست بها و اقلام ستاره‌دار را یک بار بر اساس کد فصل دسته‌بندی می‌کنیم.
         static string GetFaslPrefix(string? number) =>
