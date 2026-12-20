@@ -1002,6 +1002,209 @@ namespace RMS.Controllers.Report.RizMetre
 
 
         [HttpGet]
+        public async Task<IActionResult> ExportSooratVaziatHistoryPdf(string BAId)
+        {
+            if (!Guid.TryParse(BAId, out var selectedId))
+                return BadRequest("شناسه صورت‌وضعیت معتبر نیست.");
+
+            var selected = await _context.BaravordUsers.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ID == selectedId &&
+                    x.Type == NoeBarAvord.SooratVaziat && x.ParentId.HasValue);
+
+            if (selected == null)
+                return NotFound("صورت‌وضعیت یافت نشد.");
+
+            var versions = await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.Type == NoeBarAvord.SooratVaziat &&
+                            x.ParentId == selected.ParentId &&
+                            x.Num == selected.Num &&
+                            x.IsDeleted != true)
+                .OrderBy(x => x.VersionNo)
+                .ThenBy(x => x.InsertDateTime)
+                .ToListAsync();
+
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+                return Unauthorized();
+
+            var versionIds = versions.Select(x => x.ID).ToList();
+            var isVersionOwner = versions.Any(x => x.UserId.ToString() == currentUser.Id);
+            var isWorkflowParticipant = await (
+                from assignment in _context.WorkflowAssignments
+                join instance in _context.WorkflowInstances
+                    on assignment.WorkflowInstanceId equals instance.ID
+                where assignment.UserId == currentUser.Id &&
+                      versionIds.Contains(instance.EntityId) &&
+                      instance.EntityType == nameof(clsBaravordUser)
+                select assignment.ID).AnyAsync();
+
+            if (!isVersionOwner && !isWorkflowParticipant)
+                return Forbid();
+
+            var versionUserIds = versions.Select(x => x.UserId.ToString()).Distinct().ToList();
+            var users = await _context.Users.AsNoTracking()
+                .Where(x => versionUserIds.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, x => x.UserName ?? x.Id);
+
+            var versionIdSet = versions.Select(x => x.ID).ToList();
+            var fbRows = await _context.FBs.AsNoTracking()
+                .Where(x => versionIdSet.Contains(x.BarAvordId))
+                .ToListAsync();
+
+            var starRows = await _context.RizMetreStars.AsNoTracking()
+                .Include(x => x.ItemFBStar).ThenInclude(x => x.Vahed)
+                .Where(x => versionIdSet.Contains(x.ItemFBStar.BaravordId))
+                .ToListAsync();
+
+            var years = versions.Select(x => x.Year).Distinct().ToList();
+            var noeFbs = fbRows.Select(x => x.NoeFBId).Distinct().ToList();
+            var codes = fbRows.Select(x => x.Shomareh).Distinct().ToList();
+            var fehrestRows = await _context.FehrestBahas.AsNoTracking()
+                .Where(x => years.Contains((int)x.Sal) && noeFbs.Contains(x.NoeFB.Value) && codes.Contains(x.Shomareh))
+                .ToListAsync();
+
+            var fehrestLookup = fehrestRows
+                .GroupBy(x => ((int)x.NoeFB!.Value).ToString() + "|" + x.Shomareh)
+                .ToDictionary(x => x.Key, x => x.First());
+
+            var reportRows = new Dictionary<string, (string Code, string Description, string Unit,
+                Dictionary<Guid, (decimal Quantity, decimal UnitPrice, decimal Total)> Values)>();
+
+            foreach (var fb in fbRows)
+            {
+                var key = ((int)fb.NoeFBId).ToString() + "|" + fb.Shomareh;
+                if (!reportRows.TryGetValue(key, out var row))
+                {
+                    fehrestLookup.TryGetValue(key, out var item);
+                    row = (fb.Shomareh, item?.Sharh ?? fb.BahayeVahedSharh ?? "",
+                        item?.Vahed ?? "", new Dictionary<Guid, (decimal, decimal, decimal)>());
+                }
+
+                decimal quantity = fb.SumRizMetre ?? 0m;
+                decimal unitPrice = fb.BahayeVahedNew > 0
+                    ? fb.BahayeVahedNew
+                    : (fehrestLookup.TryGetValue(key, out var item) &&
+                       decimal.TryParse(item.BahayeVahed, out var basePrice) ? basePrice : 0m);
+
+                row.Values[fb.BarAvordId] = (quantity, unitPrice, quantity * unitPrice);
+                reportRows[key] = row;
+            }
+
+            foreach (var star in starRows)
+            {
+                var key = ((int)star.ItemFBStar.NoeFBId).ToString() + "|*" + star.ItemFBStar.Shomareh;
+                if (!reportRows.TryGetValue(key, out var row))
+                    row = (star.ItemFBStar.Shomareh, star.ItemFBStar.Sharh,
+                        star.ItemFBStar.Vahed?.Name ?? "", new Dictionary<Guid, (decimal, decimal, decimal)>());
+
+                var previous = row.Values.TryGetValue(star.ItemFBStar.BaravordId, out var existing)
+                    ? existing : (0m, star.ItemFBStar.BahayeVahed, 0m);
+                decimal quantity = previous.Item1 + (star.MeghdarJoz ?? 0m);
+                decimal price = star.ItemFBStar.BahayeVahed;
+                row.Values[star.ItemFBStar.BaravordId] = (quantity, price, quantity * price);
+                reportRows[key] = row;
+            }
+
+            var orderedRows = reportRows.Values
+                .OrderBy(x => x.Code, StringComparer.Ordinal)
+                .ToList();
+
+            string Format(decimal value) => value.ToString("#,##0.####");
+            var document = QuestPDF.Fluent.Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(QuestPDF.Helpers.PageSizes.A3.Landscape());
+                    page.Margin(18);
+                    page.DefaultTextStyle(x => x.FontSize(7));
+                    page.Header().Column(header =>
+                    {
+                        header.Item().AlignCenter().Text("گزارش مالی گردش صورت‌وضعیت").Bold().FontSize(15);
+                        header.Item().AlignCenter().Text($"{selected.Name} - صورت‌وضعیت شماره {selected.Num}").FontSize(10);
+                        header.Item().AlignCenter().Text($"قرارداد: {selected.ParentId}").FontSize(8);
+                    });
+
+                    page.Content().Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.ConstantColumn(24);
+                            columns.ConstantColumn(48);
+                            columns.RelativeColumn(3);
+                            columns.ConstantColumn(42);
+                            foreach (var version in versions)
+                            {
+                                columns.RelativeColumn();
+                                columns.RelativeColumn();
+                                columns.RelativeColumn();
+                            }
+                        });
+
+                        table.Header(header =>
+                        {
+                            header.Cell().RowSpan(2).Border(0.5f).Padding(3).Text("ردیف");
+                            header.Cell().RowSpan(2).Border(0.5f).Padding(3).Text("شماره آیتم");
+                            header.Cell().RowSpan(2).Border(0.5f).Padding(3).Text("شرح آیتم");
+                            header.Cell().RowSpan(2).Border(0.5f).Padding(3).Text("واحد");
+                            foreach (var version in versions)
+                                header.Cell().ColumnSpan(3).Border(0.5f).Padding(3)
+                                    .AlignCenter().Text($"{users.GetValueOrDefault(version.UserId.ToString(), "کاربر")} (نسخه {version.VersionNo})");
+                            foreach (var version in versions)
+                            {
+                                header.Cell().Border(0.5f).Padding(2).Text("مقدار");
+                                header.Cell().Border(0.5f).Padding(2).Text("بهای واحد");
+                                header.Cell().Border(0.5f).Padding(2).Text("بهای کل");
+                            }
+                        });
+
+                        int rowNo = 0;
+                        foreach (var row in orderedRows)
+                        {
+                            rowNo++;
+                            table.Cell().Border(0.5f).Padding(2).Text(rowNo.ToString());
+                            table.Cell().Border(0.5f).Padding(2).Text(row.Code);
+                            table.Cell().Border(0.5f).Padding(2).Text(row.Description);
+                            table.Cell().Border(0.5f).Padding(2).Text(row.Unit);
+
+                            (decimal Quantity, decimal UnitPrice, decimal Total)? previous = null;
+                            foreach (var version in versions)
+                            {
+                                var hasValue = row.Values.TryGetValue(version.ID, out var value);
+                                if (!hasValue)
+                                {
+                                    table.Cell().Border(0.5f).Padding(2).Text("-");
+                                    table.Cell().Border(0.5f).Padding(2).Text("-");
+                                    table.Cell().Border(0.5f).Padding(2).Text("-");
+                                    continue;
+                                }
+
+                                string qtyText = previous.HasValue && previous.Value.Quantity == value.Quantity ? "✓" : Format(value.Quantity);
+                                string unitText = previous.HasValue && previous.Value.UnitPrice == value.UnitPrice ? "✓" : Format(value.UnitPrice);
+                                string totalText = previous.HasValue && previous.Value.Total == value.Total ? "✓" : Format(value.Total);
+
+                                table.Cell().Border(0.5f).Padding(2).Text(qtyText);
+                                table.Cell().Border(0.5f).Padding(2).Text(unitText);
+                                table.Cell().Border(0.5f).Padding(2).Text(totalText);
+                                previous = value;
+                            }
+                        }
+                    });
+
+                    page.Footer().AlignCenter().Text(x =>
+                    {
+                        x.Span("صفحه ");
+                        x.CurrentPageNumber();
+                        x.Span(" از ");
+                        x.TotalPages();
+                    });
+                });
+            });
+
+            var pdf = document.GeneratePdf();
+            return File(pdf, "application/pdf", $"SooratVaziat-{selected.Num}-Financial-History.pdf");
+        }
+
+        [HttpGet]
         public async Task<IActionResult> ExportFinancialPdf(string BAId)
         {
             Guid barAvordId = Guid.Parse(BAId);
