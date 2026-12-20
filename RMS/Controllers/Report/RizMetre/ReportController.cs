@@ -1028,18 +1028,32 @@ namespace RMS.Controllers.Report.RizMetre
                 return Unauthorized();
 
             var versionIds = versions.Select(x => x.ID).ToList();
-            var isVersionOwner = versions.Any(x => x.UserId.ToString() == currentUser.Id);
-            var isWorkflowParticipant = await (
+            var contractorVersion = versions.OrderBy(x => x.VersionNo).First();
+            var isContractor = contractorVersion.UserId.ToString() == currentUser.Id;
+
+            var assignedEntityIds = await (
                 from assignment in _context.WorkflowAssignments
                 join instance in _context.WorkflowInstances
                     on assignment.WorkflowInstanceId equals instance.ID
                 where assignment.UserId == currentUser.Id &&
                       versionIds.Contains(instance.EntityId) &&
                       instance.EntityType == nameof(clsBaravordUser)
-                select assignment.ID).AnyAsync();
+                select instance.EntityId).Distinct().ToListAsync();
 
-            if (!isVersionOwner && !isWorkflowParticipant)
+            var ownVersion = versions
+                .Where(x => x.UserId.ToString() == currentUser.Id)
+                .OrderByDescending(x => x.VersionNo)
+                .FirstOrDefault();
+
+            if (!isContractor && ownVersion == null && assignedEntityIds.Count == 0)
                 return Forbid();
+
+            if (!isContractor)
+            {
+                int visibleVersionNo = ownVersion?.VersionNo
+                    ?? versions.Where(x => assignedEntityIds.Contains(x.ID)).Max(x => x.VersionNo);
+                versions = versions.Where(x => x.VersionNo <= visibleVersionNo).ToList();
+            }
 
             var versionUserIds = versions.Select(x => x.UserId.ToString()).Distinct().ToList();
             var users = await _context.Users.AsNoTracking()
@@ -1175,6 +1189,7 @@ namespace RMS.Controllers.Report.RizMetre
                                     table.Cell().Border(0.5f).Padding(2).Text("-");
                                     table.Cell().Border(0.5f).Padding(2).Text("-");
                                     table.Cell().Border(0.5f).Padding(2).Text("-");
+                                    previous = null;
                                     continue;
                                 }
 
