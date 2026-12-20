@@ -174,6 +174,11 @@
                 <div class="label">دانلود PDF مالی</div>
             </div>
 
+            <div class="item" onclick="goToSooratVaziatHistoryPDF()">
+                <div class="icon">📊</div>
+                <div class="label">گزارش مالی گردش صورت‌وضعیت</div>
+            </div>
+
             <div class="item" onclick="goToFosoulForBarAvordPDF()">
                 <div class="icon">📘</div>
                 <div class="label">دانلود PDF فصول</div>
@@ -387,6 +392,12 @@
                {
                    var BAId= $('#HDFBarAvordUserID').val();
                    window.location.href="/Report/ExportFinancialPdf?BAId="+BAId;
+               }
+
+               function goToSooratVaziatHistoryPDF()
+               {
+                   var BAId = $('#HDFBarAvordUserID').val();
+                   window.location.href = "/Report/ExportSooratVaziatHistoryPdf?BAId=" + encodeURIComponent(BAId);
                }
 
                function goToFosoulForBarAvordPDF()
