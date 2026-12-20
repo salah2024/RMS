@@ -168,17 +168,12 @@ public class WorkflowRuntimeService
 
         var now = DateTime.Now;
         var contractId = source.ParentId.Value;
-        var nextNum = await _context.BaravordUsers
-            .Where(x => x.ParentId == contractId &&
-                        x.Type == NoeBarAvord.SooratVaziat &&
-                        x.IsDeleted != true)
-            .MaxAsync(x => (long?)x.Num) ?? 0;
-
         var copy = new clsBaravordUser
         {
             ID = Guid.NewGuid(),
             UserId = Guid.Parse(receiverUserId),
-            Num = nextNum + 1,
+            Num = source.Num,
+            VersionNo = source.VersionNo + 1,
             Type = NoeBarAvord.SooratVaziat,
             ParentId = contractId,
             Name = source.Name,
