@@ -1693,6 +1693,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         {
                             ID = Guid.NewGuid(),
                             Num = lastNum + 1,
+                            VersionNo = 1,
                             Name = request.Title.Trim(),
                             Year = contract.Year,
                             NoeFBs = contract.NoeFBs,
