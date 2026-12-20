@@ -8,6 +8,11 @@ public class clsBaravordUser:clsBaseEntity
 {
     public Guid UserId { get; set; }
     public long Num { get; set; }
+
+    /// <summary>
+    /// شماره نسخه در زنجیره گردش همین صورت‌وضعیت؛ نسخه پیمانکار 1 و هر ارجاع یک واحد بیشتر.
+    /// </summary>
+    public int VersionNo { get; set; } = 1;
     /// <summary>
     /// برآورد
     /// قرارداد   
