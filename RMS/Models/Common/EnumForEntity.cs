@@ -86,7 +86,6 @@ public class EnumForEntity
     public enum ProccesType
     {
         BarAvordAvalieh = 1,
-        //BarAvordAvaliehL2 = 2,
         SooratVaziat = 2,
         PishnahadGhaimat = 3
     }
