@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 #nullable disable
 
 namespace RMS.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(ApplicationDbContext))]
+    [Migration("20261220120000_AddSooratVaziatVersionNo")]
     public partial class AddSooratVaziatVersionNo : Migration
     {
         /// <inheritdoc />
