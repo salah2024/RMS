@@ -85,12 +85,6 @@ function GetFosoul() {
     // از ارسال NaN/null به مدل‌بایندر جلوگیری می‌شود؛ شناسه‌های تب باید
     // پیش از فراخوانی endpoint به شناسه معتبر enum تبدیل شده باشند.
     if (!BarAvordUserId || !Number.isInteger(NoeFBId) || !Number.isInteger(Year) || Year <= 0) {
-        console.error('[ShowBarAvord] اطلاعات لازم برای بارگذاری فصول معتبر نیست.', {
-            BarAvordUserId: BarAvordUserId,
-            NoeFBId: $('#HDFNoeFB').val(),
-            Year: $('#HDFYear').val(),
-            BAType: BAType
-        });
         toastr.error('اطلاعات صورت‌وضعیت یا نوع فهرست‌بها معتبر نیست؛ تب را دوباره انتخاب کنید.', 'خطا');
         return;
     }
@@ -209,11 +203,6 @@ function GetJamBarAvordAll() {
             jameFaslInZarib = response.jameFaslInZarib;
             jameFaslStarInZarib = response.jameFaslStarInZarib;
             jameFaslKolInZarib = response.jameFaslKolInZarib;
-            //$('#tdJamBarAvordBase').html(formatNumber(jameFasl.toFixed(0)));
-            //$('#tdJamBarAvordStar').html(formatNumber(jameFaslStar.toFixed(0)));
-            //$('#tdJamBarAvordKol').html(formatNumber(jameFaslKol.toFixed(0)));
-            //$('#tdJamBarAvordBaseWithZarib').html(formatNumber(jameFaslInZarib.toFixed(0)));
-            //$('#tdJamBarAvordStarWithZarib').html(formatNumber(jameFaslStarInZarib.toFixed(0)));
             $('#tdJamBarAvordKolWithZarib').html(formatNumber(jameFaslKolInZarib.toFixed(0)));
         },
         error: function (response) {
@@ -482,7 +471,6 @@ function renderTableFosoul(data) {
 			</td>
 		</tr>
 		`);
-        //convertNumbersInPage();
 
         mainRow.on('click', function (e) {
 
@@ -539,18 +527,15 @@ function renderTableFosoul(data) {
         jameFaslWithZaribAll = SumFosoulForSooratVaziat.dJameFaslWithZaribAll;
 
         jameFaslWithTajhizWithZarib = SumFosoulForSooratVaziat.dJameFaslWithTajhizWithZarib;
-        //jameTajhiz = SumFosoulForSooratVaziat.dJameTajhiz;
 
         $('#tdjameFasl-101').html(formatNumber(jameFasl.toFixed(0)));
         $('#tdjameFaslStar-101').html(formatNumber(jameFaslStar.toFixed(0)));
-        $('#tdjameFaslAll-101').html(formatNumber(jameFaslAll.toFixed(0)));//jameFaslKolWithOutTajhiz.toFixed(0)));
+        $('#tdjameFaslAll-101').html(formatNumber(jameFaslAll.toFixed(0)));
         $('#tdjameFaslBaZarib-101').html(formatNumber(jameFaslWithZarib.toFixed(0)));
         $('#tdjameFaslStarBaZarib-101').html(formatNumber(jameFaslStarInZarib.toFixed(0)));
         $('#tdjameFaslAllBaZarib-101').html(formatNumber(jameFaslWithZaribAll.toFixed(0)));
 
         $('#tdjameFaslAllBaZarib-102').html(formatNumber(jameFaslWithTajhizWithZarib.toFixed(0)));
-
-        //$('#tdjameFaslAllBaZarib-99').html(formatNumber(jameTajhiz.toFixed(0)));
 
         GetSumAllFBForSooratVaziat();
 
@@ -602,10 +587,6 @@ function txtChangeTajhiz() {
 
 function SaveTajhizKargahDarsad(Obj, Darsad, MeghdarPercent) {
 
-    //curentMeghdar = $(Obj).parent().parent().find('[id^="tdjameFasl-"]')
-    //curentMeghdar.html(dMeghdarPercent);
-
-
     BarAvordUserId = $('#HDFBarAvordUserID').val();
     NoeFB = parseInt($('#HDFNoeFB').val());
     Year = parseInt($('#HDFYear').val());
@@ -629,15 +610,6 @@ function SaveTajhizKargahDarsad(Obj, Darsad, MeghdarPercent) {
             zaribManteghe = response.zaribManteghe;
 
             MeghdarInZarib = MeghdarPercent * zaribBalaSari * zaribManteghe;
-
-            //curentMeghdarInZarib = $(Obj).parent().parent().find('[id^="tdjameFaslBaZarib-"]')
-            //curentMeghdarInZarib.html(formatNumber(MeghdarInZarib.toFixed(0)));
-
-            //curentjameFaslAll = $(Obj).parent().parent().find('[id^="tdjameFaslAll-"]')
-            //curentjameFaslAll.html(dMeghdarPercent);
-
-            //curentjameFaslAllBaZarib = $(Obj).parent().parent().find('[id^="tdjameFaslAllBaZarib-"]')
-            //curentjameFaslAllBaZarib.html(formatNumber(MeghdarInZarib.toFixed(0)));
 
             BAType = $('#HDFBAType').val();
 
@@ -720,10 +692,11 @@ function GetBarAvord(ItemId, Code, faslName, faslAsli) {
         contentType: "application/json; charset=utf-8",
         dataType: "json",
         success: function (response) {
+
+            debugger;
+
             var chapterResponseReceivedAt = window.performance.now();
-            console.debug("[ShowBarAvord][PERF] GetUserBarAvord AJAX ms:",
-                (chapterResponseReceivedAt - chapterRequestStartedAt).toFixed(1),
-                "server:", response.debug || null);
+
             userBarAvordOutPut = response.userBarAvordOutPut || [];
             lstItemFBStars = response.lstItemFBStars || [];
 
@@ -755,49 +728,23 @@ function GetBarAvord(ItemId, Code, faslName, faslAsli) {
                     return debugTargetNumbers.indexOf(currentNumber) !== -1 ||
                         debugTargetNumbers.indexOf(mainNumber) !== -1;
                 });
-
-                console.groupCollapsed("[ShowBarAvord][DEBUG] فهرست‌بها - فصل " + String(Code).trim());
-                console.log("درخواست فصل:", {
-                    Code: Code,
-                    ItemId: ItemId,
-                    BarAvordUserId: vardata.BarAvordUserId,
-                    NoeFBId: vardata.NoeFBId,
-                    Year: vardata.Year
-                });
-                console.log("تعداد کل آیتم‌های پاسخ:", userBarAvordOutPut.length);
-                console.log("کلیدهای اولین آیتم پاسخ:", userBarAvordOutPut.length ? Object.keys(userBarAvordOutPut[0]) : []);
-                console.log("تعداد آیتم‌های مورد بررسی:", debugChapterItems.length);
-                console.table(debugChapterItems);
-                console.log("خلاصه تمام آیتم‌های فصل ۱۸:");
-                console.table(debugAllItems);
-                console.log("پاسخ debug سرور:", response.debug || null);
-                console.groupEnd();
             }
 
             // فایل جزئیات از ابتدای درخواست فصل در حال دانلود بوده یا از قبل آماده است.
             detailAssetPromise.then(function () {
                 var detailAssetReadyAt = window.performance.now();
-                console.debug("[ShowBarAvord][PERF] detail asset wait ms:",
-                    (detailAssetReadyAt - chapterResponseReceivedAt).toFixed(1));
                 if (lstItemFBStars.length === 0) {
                     var renderStartedAt = window.performance.now();
                     renderTable(userBarAvordOutPut, lstItemFBStars, Code, ItemId, faslAsli);
-                    console.debug("[ShowBarAvord][PERF] renderTable ms:",
-                        (window.performance.now() - renderStartedAt).toFixed(1));
                     return;
                 }
 
                 // فایل عملیات ستاره‌دار فقط در فصل‌هایی دریافت می‌شود که ردیف ستاره‌دار دارند.
                 return ensureShowBarAvordAsset("star").then(function () {
-                    console.debug("[ShowBarAvord][PERF] star asset wait ms:",
-                        (window.performance.now() - detailAssetReadyAt).toFixed(1));
                     var renderStartedAt = window.performance.now();
                     renderTable(userBarAvordOutPut, lstItemFBStars, Code, ItemId, faslAsli);
-                    console.debug("[ShowBarAvord][PERF] renderTable ms:",
-                        (window.performance.now() - renderStartedAt).toFixed(1));
                 });
             }).catch(function (error) {
-                console.error(error);
                 toastr.error('بارگذاری امکانات جزئیات فصل با خطا مواجه شد', 'خطا');
             });
         },
@@ -915,12 +862,6 @@ function ItemZaribChange($input, FBId, itemFbShomareh) {
     var bahayeVahedEn = convertPersianToEnglish(bahayeVahedText);
     var bahayeVahed = parseFloat(bahayeVahedEn);
 
-    // // مدیریت کلاس blinking
-    // if (meghdar > 0 && (!floatValEn || floatValEn === 0)) {
-    //     $($input).addClass('blinking');
-    // } else {
-    //     $($input).removeClass('blinking');
-    // }
 
     // // به‌روزرسانی بهای کل
     if (!isNaN(meghdar) && !isNaN(floatValEn) && !isNaN(bahayeVahedEn)) {
@@ -964,12 +905,6 @@ function ItemZaribStarChange($input, ItemStarId, itemFbShomareh) {
     var bahayeVahedEn = convertPersianToEnglish(bahayeVahedText);
     var bahayeVahed = parseFloat(bahayeVahedEn);
 
-    // // مدیریت کلاس blinking
-    // if (meghdar > 0 && (!floatValEn || floatValEn === 0)) {
-    //     $($input).addClass('blinking');
-    // } else {
-    //     $($input).removeClass('blinking');
-    // }
 
     // // به‌روزرسانی بهای کل
     if (!isNaN(meghdar) && !isNaN(floatValEn) && !isNaN(bahayeVahedEn)) {
@@ -1046,18 +981,6 @@ function ItemZaribSave(element, ItemZarib, FBId, itemFbShomareh) {
             var info = data.split('_');
             if (info[0] == "OK") {
 
-                //const mainRow = element.closest('tr');
-                //if (!mainRow) return;
-
-                //txtmeghdarFasl = mainRow.querySelector('#meghdarFasl_' + itemFbShomareh);
-                //bahayeKolFasl = mainRow.querySelector('#bahayeKolFasl_' + itemFbShomareh);
-
-                //meghdarFasl = parseFloat(convertPersianToEnglish(txtmeghdarFasl.innerHTML.replace(/٬/g, '').replace(/,/g, '').replace('٫', '.')));
-                //BahayeVahedNew1 = parseFloat(BahayeVahedNew);
-
-                //bahayeKolFasl = mainRow.querySelector('#bahayeKolFasl_' + itemFbShomareh);
-                //bahayeKolFasl.innerHTML = toPersianDigits(formatNumber(isNaN(meghdarFasl) ? 0 : meghdarFasl * BahayeVahedNew1));
-
                 ///////////////
 
                 Code = itemFbShomareh.substring(0, 2);
@@ -1131,18 +1054,6 @@ function BahayeVahedNewSave(element, BahayeVahedNew, FBId, itemFbShomareh) {
                 GetJamFosoulAll();
                 //////////////////
                 //////////////////
-
-                // پیدا کردن input مربوط به مقدار واحد درون همین ردیف
-                //const targetInput = mainRow.querySelector('input[type="text"].form-control');
-                //if (targetInput) {
-                //    targetInput.value = formatNumber(info[1]);
-                //    if (bahayeKol == 0) {
-                //        targetInput.classList.add('blinking');
-                //    }
-                //    else
-                //        targetInput.classList.remove('blinking');
-                //}
-
                 toastr.success('بهای واحد جدید بدرستی درج گردید', 'موفقیت');
             }
             else
@@ -1226,13 +1137,13 @@ function StarReturn(element, FBId, itemFbShomareh) {
 }
 
 function ShowSelectTajmie(ItemFBShomareh) {
-
     // افزونه درخت فقط هنگام درخواست انتخاب آیتم تجمیعی لازم است.
     ensureShowBarAvordAsset("tree").then(function () {
         openShowSelectTajmieTree(ItemFBShomareh);
+
     }).catch(function (error) {
-        console.error(error);
         toastr.error('بارگذاری درخت انتخاب آیتم تجمیعی با خطا مواجه شد', 'خطا');
+
     });
 }
 
