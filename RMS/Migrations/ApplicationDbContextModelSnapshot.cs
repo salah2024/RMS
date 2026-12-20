@@ -1501,6 +1501,9 @@ namespace RMS.Migrations
                     b.Property<long>("Num")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("uniqueidentifier");
 
