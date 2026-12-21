@@ -78,12 +78,16 @@ public class WorkflowStepCommandService
                 throw new Exception("این گردش قبلاً مرحله پایانی دارد.");
         }
 
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync();
+        var strategy = _context.Database.CreateExecutionStrategy();
 
-        try
+        return await strategy.ExecuteAsync(async () =>
         {
-            clsWorkflowStep? step;
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                clsWorkflowStep? step;
 
             #region Insert
 
@@ -149,13 +153,14 @@ public class WorkflowStepCommandService
 
             await transaction.CommitAsync();
 
-            return step.ID;
-        }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+                return step.ID;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
     }
 
     private async Task UpdateStepRelations(Guid workflowId)
