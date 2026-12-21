@@ -1373,6 +1373,8 @@ namespace RMS.Controllers.Report.RizMetre
                                             .Text(person.FullName).FontSize(9).Bold();
                                         personCol.Item().AlignCenter()
                                             .Text(person.Role).FontSize(8);
+                                        // فضای خالی برای درج امضا و مهر زیر نام و نقش
+                                        personCol.Item().Height(24);
                                     });
                                 }
 
