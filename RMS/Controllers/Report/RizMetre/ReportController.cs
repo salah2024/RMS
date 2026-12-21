@@ -1057,18 +1057,23 @@ namespace RMS.Controllers.Report.RizMetre
             }
 
             var versionUserIds = versions.Select(x => x.UserId.ToString()).Distinct().ToList();
-            var users = await _context.Users.AsNoTracking()
-                .Where(x => versionUserIds.Contains(x.Id))
-                .ToDictionaryAsync(x => x.Id, x => x.UserName ?? x.Id);
+            var userDetails = await _context.UserDetails.AsNoTracking()
+                .Where(x => versionUserIds.Contains(x.UserId))
+                .ToListAsync();
+
+            var userDetailsLookup = userDetails
+                .GroupBy(x => x.UserId)
+                .ToDictionary(x => x.Key, x => x.First());
 
             var versionUserRoleInitials = new Dictionary<string, string>();
+            var signaturePeople = new List<(string FullName, string Role)>();
             foreach (var userId in versionUserIds)
             {
                 var versionUser = await _userManager.FindByIdAsync(userId);
                 var roles = versionUser == null
                     ? new List<string>()
                     : await _userManager.GetRolesAsync(versionUser);
-                var role = roles.FirstOrDefault()?.Trim();
+                var role = roles.FirstOrDefault()?.Trim() ?? "بدون نقش";
 
                 versionUserRoleInitials[userId] = role switch
                 {
@@ -1080,6 +1085,16 @@ namespace RMS.Controllers.Report.RizMetre
                     _ when !string.IsNullOrWhiteSpace(role) => role.Substring(0, 1),
                     _ => "-"
                 };
+
+                var fullName = userDetailsLookup.TryGetValue(userId, out var detail)
+                    ? $"{detail.FirstName} {detail.LastName}".Trim()
+                    : "";
+
+                if (string.IsNullOrWhiteSpace(fullName))
+                    fullName = versionUser?.UserName ?? userId;
+
+                if (!signaturePeople.Any(x => x.FullName == fullName && x.Role == role))
+                    signaturePeople.Add((fullName, role));
             }
 
             var versionIdSet = versions.Select(x => x.ID).ToList();
@@ -1343,13 +1358,33 @@ namespace RMS.Controllers.Report.RizMetre
                     page.Footer().Column(col =>
                     {
                         col.Item().LineHorizontal(1);
-                        col.Item().PaddingTop(8).Row(row =>
+
+                        // تمام افرادی که نسخه‌ای از این صورت‌وضعیت تا مرحله قابل‌مشاهده در اختیارشان بوده،
+                        // به ترتیب نسخه‌ها برای امضا و مهر درج می‌شوند.
+                        const int signersPerRow = 3;
+                        for (int i = 0; i < signaturePeople.Count; i += signersPerRow)
                         {
-                            row.RelativeItem().AlignRight().Text("پیمانکار").Bold();
-                            row.RelativeItem().AlignCenter().Text("مشاور").Bold();
-                            row.RelativeItem().AlignLeft().Text("کارفرما").Bold();
-                        });
-                        col.Item().Height(50);
+                            var rowPeople = signaturePeople.Skip(i).Take(signersPerRow).ToList();
+                            col.Item().PaddingTop(8).Row(row =>
+                            {
+                                foreach (var person in rowPeople)
+                                {
+                                    row.RelativeItem().AlignCenter().Column(personCol =>
+                                    {
+                                        personCol.Item().AlignCenter()
+                                            .Text(person.FullName).FontSize(9).Bold();
+                                        personCol.Item().AlignCenter()
+                                            .Text(person.Role).FontSize(8);
+                                        personCol.Item().Height(45);
+                                        personCol.Item().AlignCenter()
+                                            .Text("امضا و مهر").FontSize(8);
+                                    });
+                                }
+
+                                for (int j = rowPeople.Count; j < signersPerRow; j++)
+                                    row.RelativeItem();
+                            });
+                        }
                     });
                 });
             });
