@@ -1141,55 +1141,59 @@ namespace RMS.Controllers.Report.RizMetre
 
                     page.Content().Table(table =>
                     {
+                        // ساختار جدول ثابت است؛ تعداد نسخه‌ها فقط تعداد ردیف‌ها را افزایش می‌دهد.
                         table.ColumnsDefinition(columns =>
                         {
                             columns.ConstantColumn(24);
                             columns.ConstantColumn(48);
                             columns.RelativeColumn(3);
                             columns.ConstantColumn(42);
-                            foreach (var version in versions)
-                            {
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
-                                columns.RelativeColumn();
-                            }
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
                         });
 
                         table.Header(header =>
                         {
-                            header.Cell().RowSpan(2).Border(0.5f).Padding(3).Text("ردیف");
-                            header.Cell().RowSpan(2).Border(0.5f).Padding(3).Text("شماره آیتم");
-                            header.Cell().RowSpan(2).Border(0.5f).Padding(3).Text("شرح آیتم");
-                            header.Cell().RowSpan(2).Border(0.5f).Padding(3).Text("واحد");
-                            foreach (var version in versions)
-                                header.Cell().ColumnSpan(3).Border(0.5f).Padding(3)
-                                    .AlignCenter().Text($"{users.GetValueOrDefault(version.UserId.ToString(), "کاربر")} (نسخه {version.VersionNo})");
-                            foreach (var version in versions)
-                            {
-                                header.Cell().Border(0.5f).Padding(2).Text("مقدار");
-                                header.Cell().Border(0.5f).Padding(2).Text("بهای واحد");
-                                header.Cell().Border(0.5f).Padding(2).Text("بهای کل");
-                            }
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("ردیف");
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("شماره آیتم");
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("شرح آیتم / کاربر و نسخه");
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("واحد");
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("مقدار");
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("بهای واحد");
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("بهای کل");
                         });
 
                         int rowNo = 0;
                         foreach (var row in orderedRows)
                         {
                             rowNo++;
-                            table.Cell().Border(0.5f).Padding(2).Text(rowNo.ToString());
-                            table.Cell().Border(0.5f).Padding(2).Text(row.Code);
-                            table.Cell().Border(0.5f).Padding(2).Text(row.Description);
-                            table.Cell().Border(0.5f).Padding(2).Text(row.Unit);
-
                             (decimal Quantity, decimal UnitPrice, decimal Total)? previous = null;
+
                             foreach (var version in versions)
                             {
                                 var hasValue = row.Values.TryGetValue(version.ID, out var value);
+                                string versionLabel = $"{users.GetValueOrDefault(version.UserId.ToString(), "کاربر")} (نسخه {version.VersionNo})";
+
+                                // مشخصات آیتم فقط در اولین ردیف گروه می‌آید؛ ردیف‌های بعدی متعلق به نسخه‌های بعدی‌اند.
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter()
+                                    .Text(version == versions[0] ? rowNo.ToString() : "");
+                                table.Cell().Border(0.5f).Padding(2)
+                                    .Text(version == versions[0] ? row.Code : "");
+                                table.Cell().Border(0.5f).Padding(2).Text(text =>
+                                {
+                                    if (version == versions[0])
+                                        text.Span(row.Description + Environment.NewLine);
+                                    text.Span(versionLabel).FontSize(6);
+                                });
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter()
+                                    .Text(version == versions[0] ? row.Unit : "");
+
                                 if (!hasValue)
                                 {
-                                    table.Cell().Border(0.5f).Padding(2).Text("-");
-                                    table.Cell().Border(0.5f).Padding(2).Text("-");
-                                    table.Cell().Border(0.5f).Padding(2).Text("-");
+                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
+                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
+                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
                                     previous = null;
                                     continue;
                                 }
@@ -1198,9 +1202,9 @@ namespace RMS.Controllers.Report.RizMetre
                                 string unitText = previous.HasValue && previous.Value.UnitPrice == value.UnitPrice ? "✓" : Format(value.UnitPrice);
                                 string totalText = previous.HasValue && previous.Value.Total == value.Total ? "✓" : Format(value.Total);
 
-                                table.Cell().Border(0.5f).Padding(2).Text(qtyText);
-                                table.Cell().Border(0.5f).Padding(2).Text(unitText);
-                                table.Cell().Border(0.5f).Padding(2).Text(totalText);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().Text(qtyText);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().Text(unitText);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().Text(totalText);
                                 previous = value;
                             }
                         }
