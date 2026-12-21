@@ -1318,15 +1318,16 @@ namespace RMS.Controllers.Report.RizMetre
                         foreach (var row in orderedRows)
                         {
                             rowNo++;
+                            var rowBackground = rowNo % 2 == 0 ? "#F3F6F8" : "#FFFFFF";
                             (decimal Quantity, decimal UnitPrice, decimal Total)? previous = null;
 
-                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
+                            table.Cell().RowSpan(versionRowSpan).Background(rowBackground).Border(0.5f).Padding(2)
                                 .AlignCenter().AlignMiddle().Text(ToPersianDigits(rowNo.ToString())).FontSize(8);
-                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
+                            table.Cell().RowSpan(versionRowSpan).Background(rowBackground).Border(0.5f).Padding(2)
                                 .AlignCenter().AlignMiddle().Text(ToPersianDigits(row.Code)).FontSize(8);
-                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
+                            table.Cell().RowSpan(versionRowSpan).Background(rowBackground).Border(0.5f).Padding(2)
                                 .AlignRight().AlignMiddle().Text(ToPersianDigits(row.Description)).FontSize(8).Bold();
-                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
+                            table.Cell().RowSpan(versionRowSpan).Background(rowBackground).Border(0.5f).Padding(2)
                                 .AlignCenter().AlignMiddle().Text(row.Unit).FontSize(8);
 
                             foreach (var version in versions)
@@ -1341,10 +1342,10 @@ namespace RMS.Controllers.Report.RizMetre
                                 string unitText = previous.HasValue && previous.Value.UnitPrice == value.UnitPrice ? "✓" : Format(value.UnitPrice);
                                 string totalText = previous.HasValue && previous.Value.Total == value.Total ? "✓" : Format(value.Total);
 
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(qtyText).FontSize(8);
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(unitText).FontSize(8);
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(totalText).FontSize(8);
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(
+                                table.Cell().Background(rowBackground).Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(qtyText).FontSize(8);
+                                table.Cell().Background(rowBackground).Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(unitText).FontSize(8);
+                                table.Cell().Background(rowBackground).Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(totalText).FontSize(8);
+                                table.Cell().Background(rowBackground).Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(
                                     versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
                                 previous = value;
                             }
