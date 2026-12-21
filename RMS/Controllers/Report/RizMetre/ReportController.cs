@@ -1075,16 +1075,12 @@ namespace RMS.Controllers.Report.RizMetre
                     : await _userManager.GetRolesAsync(versionUser);
                 var role = roles.FirstOrDefault()?.Trim() ?? "بدون نقش";
 
-                versionUserRoleInitials[userId] = role switch
-                {
-                    "پیمانکار" => "پ",
-                    "ناظر" => "ن",
-                    "مشاور" => "م",
-                    "کارفرما" => "ک",
-                    "کارشناس میراث" => "ک",
-                    _ when !string.IsNullOrWhiteSpace(role) => role.Substring(0, 1),
-                    _ => "-"
-                };
+                // مخفف نقش از حرف اول تمام کلمات نقش ساخته می‌شود؛
+                // مانند «مسئول مطالعات» ← «م م».
+                versionUserRoleInitials[userId] = string.IsNullOrWhiteSpace(role)
+                    ? "-"
+                    : string.Join(" ", role.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(word => word.Substring(0, 1)));
 
                 var fullName = userDetailsLookup.TryGetValue(userId, out var detail)
                     ? $"{detail.FirstName} {detail.LastName}".Trim()
