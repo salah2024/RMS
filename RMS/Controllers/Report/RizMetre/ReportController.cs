@@ -15,6 +15,7 @@ using RMS.Models.Common;
 using RMS.Models.Common.Dto;
 using RMS.Models.Entity;
 using static RMS.Models.Common.EnumForEntity;
+using QuestPDF.Helpers;
 
 namespace RMS.Controllers.Report.RizMetre
 {
@@ -1089,9 +1090,9 @@ namespace RMS.Controllers.Report.RizMetre
                 var key = ((int)fb.NoeFBId).ToString() + "|" + fb.Shomareh;
                 if (!reportRows.TryGetValue(key, out var row))
                 {
-                    fehrestLookup.TryGetValue(key, out var item);
-                    row = (fb.Shomareh, item?.Sharh ?? fb.BahayeVahedSharh ?? "",
-                        item?.Vahed ?? "", new Dictionary<Guid, (decimal, decimal, decimal)>());
+                    fehrestLookup.TryGetValue(key, out var item1);
+                    row = (fb.Shomareh, item1?.Sharh ?? fb.BahayeVahedSharh ?? "",
+                        item1?.Vahed ?? "", new Dictionary<Guid, (decimal, decimal, decimal)>());
                 }
 
                 decimal quantity = fb.SumRizMetre ?? 0m;
