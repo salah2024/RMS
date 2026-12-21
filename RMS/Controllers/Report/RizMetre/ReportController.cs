@@ -1359,15 +1359,16 @@ namespace RMS.Controllers.Report.RizMetre
                     {
                         col.Item().LineHorizontal(1);
 
-                        // تمام افرادی که نسخه‌ای از این صورت‌وضعیت تا مرحله قابل‌مشاهده در اختیارشان بوده،
-                        // به ترتیب نسخه‌ها برای امضا و مهر درج می‌شوند.
+                        // افراد هر ردیف از راست به چپ و مطابق ترتیب نسخه‌ها نمایش داده می‌شوند.
                         const int signersPerRow = 3;
                         for (int i = 0; i < signaturePeople.Count; i += signersPerRow)
                         {
                             var rowPeople = signaturePeople.Skip(i).Take(signersPerRow).ToList();
                             col.Item().PaddingTop(8).Row(row =>
                             {
-                                foreach (var person in rowPeople)
+                                // ترتیب اجزای Row در QuestPDF از چپ به راست است؛
+                                // معکوس‌کردن ترتیب درج، نمایش نهایی را از راست به چپ می‌کند.
+                                foreach (var person in rowPeople.AsEnumerable().Reverse())
                                 {
                                     row.RelativeItem().AlignCenter().Column(personCol =>
                                     {
@@ -1375,9 +1376,6 @@ namespace RMS.Controllers.Report.RizMetre
                                             .Text(person.FullName).FontSize(9).Bold();
                                         personCol.Item().AlignCenter()
                                             .Text(person.Role).FontSize(8);
-                                        personCol.Item().Height(45);
-                                        personCol.Item().AlignCenter()
-                                            .Text("امضا و مهر").FontSize(8);
                                     });
                                 }
 
