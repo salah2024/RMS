@@ -1164,6 +1164,7 @@ namespace RMS.Controllers.Report.RizMetre
                             header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("بهای کل");
                         });
 
+                        var versionRowSpan = checked((uint)versions.Count);
                         int rowNo = 0;
                         foreach (var row in orderedRows)
                         {
@@ -1172,12 +1173,12 @@ namespace RMS.Controllers.Report.RizMetre
 
                             // مشخصات ثابت آیتم در یک سلول ادغام‌شده نمایش داده می‌شود.
                             // فقط سه ستون مالی برای هر نسخه یک ردیف مستقل دارند.
-                            table.Cell().RowSpan(versions.Count).Border(0.5f).Padding(2)
+                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
                                 .AlignCenter().AlignMiddle().Text(rowNo.ToString());
-                            table.Cell().RowSpan(versions.Count).Border(0.5f).Padding(2)
+                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
                                 .AlignCenter().AlignMiddle().Text(row.Code);
 
-                            table.Cell().RowSpan(versions.Count).Border(0.5f).Padding(2).Text(text =>
+                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2).Text(text =>
                             {
                                 text.Span(row.Description + Environment.NewLine).Bold();
                                 foreach (var version in versions)
@@ -1187,7 +1188,7 @@ namespace RMS.Controllers.Report.RizMetre
                                 }
                             });
 
-                            table.Cell().RowSpan(versions.Count).Border(0.5f).Padding(2)
+                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
                                 .AlignCenter().AlignMiddle().Text(row.Unit);
 
                             foreach (var version in versions)
