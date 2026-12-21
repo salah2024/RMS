@@ -1363,8 +1363,12 @@ namespace RMS.Controllers.Report.RizMetre
                             var rowPeople = signaturePeople.Skip(i).Take(signersPerRow).ToList();
                             col.Item().PaddingTop(8).Row(row =>
                             {
-                                // ترتیب اجزای Row در QuestPDF از چپ به راست است؛
-                                // معکوس‌کردن ترتیب درج، نمایش نهایی را از راست به چپ می‌کند.
+                                // Row در QuestPDF از چپ به راست چیده می‌شود.
+                                // خانه‌های خالی ابتدا درج می‌شوند تا اولین امضاکننده در سمت راست قرار بگیرد.
+                                for (int j = rowPeople.Count; j < signersPerRow; j++)
+                                    row.RelativeItem();
+
+                                // درج معکوس افراد باعث نمایش ترتیب نهایی از راست به چپ می‌شود.
                                 foreach (var person in rowPeople.AsEnumerable().Reverse())
                                 {
                                     row.RelativeItem().AlignCenter().Column(personCol =>
@@ -1377,9 +1381,6 @@ namespace RMS.Controllers.Report.RizMetre
                                         personCol.Item().Height(24);
                                     });
                                 }
-
-                                for (int j = rowPeople.Count; j < signersPerRow; j++)
-                                    row.RelativeItem();
                             });
                         }
                     });
