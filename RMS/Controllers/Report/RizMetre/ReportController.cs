@@ -1145,24 +1145,135 @@ namespace RMS.Controllers.Report.RizMetre
                 .OrderBy(x => x.Code, StringComparer.Ordinal)
                 .ToList();
 
-            string Format(decimal value) => value.ToString("#,##0.####");
+            string Format(decimal value) => ToPersianDigits(value.ToString("#,##0.####"));
+            string ToPersianDigits(string input)
+            {
+                if (string.IsNullOrEmpty(input))
+                    return input;
+
+                return input
+                    .Replace("0", "۰").Replace("1", "۱").Replace("2", "۲")
+                    .Replace("3", "۳").Replace("4", "۴").Replace("5", "۵")
+                    .Replace("6", "۶").Replace("7", "۷").Replace("8", "۸")
+                    .Replace("9", "۹");
+            }
+
+            string projectName = selected.Name;
+            if (selected.ParentId.HasValue)
+            {
+                projectName = await _context.BaravordUsers.AsNoTracking()
+                    .Where(x => x.ID == selected.ParentId.Value)
+                    .Select(x => x.Name)
+                    .FirstOrDefaultAsync() ?? selected.Name;
+            }
+
+            var noeFBNames = versions
+                .SelectMany(x => (x.NoeFBs ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries))
+                .Select(value => int.TryParse(value, out var parsed) ? parsed : 0)
+                .Distinct()
+                .Select(value => (NoeFehrestBaha)value switch
+                {
+                    NoeFehrestBaha.RahoBand => "راه، راه‌آهن و باند فرودگاه",
+                    NoeFehrestBaha.RahDari => "راهداری",
+                    NoeFehrestBaha.Abnie => "ابنیه",
+                    NoeFehrestBaha.Barghi => "تأسیسات برقی",
+                    NoeFehrestBaha.Mekaniki => "تأسیسات مکانیکی",
+                    NoeFehrestBaha.MareMat => "مرمت بناهای تاریخی",
+                    _ => string.Empty
+                })
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct()
+                .ToList();
+
             var document = QuestPDF.Fluent.Document.Create(container =>
             {
                 container.Page(page =>
                 {
-                    page.Size(QuestPDF.Helpers.PageSizes.A3.Landscape());
-                    page.Margin(18);
-                    page.DefaultTextStyle(x => x.FontSize(7));
-                    page.Header().Column(header =>
+                    // همان اندازه صفحه، حاشیه و فونت گزارش «دانلود PDF مالی»
+                    page.Size(QuestPDF.Helpers.PageSizes.A4);
+                    page.Margin(15);
+                    page.DefaultTextStyle(x => x.FontFamily("Tahoma").FontSize(9));
+
+                    page.Header().Column(col =>
                     {
-                        header.Item().AlignCenter().Text("گزارش مالی گردش صورت‌وضعیت").Bold().FontSize(15);
-                        header.Item().AlignCenter().Text($"{selected.Name} - صورت‌وضعیت شماره {selected.Num}").FontSize(10);
-                        header.Item().AlignCenter().Text($"قرارداد: {selected.ParentId}").FontSize(8);
+                        col.Item().Row(row =>
+                        {
+                            row.RelativeItem(2).AlignLeft().Text(text =>
+                            {
+                                text.Span("تاریخ پیمان : ").FontSize(8).Bold();
+                                var pc = new System.Globalization.PersianCalendar();
+                                var today = DateTime.Now;
+                                text.Span(ToPersianDigits($"{pc.GetYear(today)}/{pc.GetMonth(today):00}/{pc.GetDayOfMonth(today):00}")).FontSize(8);
+                            });
+
+                            row.RelativeItem(4).AlignCenter()
+                                .Text($"« برگه مالی {selected.Name} »")
+                                .Bold().FontSize(12);
+
+                            row.RelativeItem(2).AlignRight().Text(text =>
+                            {
+                                text.Span("شماره پیمان : ").FontSize(8).Bold();
+                                text.Span("524555").FontSize(8);
+                            });
+                        });
+
+                        col.Item().PaddingTop(10).Row(row =>
+                        {
+                            row.RelativeItem(1).AlignRight().Text("").Bold().FontSize(8);
+                            row.RelativeItem(4).AlignCenter()
+                                .Text($"فهرست بهای پایه رشته {string.Join("، ", noeFBNames)} - سال {ToPersianDigits(selected.Year.ToString())}")
+                                .Bold().FontSize(10);
+                            row.RelativeItem(1).AlignRight().Text("").Bold().FontSize(8);
+                        });
+
+                        col.Item().PaddingTop(15).Row(row =>
+                        {
+                            row.RelativeItem(1).AlignCenter().Text("").Bold().FontSize(10);
+                            row.RelativeItem(2).AlignRight().Text(text =>
+                            {
+                                text.Span("دستگاه اجرایی : ").FontSize(10).Bold();
+                                text.Span("ساکار").FontSize(10);
+                            });
+                            row.RelativeItem(2).AlignRight().Text(text =>
+                            {
+                                text.Span("عنوان پروژه : ").FontSize(10).Bold();
+                                text.Span(projectName).FontSize(10);
+                            });
+                        });
+
+                        col.Item().PaddingTop(4).Row(row =>
+                        {
+                            row.RelativeItem(1).AlignLeft().Text(text =>
+                            {
+                                text.DefaultTextStyle(x => x.FontSize(8).Bold());
+                                text.Span("صفحه ").FontSize(8);
+                                text.CurrentPageNumber().Format(x => ToPersianDigits(x.ToString())).FontSize(8);
+                                text.Span(" از ").FontSize(8);
+                                text.TotalPages().Format(x => ToPersianDigits(x.ToString())).FontSize(8);
+                            });
+
+                            row.RelativeItem(2).AlignRight().Text(text =>
+                            {
+                                text.Span("مشاور : ").FontSize(10).Bold();
+                                text.Span("پاد راه").FontSize(10);
+                            });
+
+                            row.RelativeItem(2).AlignRight().Text(text =>
+                            {
+                                text.Span("پیمانکار : ").FontSize(10).Bold();
+                                text.Span("ساکار").FontSize(10);
+                            });
+                        });
+
+                        col.Item().PaddingTop(5).LineHorizontal(2);
+                        col.Item().PaddingTop(2).LineHorizontal(1);
                     });
 
-                    page.Content().Table(table =>
+                    page.Content()
+                        .ContentFromRightToLeft()
+                        .Table(table =>
                     {
-                        // ساختار جدول ثابت است؛ تعداد نسخه‌ها فقط تعداد ردیف‌ها را افزایش می‌دهد.
+                        // ستون‌ها ثابت می‌مانند؛ نسخه‌های بیشتر فقط ردیف مالی بیشتری می‌سازند.
                         table.ColumnsDefinition(columns =>
                         {
                             columns.ConstantColumn(24);
@@ -1177,14 +1288,14 @@ namespace RMS.Controllers.Report.RizMetre
 
                         table.Header(header =>
                         {
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("ردیف");
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("شماره آیتم");
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("شرح آیتم");
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("واحد");
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("مقدار");
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("بهای واحد");
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("بهای کل");
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("نقش");
+                            header.Cell().Border(0.5f).Background("#CFCFCF").Padding(3).AlignCenter().AlignMiddle().Text("ردیف").FontSize(8).Bold();
+                            header.Cell().Border(0.5f).Background("#CFCFCF").Padding(3).AlignCenter().AlignMiddle().Text("شماره آیتم").FontSize(8).Bold();
+                            header.Cell().Border(0.5f).Background("#CFCFCF").Padding(3).AlignCenter().AlignMiddle().Text("شرح آیتم").FontSize(8).Bold();
+                            header.Cell().Border(0.5f).Background("#CFCFCF").Padding(3).AlignCenter().AlignMiddle().Text("واحد").FontSize(8).Bold();
+                            header.Cell().Border(0.5f).Background("#CFCFCF").Padding(3).AlignCenter().AlignMiddle().Text("مقدار").FontSize(8).Bold();
+                            header.Cell().Border(0.5f).Background("#CFCFCF").Padding(3).AlignCenter().AlignMiddle().Text("بهای واحد (ریال)").FontSize(8).Bold();
+                            header.Cell().Border(0.5f).Background("#CFCFCF").Padding(3).AlignCenter().AlignMiddle().Text("بهای کل (ریال)").FontSize(8).Bold();
+                            header.Cell().Border(0.5f).Background("#CFCFCF").Padding(3).AlignCenter().AlignMiddle().Text("نقش").FontSize(8).Bold();
                         });
 
                         var versionRowSpan = checked((uint)versions.Count);
@@ -1194,29 +1305,25 @@ namespace RMS.Controllers.Report.RizMetre
                             rowNo++;
                             (decimal Quantity, decimal UnitPrice, decimal Total)? previous = null;
 
-                            // مشخصات ثابت آیتم در یک سلول ادغام‌شده نمایش داده می‌شود.
-                            // فقط سه ستون مالی برای هر نسخه یک ردیف مستقل دارند.
                             table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
-                                .AlignCenter().AlignMiddle().Text(rowNo.ToString());
+                                .AlignCenter().AlignMiddle().Text(ToPersianDigits(rowNo.ToString())).FontSize(8);
                             table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
-                                .AlignCenter().AlignMiddle().Text(row.Code);
-
+                                .AlignCenter().AlignMiddle().Text(ToPersianDigits(row.Code)).FontSize(8);
                             table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
-                                .Text(row.Description).Bold();
-
+                                .AlignRight().AlignMiddle().Text(ToPersianDigits(row.Description)).FontSize(8).Bold();
                             table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
-                                .AlignCenter().AlignMiddle().Text(row.Unit);
+                                .AlignCenter().AlignMiddle().Text(row.Unit).FontSize(8);
 
                             foreach (var version in versions)
                             {
                                 var hasValue = row.Values.TryGetValue(version.ID, out var value);
                                 if (!hasValue)
                                 {
-                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
-                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
-                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
-                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().Text(
-                                        versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-"));
+                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text("-").FontSize(8);
+                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text("-").FontSize(8);
+                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text("-").FontSize(8);
+                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(
+                                        versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
                                     previous = null;
                                     continue;
                                 }
@@ -1225,22 +1332,26 @@ namespace RMS.Controllers.Report.RizMetre
                                 string unitText = previous.HasValue && previous.Value.UnitPrice == value.UnitPrice ? "✓" : Format(value.UnitPrice);
                                 string totalText = previous.HasValue && previous.Value.Total == value.Total ? "✓" : Format(value.Total);
 
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(qtyText);
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(unitText);
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(totalText);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(qtyText).FontSize(8);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(unitText).FontSize(8);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(totalText).FontSize(8);
                                 table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(
-                                    versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-"));
+                                    versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
                                 previous = value;
                             }
                         }
                     });
 
-                    page.Footer().AlignCenter().Text(x =>
+                    page.Footer().Column(col =>
                     {
-                        x.Span("صفحه ");
-                        x.CurrentPageNumber();
-                        x.Span(" از ");
-                        x.TotalPages();
+                        col.Item().LineHorizontal(1);
+                        col.Item().PaddingTop(8).Row(row =>
+                        {
+                            row.RelativeItem().AlignRight().Text("پیمانکار").Bold();
+                            row.RelativeItem().AlignCenter().Text("مشاور").Bold();
+                            row.RelativeItem().AlignLeft().Text("کارفرما").Bold();
+                        });
+                        col.Item().Height(50);
                     });
                 });
             });
