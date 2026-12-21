@@ -1318,7 +1318,7 @@ namespace RMS.Controllers.Report.RizMetre
                         foreach (var row in orderedRows)
                         {
                             rowNo++;
-                            var rowBackground = rowNo % 2 == 0 ? "#FFF2CC" : "#FFFFFF";
+                            var rowBackground = rowNo % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
                             (decimal Quantity, decimal UnitPrice, decimal Total)? previous = null;
 
                             table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
