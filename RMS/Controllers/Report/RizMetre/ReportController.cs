@@ -1170,25 +1170,29 @@ namespace RMS.Controllers.Report.RizMetre
                             rowNo++;
                             (decimal Quantity, decimal UnitPrice, decimal Total)? previous = null;
 
+                            // مشخصات ثابت آیتم در یک سلول ادغام‌شده نمایش داده می‌شود.
+                            // فقط سه ستون مالی برای هر نسخه یک ردیف مستقل دارند.
+                            table.Cell().RowSpan(versions.Count).Border(0.5f).Padding(2)
+                                .AlignCenter().AlignMiddle().Text(rowNo.ToString());
+                            table.Cell().RowSpan(versions.Count).Border(0.5f).Padding(2)
+                                .AlignCenter().AlignMiddle().Text(row.Code);
+
+                            table.Cell().RowSpan(versions.Count).Border(0.5f).Padding(2).Text(text =>
+                            {
+                                text.Span(row.Description + Environment.NewLine).Bold();
+                                foreach (var version in versions)
+                                {
+                                    string versionLabel = $"{users.GetValueOrDefault(version.UserId.ToString(), "کاربر")} (نسخه {version.VersionNo})";
+                                    text.Span(versionLabel + Environment.NewLine).FontSize(6);
+                                }
+                            });
+
+                            table.Cell().RowSpan(versions.Count).Border(0.5f).Padding(2)
+                                .AlignCenter().AlignMiddle().Text(row.Unit);
+
                             foreach (var version in versions)
                             {
                                 var hasValue = row.Values.TryGetValue(version.ID, out var value);
-                                string versionLabel = $"{users.GetValueOrDefault(version.UserId.ToString(), "کاربر")} (نسخه {version.VersionNo})";
-
-                                // مشخصات آیتم فقط در اولین ردیف گروه می‌آید؛ ردیف‌های بعدی متعلق به نسخه‌های بعدی‌اند.
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter()
-                                    .Text(version == versions[0] ? rowNo.ToString() : "");
-                                table.Cell().Border(0.5f).Padding(2)
-                                    .Text(version == versions[0] ? row.Code : "");
-                                table.Cell().Border(0.5f).Padding(2).Text(text =>
-                                {
-                                    if (version == versions[0])
-                                        text.Span(row.Description + Environment.NewLine);
-                                    text.Span(versionLabel).FontSize(6);
-                                });
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter()
-                                    .Text(version == versions[0] ? row.Unit : "");
-
                                 if (!hasValue)
                                 {
                                     table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
@@ -1202,9 +1206,9 @@ namespace RMS.Controllers.Report.RizMetre
                                 string unitText = previous.HasValue && previous.Value.UnitPrice == value.UnitPrice ? "✓" : Format(value.UnitPrice);
                                 string totalText = previous.HasValue && previous.Value.Total == value.Total ? "✓" : Format(value.Total);
 
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().Text(qtyText);
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().Text(unitText);
-                                table.Cell().Border(0.5f).Padding(2).AlignCenter().Text(totalText);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(qtyText);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(unitText);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(totalText);
                                 previous = value;
                             }
                         }
