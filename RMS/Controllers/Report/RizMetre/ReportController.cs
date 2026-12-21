@@ -1141,7 +1141,11 @@ namespace RMS.Controllers.Report.RizMetre
                 reportRows[key] = row;
             }
 
+            // آیتمی که مقدار آن در تمام نسخه‌های قابل نمایش صفر است، در گزارش نیاید.
+            // نبودن رکورد یک آیتم در یک نسخه نیز از نظر مقدار، صفر در نظر گرفته می‌شود.
             var orderedRows = reportRows.Values
+                .Where(row => versions.Any() && versions.Any(version =>
+                    row.Values.TryGetValue(version.ID, out var value) && value.Quantity != 0m))
                 .OrderBy(x => x.Code, StringComparer.Ordinal)
                 .ToList();
 
@@ -1316,17 +1320,11 @@ namespace RMS.Controllers.Report.RizMetre
 
                             foreach (var version in versions)
                             {
-                                var hasValue = row.Values.TryGetValue(version.ID, out var value);
-                                if (!hasValue)
-                                {
-                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text("-").FontSize(8);
-                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text("-").FontSize(8);
-                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text("-").FontSize(8);
-                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(
-                                        versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
-                                    previous = null;
-                                    continue;
-                                }
+                                // اگر آیتم در نسخه‌ای ثبت نشده باشد، مقدار آن نسخه صفر است.
+                                // مقایسه همیشه با نسخه/فرد بلافاصله قبل انجام می‌شود.
+                                var value = row.Values.TryGetValue(version.ID, out var storedValue)
+                                    ? storedValue
+                                    : (Quantity: 0m, UnitPrice: 0m, Total: 0m);
 
                                 string qtyText = previous.HasValue && previous.Value.Quantity == value.Quantity ? "✓" : Format(value.Quantity);
                                 string unitText = previous.HasValue && previous.Value.UnitPrice == value.UnitPrice ? "✓" : Format(value.UnitPrice);
