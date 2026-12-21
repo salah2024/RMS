@@ -1061,6 +1061,27 @@ namespace RMS.Controllers.Report.RizMetre
                 .Where(x => versionUserIds.Contains(x.Id))
                 .ToDictionaryAsync(x => x.Id, x => x.UserName ?? x.Id);
 
+            var versionUserRoleInitials = new Dictionary<string, string>();
+            foreach (var userId in versionUserIds)
+            {
+                var versionUser = await _userManager.FindByIdAsync(userId);
+                var roles = versionUser == null
+                    ? new List<string>()
+                    : await _userManager.GetRolesAsync(versionUser);
+                var role = roles.FirstOrDefault()?.Trim();
+
+                versionUserRoleInitials[userId] = role switch
+                {
+                    "پیمانکار" => "پ",
+                    "ناظر" => "ن",
+                    "مشاور" => "م",
+                    "کارفرما" => "ک",
+                    "کارشناس میراث" => "ک",
+                    _ when !string.IsNullOrWhiteSpace(role) => role.Substring(0, 1),
+                    _ => "-"
+                };
+            }
+
             var versionIdSet = versions.Select(x => x.ID).ToList();
             var fbRows = await _context.FBs.AsNoTracking()
                 .Where(x => versionIdSet.Contains(x.BarAvordId))
@@ -1151,17 +1172,19 @@ namespace RMS.Controllers.Report.RizMetre
                             columns.RelativeColumn();
                             columns.RelativeColumn();
                             columns.RelativeColumn();
+                            columns.ConstantColumn(28);
                         });
 
                         table.Header(header =>
                         {
                             header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("ردیف");
                             header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("شماره آیتم");
-                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("شرح آیتم / کاربر و نسخه");
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("شرح آیتم");
                             header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("واحد");
                             header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("مقدار");
                             header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("بهای واحد");
                             header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("بهای کل");
+                            header.Cell().Border(0.5f).Padding(3).AlignCenter().Text("نقش");
                         });
 
                         var versionRowSpan = checked((uint)versions.Count);
@@ -1178,15 +1201,8 @@ namespace RMS.Controllers.Report.RizMetre
                             table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
                                 .AlignCenter().AlignMiddle().Text(row.Code);
 
-                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2).Text(text =>
-                            {
-                                text.Span(row.Description + Environment.NewLine).Bold();
-                                foreach (var version in versions)
-                                {
-                                    string versionLabel = $"{users.GetValueOrDefault(version.UserId.ToString(), "کاربر")} (نسخه {version.VersionNo})";
-                                    text.Span(versionLabel + Environment.NewLine).FontSize(6);
-                                }
-                            });
+                            table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
+                                .Text(row.Description).Bold();
 
                             table.Cell().RowSpan(versionRowSpan).Border(0.5f).Padding(2)
                                 .AlignCenter().AlignMiddle().Text(row.Unit);
@@ -1199,6 +1215,8 @@ namespace RMS.Controllers.Report.RizMetre
                                     table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
                                     table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
                                     table.Cell().Border(0.5f).Padding(2).AlignCenter().Text("-");
+                                    table.Cell().Border(0.5f).Padding(2).AlignCenter().Text(
+                                        versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-"));
                                     previous = null;
                                     continue;
                                 }
@@ -1210,6 +1228,8 @@ namespace RMS.Controllers.Report.RizMetre
                                 table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(qtyText);
                                 table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(unitText);
                                 table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(totalText);
+                                table.Cell().Border(0.5f).Padding(2).AlignCenter().AlignMiddle().Text(
+                                    versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-"));
                                 previous = value;
                             }
                         }
