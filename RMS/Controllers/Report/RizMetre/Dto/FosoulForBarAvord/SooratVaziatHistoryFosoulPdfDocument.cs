@@ -69,6 +69,28 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
 
     private void ComposeTable(IContainer container)
     {
+        var groups = _rows
+            .GroupBy(x => new { x.NoeFB, x.NoeFBName })
+            .ToList();
+
+        container.Column(column =>
+        {
+            foreach (var group in groups)
+            {
+                // نام فهرست بها فقط بالای جدول مربوط به همان فهرست نمایش داده می‌شود.
+                column.Item().PaddingTop(8).PaddingBottom(4)
+                    .AlignRight()
+                    .Text(group.Key.NoeFBName)
+                    .Bold()
+                    .FontSize(10);
+
+                column.Item().Element(c => ComposeGroupTable(c, group.ToList()));
+            }
+        });
+    }
+
+    private void ComposeGroupTable(IContainer container, List<SooratVaziatHistoryFosoulPdfRow> rows)
+    {
         container.Table(table =>
         {
             table.ColumnsDefinition(columns =>
@@ -83,7 +105,6 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
 
             table.Header(header =>
             {
-                // سربرگ گروهی مطابق گزارش مالی: بدون ضریب و با ضریب، هرکدام شامل پایه، غیرپایه و جمع.
                 header.Cell().RowSpan(2).Element(HeaderCell).Text("شرح فصل").Bold();
 
                 header.Cell().ColumnSpan(3).Element(HeaderCell)
@@ -102,15 +123,15 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
             });
 
             var chapterIndex = 0;
-            foreach (var row in _rows)
+            foreach (var row in rows)
             {
                 chapterIndex++;
                 var background = chapterIndex % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
 
-                // شرح فصل یک بار درج می‌شود و ردیف‌های نسخه‌های آن را پوشش می‌دهد.
+                // نام فهرست بها در عنوان بالای جدول آمده و در شرح فصل تکرار نمی‌شود.
                 table.Cell().RowSpan((uint)_versions.Count)
                     .Element(c => BodyCell(c, background)).AlignRight()
-                    .Text($"{row.NoeFBName} - {row.ChapterName}");
+                    .Text(row.ChapterName);
 
                 foreach (var version in _versions)
                 {
@@ -136,10 +157,10 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                 table.Cell().Element(TotalCell).AlignRight()
                     .Text("جمع").Bold();
 
-                var totalBaseWithout = _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithoutCoefficients ?? 0m);
-                var totalStarWithout = _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithoutCoefficients ?? 0m);
-                var totalBaseWith = _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithCoefficients ?? 0m);
-                var totalStarWith = _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithCoefficients ?? 0m);
+                var totalBaseWithout = rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithoutCoefficients ?? 0m);
+                var totalStarWithout = rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithoutCoefficients ?? 0m);
+                var totalBaseWith = rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithCoefficients ?? 0m);
+                var totalStarWith = rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithCoefficients ?? 0m);
 
                 WriteTotal(table, totalBaseWithout);
                 WriteTotal(table, totalStarWithout);
