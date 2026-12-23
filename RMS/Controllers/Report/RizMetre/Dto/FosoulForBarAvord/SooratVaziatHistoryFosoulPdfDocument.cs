@@ -96,7 +96,7 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                 var background = chapterIndex % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
 
                 // اطلاعات فصل فقط یک بار درج می‌شود و به تعداد نسخه‌ها در همان فصل امتداد دارد.
-                table.Cell().RowSpan(_versions.Count)
+                table.Cell().RowSpan((uint)_versions.Count)
                     .Element(c => BodyCell(c, background)).AlignRight()
                     .Text($"{ToPersianDigits(chapterIndex.ToString())} - " +
                           $"{ToPersianDigits(row.ChapterCode)} - {row.NoeFBName} - {row.ChapterName}");
