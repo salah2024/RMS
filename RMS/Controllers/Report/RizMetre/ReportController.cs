@@ -1442,7 +1442,8 @@ namespace RMS.Controllers.Report.RizMetre
                                                 continue;
 
                                             text.Span("   |   ").FontSize(7);
-                                            text.Span(versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-"))
+                                            text.Span($"نسخه {ToPersianDigits(version.VersionNo.ToString())} - " +
+                                                versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-"))
                                                 .Bold().FontSize(7);
                                             text.Span(
                                                 $"  بالاسری: {FormatCoefficient(coefficients.Balasari)}" +
