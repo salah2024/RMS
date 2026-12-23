@@ -73,11 +73,9 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
         {
             table.ColumnsDefinition(columns =>
             {
-                columns.RelativeColumn(0.65f); // ردیف
-                columns.RelativeColumn(0.9f);  // کد فصل
-                columns.RelativeColumn(2.4f);  // شرح فصل
+                columns.RelativeColumn(2.5f); // شرح فصل
 
-                for (var i = 0; i < 4; i++)
+                for (var i = 0; i < 6; i++)
                     columns.RelativeColumn(1);
 
                 columns.ConstantColumn(55); // نقش
@@ -85,20 +83,22 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
 
             table.Header(header =>
             {
-                // ستون‌های اطلاعات فصل و نقش در هر دو ردیف سربرگ امتداد دارند.
-                header.Cell().RowSpan(2).Element(HeaderCell).Text("ردیف").Bold();
-                header.Cell().RowSpan(2).Element(HeaderCell).Text("کد فصل").Bold();
+                // سربرگ گروهی مطابق گزارش مالی: بدون ضریب و با ضریب، هرکدام شامل پایه، غیرپایه و جمع.
                 header.Cell().RowSpan(2).Element(HeaderCell).Text("شرح فصل").Bold();
 
-                header.Cell().ColumnSpan(2).Element(HeaderCell).Text("پایه").Bold();
-                header.Cell().ColumnSpan(2).Element(HeaderCell).Text("غیرپایه").Bold();
+                header.Cell().ColumnSpan(3).Element(HeaderCell)
+                    .Text("جمع فصل بدون ضرایب (ریال)").Bold();
+                header.Cell().ColumnSpan(3).Element(HeaderCell)
+                    .Text("جمع فصل با ضرایب (ریال)").Bold();
 
                 header.Cell().RowSpan(2).Element(HeaderCell).Text("نقش").Bold();
 
-                header.Cell().Element(SubHeaderCell).Text("بدون ضریب").Bold();
-                header.Cell().Element(SubHeaderCell).Text("با ضریب").Bold();
-                header.Cell().Element(SubHeaderCell).Text("بدون ضریب").Bold();
-                header.Cell().Element(SubHeaderCell).Text("با ضریب").Bold();
+                header.Cell().Element(SubHeaderCell).Text("پایه").Bold();
+                header.Cell().Element(SubHeaderCell).Text("غیرپایه").Bold();
+                header.Cell().Element(SubHeaderCell).Text("جمع").Bold();
+                header.Cell().Element(SubHeaderCell).Text("پایه").Bold();
+                header.Cell().Element(SubHeaderCell).Text("غیرپایه").Bold();
+                header.Cell().Element(SubHeaderCell).Text("جمع").Bold();
             });
 
             var chapterIndex = 0;
@@ -107,15 +107,7 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                 chapterIndex++;
                 var background = chapterIndex % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
 
-                // اطلاعات فصل در سه ستون مستقل درج می‌شود و به تعداد نسخه‌ها امتداد دارد.
-                table.Cell().RowSpan((uint)_versions.Count)
-                    .Element(c => BodyCell(c, background))
-                    .Text(ToPersianDigits(chapterIndex.ToString()));
-
-                table.Cell().RowSpan((uint)_versions.Count)
-                    .Element(c => BodyCell(c, background))
-                    .Text(ToPersianDigits(row.ChapterCode));
-
+                // شرح فصل یک بار درج می‌شود و ردیف‌های نسخه‌های آن را پوشش می‌دهد.
                 table.Cell().RowSpan((uint)_versions.Count)
                     .Element(c => BodyCell(c, background)).AlignRight()
                     .Text($"{row.NoeFBName} - {row.ChapterName}");
@@ -126,9 +118,13 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                                   ?? new SooratVaziatHistoryFosoulPdfAmounts();
 
                     WriteAmount(table, amounts.BaseWithoutCoefficients, background);
-                    WriteAmount(table, amounts.BaseWithCoefficients, background);
                     WriteAmount(table, amounts.StarWithoutCoefficients, background);
+                    WriteAmount(table, amounts.BaseWithoutCoefficients + amounts.StarWithoutCoefficients, background);
+
+                    WriteAmount(table, amounts.BaseWithCoefficients, background);
                     WriteAmount(table, amounts.StarWithCoefficients, background);
+                    WriteAmount(table, amounts.BaseWithCoefficients + amounts.StarWithCoefficients, background);
+
                     table.Cell().Element(c => BodyCell(c, background))
                         .Text(version.RoleInitials);
                 }
@@ -137,12 +133,22 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
             if (_versions.Count > 0)
             {
                 var lastVersion = _versions[^1];
-                table.Cell().ColumnSpan(3).Element(TotalCell).AlignRight()
-                    .Text("جمع کل").Bold();
-                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithoutCoefficients ?? 0m));
-                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithCoefficients ?? 0m));
-                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithoutCoefficients ?? 0m));
-                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithCoefficients ?? 0m));
+                table.Cell().Element(TotalCell).AlignRight()
+                    .Text("جمع").Bold();
+
+                var totalBaseWithout = _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithoutCoefficients ?? 0m);
+                var totalStarWithout = _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithoutCoefficients ?? 0m);
+                var totalBaseWith = _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithCoefficients ?? 0m);
+                var totalStarWith = _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithCoefficients ?? 0m);
+
+                WriteTotal(table, totalBaseWithout);
+                WriteTotal(table, totalStarWithout);
+                WriteTotal(table, totalBaseWithout + totalStarWithout);
+
+                WriteTotal(table, totalBaseWith);
+                WriteTotal(table, totalStarWith);
+                WriteTotal(table, totalBaseWith + totalStarWith);
+
                 table.Cell().Element(TotalCell).Text("");
             }
         });
