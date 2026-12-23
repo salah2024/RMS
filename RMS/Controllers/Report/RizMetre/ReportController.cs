@@ -1496,10 +1496,9 @@ namespace RMS.Controllers.Report.RizMetre
                                         .Sum();
 
                                     decimal chapterFinalTotal = chapterBaseTotal;
-                                    if (coefficients.Manteghe != 0m)
-                                        chapterFinalTotal *= coefficients.Manteghe;
-                                    if (coefficients.Balasari != 0m)
-                                        chapterFinalTotal *= coefficients.Balasari;
+                                    // همان ترتیب و منطق محاسبه گزارش مالی اصلی
+                                    chapterFinalTotal *= coefficients.Manteghe;
+                                    chapterFinalTotal *= coefficients.Balasari;
                                     if (coefficients.Pishnahadi.HasValue)
                                         chapterFinalTotal *= coefficients.Pishnahadi.Value;
 
