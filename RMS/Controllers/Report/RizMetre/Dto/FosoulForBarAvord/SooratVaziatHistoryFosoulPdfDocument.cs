@@ -73,63 +73,57 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
         {
             table.ColumnsDefinition(columns =>
             {
-                columns.ConstantColumn(30);
-                columns.ConstantColumn(48);
-                columns.RelativeColumn(2.2f);
-                columns.ConstantColumn(55);
+                columns.RelativeColumn(2.5f);
                 for (var i = 0; i < 4; i++)
                     columns.RelativeColumn(1);
+                columns.ConstantColumn(55);
             });
 
             table.Header(header =>
             {
-                header.Cell().Element(HeaderCell).Text("ردیف").Bold();
-                header.Cell().Element(HeaderCell).Text("کد فصل").Bold();
-                header.Cell().Element(HeaderCell).Text("شرح فصل").Bold();
-                header.Cell().Element(HeaderCell).Text("نقش").Bold();
+                header.Cell().Element(HeaderCell).Text("ردیف / کد فصل / شرح فصل").Bold();
                 header.Cell().Element(HeaderCell).Text("پایه بدون ضریب").Bold();
                 header.Cell().Element(HeaderCell).Text("پایه با ضریب").Bold();
                 header.Cell().Element(HeaderCell).Text("غیرپایه بدون ضریب").Bold();
                 header.Cell().Element(HeaderCell).Text("غیرپایه با ضریب").Bold();
+                header.Cell().Element(HeaderCell).Text("نقش").Bold();
             });
 
             var chapterIndex = 0;
             foreach (var row in _rows)
             {
                 chapterIndex++;
-                var firstVersionRow = true;
+                var background = chapterIndex % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
+
+                // اطلاعات فصل فقط یک بار درج می‌شود و به تعداد نسخه‌ها در همان فصل امتداد دارد.
+                table.Cell().RowSpan(_versions.Count)
+                    .Element(c => BodyCell(c, background)).AlignRight()
+                    .Text($"{ToPersianDigits(chapterIndex.ToString())} - " +
+                          $"{ToPersianDigits(row.ChapterCode)} - {row.NoeFBName} - {row.ChapterName}");
+
                 foreach (var version in _versions)
                 {
                     var amounts = row.Versions.GetValueOrDefault(version.Id)
                                   ?? new SooratVaziatHistoryFosoulPdfAmounts();
-                    var background = chapterIndex % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
 
-                    table.Cell().Element(c => BodyCell(c, background))
-                        .Text(firstVersionRow ? ToPersianDigits(chapterIndex.ToString()) : "");
-                    table.Cell().Element(c => BodyCell(c, background))
-                        .Text(firstVersionRow ? ToPersianDigits(row.ChapterCode) : "");
-                    table.Cell().Element(c => BodyCell(c, background)).AlignRight()
-                        .Text(firstVersionRow ? $"{row.NoeFBName} - {row.ChapterName}" : "");
-                    table.Cell().Element(c => BodyCell(c, background))
-                        .Text(version.RoleInitials);
                     WriteAmount(table, amounts.BaseWithoutCoefficients, background);
                     WriteAmount(table, amounts.BaseWithCoefficients, background);
                     WriteAmount(table, amounts.StarWithoutCoefficients, background);
                     WriteAmount(table, amounts.StarWithCoefficients, background);
-
-                    firstVersionRow = false;
+                    table.Cell().Element(c => BodyCell(c, background))
+                        .Text(version.RoleInitials);
                 }
             }
 
             foreach (var version in _versions)
             {
-                table.Cell().ColumnSpan(3).Element(TotalCell).AlignRight()
-                    .Text("جمع کل نسخه").Bold();
-                table.Cell().Element(TotalCell).Text(version.RoleInitials).Bold();
+                table.Cell().Element(TotalCell).AlignRight()
+                    .Text("جمع کل").Bold();
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.BaseWithoutCoefficients ?? 0m));
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.BaseWithCoefficients ?? 0m));
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.StarWithoutCoefficients ?? 0m));
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.StarWithCoefficients ?? 0m));
+                table.Cell().Element(TotalCell).Text(version.RoleInitials).Bold();
             }
         });
     }
