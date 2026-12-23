@@ -1209,23 +1209,20 @@ namespace RMS.Controllers.Report.RizMetre
                 .Distinct()
                 .ToList();
 
-            var chapterDefinitions = await (
-                from chapter in _context.Fosouls.AsNoTracking()
-                join chapterZarib in _context.ZarayebFosouls.AsNoTracking()
-                    on chapter.Id equals chapterZarib.FaslId into chapterZaribGroup
-                from chapterZarib in chapterZaribGroup.DefaultIfEmpty()
-                where years.Contains(chapter.Year) &&
-                      chapterNoeFbs.Contains((int)chapter.NoeFB)
-                orderby chapter.NoeFB, chapter.order, chapter.Code
-                select new
+            var chapterDefinitions = await _context.Fosouls.AsNoTracking()
+                .Where(chapter => years.Contains(chapter.Year) &&
+                                  chapterNoeFbs.Contains((int)chapter.NoeFB))
+                .OrderBy(chapter => chapter.NoeFB)
+                .ThenBy(chapter => chapter.order)
+                .ThenBy(chapter => chapter.Code)
+                .Select(chapter => new
                 {
                     chapter.Code,
                     chapter.Name,
                     chapter.Year,
-                    chapter.NoeFB,
-                    ZaribBalasari = chapterZarib != null ? chapterZarib.ZaribBalaSari : (decimal?)null,
-                    ZaribMantaghe = chapterZarib != null ? chapterZarib.ZaribManteghe : (decimal?)null
-                }).ToListAsync();
+                    chapter.NoeFB
+                })
+                .ToListAsync();
 
             var contractorUserId = contractorVersion.UserId.ToString();
             var contractorCompanyId = await _context.UserDetails.AsNoTracking()
@@ -1271,9 +1268,11 @@ namespace RMS.Controllers.Report.RizMetre
                     var contractorCoefficient = contractorChapterCoefficients.FirstOrDefault(x =>
                         x.Code == chapter.Code && x.NoeFBId == chapter.NoeFB);
 
+                    // ضرایب بالاسری و منطقه‌ای باید از تنظیمات همان نسخه خوانده شوند.
+                    // جدول ضرایب ثابت فصل فقط مشخصات پایه است و نباید بر تنظیمات نسخه اولویت داشته باشد.
                     coefficientsByVersion[version.ID] = (
-                        chapter.ZaribBalasari ?? zarayeb.zaribBalaSari ?? 1m,
-                        chapter.ZaribMantaghe ?? zarayeb.zaribManteghe ?? 1m,
+                        zarayeb.zaribBalaSari ?? 1m,
+                        zarayeb.zaribManteghe ?? 1m,
                         contractorCoefficient?.ZaribJoz);
                 }
             }
@@ -1429,30 +1428,8 @@ namespace RMS.Controllers.Report.RizMetre
                             table.Cell().ColumnSpan(8)
                                 .Element(cell => cell.Background("#D9E1F2").Border(0.5f).Padding(4))
                                 .AlignRight()
-                                .Text(text =>
-                                {
-                                    text.Span($"فصل {ToPersianDigits(chapterGroup.Key.ChapterCode)} - {chapterGroup.Key.ChapterName}")
-                                        .Bold().FontSize(9);
-
-                                    if (chapterCoefficients.TryGetValue(chapterKey, out var coefficientsByVersion))
-                                    {
-                                        foreach (var version in versions)
-                                        {
-                                            if (!coefficientsByVersion.TryGetValue(version.ID, out var coefficients))
-                                                continue;
-
-                                            text.Span("   |   ").FontSize(7);
-                                            text.Span($"نسخه {ToPersianDigits(version.VersionNo.ToString())} - " +
-                                                versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-"))
-                                                .Bold().FontSize(7);
-                                            text.Span(
-                                                $"  بالاسری: {FormatCoefficient(coefficients.Balasari)}" +
-                                                $"  منطقه‌ای: {FormatCoefficient(coefficients.Manteghe)}" +
-                                                $"  پیشنهادی: {FormatCoefficient(coefficients.Pishnahadi)}")
-                                                .FontSize(7);
-                                        }
-                                    }
-                                });
+                                .Text($"فصل {ToPersianDigits(chapterGroup.Key.ChapterCode)} - {chapterGroup.Key.ChapterName}")
+                                .Bold().FontSize(9);
 
                             foreach (var isStarItem in new[] { false, true })
                             {
@@ -1501,6 +1478,55 @@ namespace RMS.Controllers.Report.RizMetre
                                             versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
                                         previous = value;
                                     }
+                                }
+                            }
+
+                            // جمع و ضرایب هر نسخه، درست زیر جدول همان فصل نمایش داده می‌شود.
+                            if (chapterCoefficients.TryGetValue(chapterKey, out var chapterVersionCoefficients))
+                            {
+                                foreach (var version in versions)
+                                {
+                                    if (!chapterVersionCoefficients.TryGetValue(version.ID, out var coefficients))
+                                        continue;
+
+                                    decimal chapterBaseTotal = chapterGroup
+                                        .SelectMany(row => row.Values.TryGetValue(version.ID, out var value)
+                                            ? new[] { value.Total }
+                                            : new[] { 0m })
+                                        .Sum();
+
+                                    decimal chapterFinalTotal = chapterBaseTotal;
+                                    if (coefficients.Manteghe != 0m)
+                                        chapterFinalTotal *= coefficients.Manteghe;
+                                    if (coefficients.Balasari != 0m)
+                                        chapterFinalTotal *= coefficients.Balasari;
+                                    if (coefficients.Pishnahadi.HasValue)
+                                        chapterFinalTotal *= coefficients.Pishnahadi.Value;
+
+                                    table.Cell().ColumnSpan(8)
+                                        .Border(0.5f)
+                                        .Padding(4)
+                                        .AlignRight()
+                                        .Text(text =>
+                                        {
+                                            text.DefaultTextStyle(style => style.Bold().FontSize(8));
+                                            text.Span($"نسخه {ToPersianDigits(version.VersionNo.ToString())} - ");
+                                            text.Span(Format(chapterBaseTotal));
+                                            text.Span(" × ");
+                                            text.Span(FormatCoefficient(coefficients.Manteghe));
+                                            text.Span(" (ضریب منطقه‌ای) × ");
+                                            text.Span(FormatCoefficient(coefficients.Balasari));
+                                            text.Span(" (ضریب بالاسری)");
+                                            if (coefficients.Pishnahadi.HasValue)
+                                            {
+                                                text.Span(" × ");
+                                                text.Span(FormatCoefficient(coefficients.Pishnahadi));
+                                                text.Span(" (ضریب پیشنهادی پیمانکار)");
+                                            }
+                                            text.Span(" = ");
+                                            text.Span(Format(chapterFinalTotal));
+                                            text.Span(" (ریال)");
+                                        });
                                 }
                             }
                         }
