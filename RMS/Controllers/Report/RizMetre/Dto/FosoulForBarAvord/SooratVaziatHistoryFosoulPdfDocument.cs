@@ -76,49 +76,56 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                 columns.ConstantColumn(30);
                 columns.ConstantColumn(48);
                 columns.RelativeColumn(2.2f);
-                foreach (var _ in _versions)
-                    for (var i = 0; i < 4; i++)
-                        columns.RelativeColumn(1);
+                columns.ConstantColumn(55);
+                for (var i = 0; i < 4; i++)
+                    columns.RelativeColumn(1);
             });
 
             table.Header(header =>
             {
-                header.Cell().RowSpan(2).Element(HeaderCell).Text("ردیف").Bold();
-                header.Cell().RowSpan(2).Element(HeaderCell).Text("کد فصل").Bold();
-                header.Cell().RowSpan(2).Element(HeaderCell).Text("شرح فصل").Bold();
-                foreach (var version in _versions)
-                    header.Cell().ColumnSpan(4).Element(HeaderCell)
-                        .Text(version.RoleInitials).Bold();
-                foreach (var _ in _versions)
-                {
-                    header.Cell().Element(SubHeaderCell).Text("پایه بدون ضریب").Bold();
-                    header.Cell().Element(SubHeaderCell).Text("پایه با ضریب").Bold();
-                    header.Cell().Element(SubHeaderCell).Text("غیرپایه بدون ضریب").Bold();
-                    header.Cell().Element(SubHeaderCell).Text("غیرپایه با ضریب").Bold();
-                }
+                header.Cell().Element(HeaderCell).Text("ردیف").Bold();
+                header.Cell().Element(HeaderCell).Text("کد فصل").Bold();
+                header.Cell().Element(HeaderCell).Text("شرح فصل").Bold();
+                header.Cell().Element(HeaderCell).Text("نقش").Bold();
+                header.Cell().Element(HeaderCell).Text("پایه بدون ضریب").Bold();
+                header.Cell().Element(HeaderCell).Text("پایه با ضریب").Bold();
+                header.Cell().Element(HeaderCell).Text("غیرپایه بدون ضریب").Bold();
+                header.Cell().Element(HeaderCell).Text("غیرپایه با ضریب").Bold();
             });
 
-            var index = 0;
+            var chapterIndex = 0;
             foreach (var row in _rows)
             {
-                index++;
-                var background = index % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
-                table.Cell().Element(c => BodyCell(c, background)).Text(ToPersianDigits(index.ToString()));
-                table.Cell().Element(c => BodyCell(c, background)).Text(ToPersianDigits(row.ChapterCode));
-                table.Cell().Element(c => BodyCell(c, background)).AlignRight().Text(row.ChapterName);
+                chapterIndex++;
+                var firstVersionRow = true;
                 foreach (var version in _versions)
                 {
-                    var amounts = row.Versions.GetValueOrDefault(version.Id) ?? new SooratVaziatHistoryFosoulPdfAmounts();
+                    var amounts = row.Versions.GetValueOrDefault(version.Id)
+                                  ?? new SooratVaziatHistoryFosoulPdfAmounts();
+                    var background = chapterIndex % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
+
+                    table.Cell().Element(c => BodyCell(c, background))
+                        .Text(firstVersionRow ? ToPersianDigits(chapterIndex.ToString()) : "");
+                    table.Cell().Element(c => BodyCell(c, background))
+                        .Text(firstVersionRow ? ToPersianDigits(row.ChapterCode) : "");
+                    table.Cell().Element(c => BodyCell(c, background)).AlignRight()
+                        .Text(firstVersionRow ? $"{row.NoeFBName} - {row.ChapterName}" : "");
+                    table.Cell().Element(c => BodyCell(c, background))
+                        .Text(version.RoleInitials);
                     WriteAmount(table, amounts.BaseWithoutCoefficients, background);
                     WriteAmount(table, amounts.BaseWithCoefficients, background);
                     WriteAmount(table, amounts.StarWithoutCoefficients, background);
                     WriteAmount(table, amounts.StarWithCoefficients, background);
+
+                    firstVersionRow = false;
                 }
             }
 
-            table.Cell().ColumnSpan(3).Element(TotalCell).AlignRight().Text("جمع کل").Bold();
             foreach (var version in _versions)
             {
+                table.Cell().ColumnSpan(3).Element(TotalCell).AlignRight()
+                    .Text("جمع کل نسخه").Bold();
+                table.Cell().Element(TotalCell).Text(version.RoleInitials).Bold();
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.BaseWithoutCoefficients ?? 0m));
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.BaseWithCoefficients ?? 0m));
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.StarWithoutCoefficients ?? 0m));
