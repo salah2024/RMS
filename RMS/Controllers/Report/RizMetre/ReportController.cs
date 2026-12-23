@@ -1209,13 +1209,23 @@ namespace RMS.Controllers.Report.RizMetre
                 .Distinct()
                 .ToList();
 
-            var chapterDefinitions = await _context.Fosouls.AsNoTracking()
-                .Where(x => years.Contains(x.Year) && chapterNoeFbs.Contains((int)x.NoeFB))
-                .OrderBy(x => x.NoeFB)
-                .ThenBy(x => x.order)
-                .ThenBy(x => x.Code)
-                .Select(x => new { x.Code, x.Name, x.Year, x.NoeFB })
-                .ToListAsync();
+            var chapterDefinitions = await (
+                from chapter in _context.Fosouls.AsNoTracking()
+                join chapterZarib in _context.ZarayebFosouls.AsNoTracking()
+                    on chapter.Id equals chapterZarib.FaslId into chapterZaribGroup
+                from chapterZarib in chapterZaribGroup.DefaultIfEmpty()
+                where years.Contains(chapter.Year) &&
+                      chapterNoeFbs.Contains((int)chapter.NoeFB)
+                orderby chapter.NoeFB, chapter.order, chapter.Code
+                select new
+                {
+                    chapter.Code,
+                    chapter.Name,
+                    chapter.Year,
+                    chapter.NoeFB,
+                    ZaribBalasari = chapterZarib != null ? chapterZarib.ZaribBalaSari : (decimal?)null,
+                    ZaribMantaghe = chapterZarib != null ? chapterZarib.ZaribManteghe : (decimal?)null
+                }).ToListAsync();
 
             var contractorUserId = contractorVersion.UserId.ToString();
             var contractorCompanyId = await _context.UserDetails.AsNoTracking()
@@ -1262,8 +1272,8 @@ namespace RMS.Controllers.Report.RizMetre
                         x.Code == chapter.Code && x.NoeFBId == chapter.NoeFB);
 
                     coefficientsByVersion[version.ID] = (
-                        zarayeb.zaribBalaSari ?? 1m,
-                        zarayeb.zaribManteghe ?? 1m,
+                        chapter.ZaribBalasari ?? zarayeb.zaribBalaSari ?? 1m,
+                        chapter.ZaribMantaghe ?? zarayeb.zaribManteghe ?? 1m,
                         contractorCoefficient?.ZaribJoz);
                 }
             }
