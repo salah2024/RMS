@@ -115,15 +115,16 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                 }
             }
 
-            foreach (var version in _versions)
+            if (_versions.Count > 0)
             {
+                var lastVersion = _versions[^1];
                 table.Cell().Element(TotalCell).AlignRight()
                     .Text("جمع کل").Bold();
-                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.BaseWithoutCoefficients ?? 0m));
-                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.BaseWithCoefficients ?? 0m));
-                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.StarWithoutCoefficients ?? 0m));
-                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(version.Id)?.StarWithCoefficients ?? 0m));
-                table.Cell().Element(TotalCell).Text(version.RoleInitials).Bold();
+                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithoutCoefficients ?? 0m));
+                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithCoefficients ?? 0m));
+                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithoutCoefficients ?? 0m));
+                WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithCoefficients ?? 0m));
+                table.Cell().Element(TotalCell).Text("جمع کل").Bold();
             }
         });
     }
