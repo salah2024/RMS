@@ -73,20 +73,32 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
         {
             table.ColumnsDefinition(columns =>
             {
-                columns.RelativeColumn(2.5f);
+                columns.RelativeColumn(0.65f); // ردیف
+                columns.RelativeColumn(0.9f);  // کد فصل
+                columns.RelativeColumn(2.4f);  // شرح فصل
+
                 for (var i = 0; i < 4; i++)
                     columns.RelativeColumn(1);
-                columns.ConstantColumn(55);
+
+                columns.ConstantColumn(55); // نقش
             });
 
             table.Header(header =>
             {
-                header.Cell().Element(HeaderCell).Text("ردیف / کد فصل / شرح فصل").Bold();
-                header.Cell().Element(HeaderCell).Text("پایه بدون ضریب").Bold();
-                header.Cell().Element(HeaderCell).Text("پایه با ضریب").Bold();
-                header.Cell().Element(HeaderCell).Text("غیرپایه بدون ضریب").Bold();
-                header.Cell().Element(HeaderCell).Text("غیرپایه با ضریب").Bold();
-                header.Cell().Element(HeaderCell).Text("نقش").Bold();
+                // ستون‌های اطلاعات فصل و نقش در هر دو ردیف سربرگ امتداد دارند.
+                header.Cell().RowSpan(2).Element(HeaderCell).Text("ردیف").Bold();
+                header.Cell().RowSpan(2).Element(HeaderCell).Text("کد فصل").Bold();
+                header.Cell().RowSpan(2).Element(HeaderCell).Text("شرح فصل").Bold();
+
+                header.Cell().ColumnSpan(2).Element(HeaderCell).Text("پایه").Bold();
+                header.Cell().ColumnSpan(2).Element(HeaderCell).Text("غیرپایه").Bold();
+
+                header.Cell().RowSpan(2).Element(HeaderCell).Text("نقش").Bold();
+
+                header.Cell().Element(SubHeaderCell).Text("بدون ضریب").Bold();
+                header.Cell().Element(SubHeaderCell).Text("با ضریب").Bold();
+                header.Cell().Element(SubHeaderCell).Text("بدون ضریب").Bold();
+                header.Cell().Element(SubHeaderCell).Text("با ضریب").Bold();
             });
 
             var chapterIndex = 0;
@@ -95,11 +107,18 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                 chapterIndex++;
                 var background = chapterIndex % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
 
-                // اطلاعات فصل فقط یک بار درج می‌شود و به تعداد نسخه‌ها در همان فصل امتداد دارد.
+                // اطلاعات فصل در سه ستون مستقل درج می‌شود و به تعداد نسخه‌ها امتداد دارد.
+                table.Cell().RowSpan((uint)_versions.Count)
+                    .Element(c => BodyCell(c, background))
+                    .Text(ToPersianDigits(chapterIndex.ToString()));
+
+                table.Cell().RowSpan((uint)_versions.Count)
+                    .Element(c => BodyCell(c, background))
+                    .Text(ToPersianDigits(row.ChapterCode));
+
                 table.Cell().RowSpan((uint)_versions.Count)
                     .Element(c => BodyCell(c, background)).AlignRight()
-                    .Text($"{ToPersianDigits(chapterIndex.ToString())} - " +
-                          $"{ToPersianDigits(row.ChapterCode)} - {row.NoeFBName} - {row.ChapterName}");
+                    .Text($"{row.NoeFBName} - {row.ChapterName}");
 
                 foreach (var version in _versions)
                 {
@@ -118,13 +137,13 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
             if (_versions.Count > 0)
             {
                 var lastVersion = _versions[^1];
-                table.Cell().Element(TotalCell).AlignRight()
+                table.Cell().ColumnSpan(3).Element(TotalCell).AlignRight()
                     .Text("جمع کل").Bold();
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithoutCoefficients ?? 0m));
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.BaseWithCoefficients ?? 0m));
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithoutCoefficients ?? 0m));
                 WriteTotal(table, _rows.Sum(x => x.Versions.GetValueOrDefault(lastVersion.Id)?.StarWithCoefficients ?? 0m));
-                table.Cell().Element(TotalCell).Text("جمع کل").Bold();
+                table.Cell().Element(TotalCell).Text("");
             }
         });
     }
