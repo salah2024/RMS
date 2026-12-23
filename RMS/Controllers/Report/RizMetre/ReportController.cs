@@ -1511,7 +1511,7 @@ namespace RMS.Controllers.Report.RizMetre
                                     .Text(text =>
                                     {
                                         text.DefaultTextStyle(style => style.Bold().FontSize(8));
-                                        text.Span($"نسخه {ToPersianDigits(latestVersion.VersionNo.ToString())} - ");
+                                        
                                         text.Span(Format(chapterBaseTotal));
                                         text.Span(" × ");
                                         text.Span(FormatCoefficient(coefficients.Manteghe));
