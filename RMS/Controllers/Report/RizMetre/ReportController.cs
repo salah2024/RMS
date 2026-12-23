@@ -1114,7 +1114,7 @@ namespace RMS.Controllers.Report.RizMetre
                 .GroupBy(x => ((int)x.NoeFB!.Value).ToString() + "|" + x.Shomareh)
                 .ToDictionary(x => x.Key, x => x.First());
 
-            var reportRows = new Dictionary<string, (string Code, string Description, string Unit,
+            var reportRows = new Dictionary<string, (int NoeFB, string Code, string Description, string Unit, bool IsStar,
                 Dictionary<Guid, (decimal Quantity, decimal UnitPrice, decimal Total)> Values)>();
 
             foreach (var fb in fbRows)
@@ -1123,8 +1123,8 @@ namespace RMS.Controllers.Report.RizMetre
                 if (!reportRows.TryGetValue(key, out var row))
                 {
                     fehrestLookup.TryGetValue(key, out var item1);
-                    row = (fb.Shomareh, item1?.Sharh ?? fb.BahayeVahedSharh ?? "",
-                        item1?.Vahed ?? "", new Dictionary<Guid, (decimal, decimal, decimal)>());
+                    row = ((int)fb.NoeFBId, fb.Shomareh, item1?.Sharh ?? fb.BahayeVahedSharh ?? "",
+                        item1?.Vahed ?? "", false, new Dictionary<Guid, (decimal, decimal, decimal)>());
                 }
 
                 decimal quantity = fb.SumRizMetre ?? 0m;
@@ -1141,8 +1141,8 @@ namespace RMS.Controllers.Report.RizMetre
             {
                 var key = ((int)star.ItemFBStar.NoeFBId).ToString() + "|*" + star.ItemFBStar.Shomareh;
                 if (!reportRows.TryGetValue(key, out var row))
-                    row = (star.ItemFBStar.Shomareh, star.ItemFBStar.Sharh,
-                        star.ItemFBStar.Vahed?.Name ?? "", new Dictionary<Guid, (decimal, decimal, decimal)>());
+                    row = ((int)star.ItemFBStar.NoeFBId, star.ItemFBStar.Shomareh, star.ItemFBStar.Sharh,
+                        star.ItemFBStar.Vahed?.Name ?? "", true, new Dictionary<Guid, (decimal, decimal, decimal)>());
 
                 var previous = row.Values.TryGetValue(star.ItemFBStar.BaravordId, out var existing)
                     ? existing : (0m, star.ItemFBStar.BahayeVahed, 0m);
@@ -1157,7 +1157,8 @@ namespace RMS.Controllers.Report.RizMetre
             var orderedRows = reportRows.Values
                 .Where(row => versions.Any() && versions.Any(version =>
                     row.Values.TryGetValue(version.ID, out var value) && value.Quantity != 0m))
-                .OrderBy(x => x.Code, StringComparer.Ordinal)
+                .OrderBy(x => x.NoeFB)
+                .ThenBy(x => x.Code, StringComparer.Ordinal)
                 .ToList();
 
             string Format(decimal value) => ToPersianDigits(value.ToString("#,##0.####"));
@@ -1199,6 +1200,76 @@ namespace RMS.Controllers.Report.RizMetre
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct()
                 .ToList();
+
+            // فصل‌ها و ضرایب برای هر نسخه جداگانه محاسبه می‌شوند.
+            var chapterNoeFbs = versions
+                .SelectMany(x => (x.NoeFBs ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries))
+                .Select(value => int.TryParse(value, out var parsed) ? parsed : 0)
+                .Where(value => value > 0)
+                .Distinct()
+                .ToList();
+
+            var chapterDefinitions = await _context.Fosouls.AsNoTracking()
+                .Where(x => years.Contains(x.Year) && chapterNoeFbs.Contains((int)x.NoeFB))
+                .OrderBy(x => x.NoeFB)
+                .ThenBy(x => x.order)
+                .ThenBy(x => x.Code)
+                .Select(x => new { x.Code, x.Name, x.Year, x.NoeFB })
+                .ToListAsync();
+
+            var contractorUserId = contractorVersion.UserId.ToString();
+            var contractorCompanyId = await _context.UserDetails.AsNoTracking()
+                .Where(x => x.UserId == contractorUserId)
+                .Select(x => x.CompanyId)
+                .FirstOrDefaultAsync();
+
+            var contractorChapterCoefficients = contractorCompanyId.HasValue
+                ? await _context.ZaribPishnahadiPaymanKarFosouls
+                    .Include(x => x.ZaribPishnahadiPaymanKar)
+                    .Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == selected.ParentId &&
+                                x.ZaribPishnahadiPaymanKar.CompanyId == contractorCompanyId)
+                    .ToListAsync()
+                : new List<clsZaribPishnahadiPaymanKarFosoul>();
+
+            var chapterCoefficients = new Dictionary<
+                (int Year, int NoeFB, string Code),
+                Dictionary<Guid, (decimal Balasari, decimal Manteghe, decimal? Pishnahadi)>>();
+
+            foreach (var chapter in chapterDefinitions)
+            {
+                var chapterKey = (chapter.Year, (int)chapter.NoeFB, chapter.Code);
+                if (!chapterCoefficients.TryGetValue(chapterKey, out var coefficientsByVersion))
+                {
+                    coefficientsByVersion = new Dictionary<Guid, (decimal, decimal, decimal?)>();
+                    chapterCoefficients[chapterKey] = coefficientsByVersion;
+                }
+
+                foreach (var version in versions.Where(x =>
+                    x.Year == chapter.Year &&
+                    (x.NoeFBs ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Contains(((int)chapter.NoeFB).ToString())))
+                {
+                    var zarayeb = RizMetreCommon.GetZarayeb(
+                        new RequestGetZarayebDto
+                        {
+                            BarAvordId = version.ID,
+                            NoeFBId = chapter.NoeFB,
+                            Year = version.Year
+                        },
+                        _context);
+
+                    var contractorCoefficient = contractorChapterCoefficients.FirstOrDefault(x =>
+                        x.Code == chapter.Code && x.NoeFBId == chapter.NoeFB);
+
+                    coefficientsByVersion[version.ID] = (
+                        zarayeb.zaribBalaSari ?? 1m,
+                        zarayeb.zaribManteghe ?? 1m,
+                        contractorCoefficient?.ZaribJoz);
+                }
+            }
+
+            string FormatCoefficient(decimal? value) =>
+                value.HasValue ? ToPersianDigits(value.Value.ToString("0.####")) : "—";
 
             var document = QuestPDF.Fluent.Document.Create(container =>
             {
@@ -1315,39 +1386,111 @@ namespace RMS.Controllers.Report.RizMetre
 
                         var versionRowSpan = checked((uint)versions.Count);
                         int rowNo = 0;
-                        foreach (var row in orderedRows)
-                        {
-                            rowNo++;
-                            var rowBackground = rowNo % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
-                            (decimal Quantity, decimal UnitPrice, decimal Total)? previous = null;
 
-                            table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
-                                .AlignCenter().AlignMiddle().Text(ToPersianDigits(rowNo.ToString())).FontSize(8);
-                            table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
-                                .AlignCenter().AlignMiddle().Text(ToPersianDigits(row.Code)).FontSize(8);
-                            table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
-                                .AlignRight().AlignMiddle().Text(ToPersianDigits(row.Description)).FontSize(8).Bold();
-                            table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
-                                .AlignCenter().AlignMiddle().Text(row.Unit).FontSize(8);
-
-                            foreach (var version in versions)
+                        var chapterGroups = orderedRows
+                            .GroupBy(row =>
                             {
-                                // اگر آیتم در نسخه‌ای ثبت نشده باشد، مقدار آن نسخه صفر است.
-                                // مقایسه همیشه با نسخه/فرد بلافاصله قبل انجام می‌شود.
-                                var value = row.Values.TryGetValue(version.ID, out var storedValue)
-                                    ? storedValue
-                                    : (Quantity: 0m, UnitPrice: 0m, Total: 0m);
+                                var chapter = chapterDefinitions
+                                    .Where(x => x.Year == selected.Year &&
+                                                (int)x.NoeFB == row.NoeFB &&
+                                                row.Code.StartsWith(x.Code, StringComparison.Ordinal))
+                                    .OrderByDescending(x => x.Code.Length)
+                                    .FirstOrDefault();
 
-                                string qtyText = previous.HasValue && previous.Value.Quantity == value.Quantity ? "✓" : Format(value.Quantity);
-                                string unitText = previous.HasValue && previous.Value.UnitPrice == value.UnitPrice ? "✓" : Format(value.UnitPrice);
-                                string totalText = previous.HasValue && previous.Value.Total == value.Total ? "✓" : Format(value.Total);
+                                return new
+                                {
+                                    row.NoeFB,
+                                    ChapterCode = chapter?.Code ?? "00",
+                                    ChapterName = chapter?.Name ?? "سایر آیتم‌ها",
+                                    ChapterYear = chapter?.Year ?? selected.Year
+                                };
+                            })
+                            .OrderBy(group => group.Key.NoeFB)
+                            .ThenBy(group => group.Key.ChapterCode)
+                            .ToList();
 
-                                table.Cell().Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2)).AlignCenter().AlignMiddle().Text(qtyText).FontSize(8);
-                                table.Cell().Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2)).AlignCenter().AlignMiddle().Text(unitText).FontSize(8);
-                                table.Cell().Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2)).AlignCenter().AlignMiddle().Text(totalText).FontSize(8);
-                                table.Cell().Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2)).AlignCenter().AlignMiddle().Text(
-                                    versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
-                                previous = value;
+                        foreach (var chapterGroup in chapterGroups)
+                        {
+                            var chapterKey = (
+                                chapterGroup.Key.ChapterYear,
+                                chapterGroup.Key.NoeFB,
+                                chapterGroup.Key.ChapterCode);
+
+                            table.Cell().ColumnSpan(8)
+                                .Element(cell => cell.Background("#D9E1F2").Border(0.5f).Padding(4))
+                                .AlignRight()
+                                .Text(text =>
+                                {
+                                    text.Span($"فصل {ToPersianDigits(chapterGroup.Key.ChapterCode)} - {chapterGroup.Key.ChapterName}")
+                                        .Bold().FontSize(9);
+
+                                    if (chapterCoefficients.TryGetValue(chapterKey, out var coefficientsByVersion))
+                                    {
+                                        foreach (var version in versions)
+                                        {
+                                            if (!coefficientsByVersion.TryGetValue(version.ID, out var coefficients))
+                                                continue;
+
+                                            text.Span("   |   ").FontSize(7);
+                                            text.Span(versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-"))
+                                                .Bold().FontSize(7);
+                                            text.Span(
+                                                $"  بالاسری: {FormatCoefficient(coefficients.Balasari)}" +
+                                                $"  منطقه‌ای: {FormatCoefficient(coefficients.Manteghe)}" +
+                                                $"  پیشنهادی: {FormatCoefficient(coefficients.Pishnahadi)}")
+                                                .FontSize(7);
+                                        }
+                                    }
+                                });
+
+                            foreach (var isStarItem in new[] { false, true })
+                            {
+                                var chapterRows = chapterGroup
+                                    .Where(row => row.IsStar == isStarItem)
+                                    .ToList();
+
+                                if (chapterRows.Count == 0)
+                                    continue;
+
+                                table.Cell().ColumnSpan(8)
+                                    .Element(cell => cell.Background("#F2F2F2").Border(0.5f).Padding(2))
+                                    .AlignRight()
+                                    .Text(isStarItem ? "اقلام غیر پایه" : "اقلام پایه")
+                                    .Bold().FontSize(8);
+
+                                foreach (var row in chapterRows)
+                                {
+                                    rowNo++;
+                                    var rowBackground = rowNo % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
+                                    (decimal Quantity, decimal UnitPrice, decimal Total)? previous = null;
+
+                                    table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
+                                        .AlignCenter().AlignMiddle().Text(ToPersianDigits(rowNo.ToString())).FontSize(8);
+                                    table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
+                                        .AlignCenter().AlignMiddle().Text(ToPersianDigits(row.Code)).FontSize(8);
+                                    table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
+                                        .AlignRight().AlignMiddle().Text(ToPersianDigits(row.Description)).FontSize(8).Bold();
+                                    table.Cell().RowSpan(versionRowSpan).Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2))
+                                        .AlignCenter().AlignMiddle().Text(row.Unit).FontSize(8);
+
+                                    foreach (var version in versions)
+                                    {
+                                        var value = row.Values.TryGetValue(version.ID, out var storedValue)
+                                            ? storedValue
+                                            : (Quantity: 0m, UnitPrice: 0m, Total: 0m);
+
+                                        string qtyText = previous.HasValue && previous.Value.Quantity == value.Quantity ? "✓" : Format(value.Quantity);
+                                        string unitText = previous.HasValue && previous.Value.UnitPrice == value.UnitPrice ? "✓" : Format(value.UnitPrice);
+                                        string totalText = previous.HasValue && previous.Value.Total == value.Total ? "✓" : Format(value.Total);
+
+                                        table.Cell().Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2)).AlignCenter().AlignMiddle().Text(qtyText).FontSize(8);
+                                        table.Cell().Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2)).AlignCenter().AlignMiddle().Text(unitText).FontSize(8);
+                                        table.Cell().Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2)).AlignCenter().AlignMiddle().Text(totalText).FontSize(8);
+                                        table.Cell().Element(cell => cell.Background(rowBackground).Border(0.5f).Padding(2)).AlignCenter().AlignMiddle().Text(
+                                            versionUserRoleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
+                                        previous = value;
+                                    }
+                                }
                             }
                         }
                     });
