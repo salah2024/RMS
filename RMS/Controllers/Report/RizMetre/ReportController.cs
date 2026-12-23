@@ -1736,19 +1736,25 @@ namespace RMS.Controllers.Report.RizMetre
                         NoeFBId = (NoeFehrestBaha)chapter.NoeFB,
                         Year = version.Year
                     }, _context);
-                    var chapterDefaultFactors = await _context.ZarayebFosouls.AsNoTracking()
-                        .Where(x => x.Fasl.Code == chapter.Code && x.Fasl.Year == chapter.Year &&
-                                    (int)x.Fasl.NoeFB == chapter.NoeFB)
-                        .Select(x => new { x.ZaribBalaSari, x.ZaribManteghe })
-                        .FirstOrDefaultAsync();
+                    var chapterDefaultFactors = await (
+                        from coefficient in _context.ZarayebFosouls.AsNoTracking()
+                        join chapterInfo in _context.Fosouls.AsNoTracking()
+                            on coefficient.FaslId equals chapterInfo.Id
+                        where chapterInfo.Code == chapter.Code &&
+                              chapterInfo.Year == chapter.Year &&
+                              (int)chapterInfo.NoeFB == chapter.NoeFB
+                        select new
+                        {
+                            coefficient.ZaribBalaSari,
+                            coefficient.ZaribManteghe
+                        }).FirstOrDefaultAsync();
 
                     var balasari = chapterDefaultFactors?.ZaribBalaSari ??
                                    factorResult.zaribBalaSari ?? 1m;
                     var manteghe = chapterDefaultFactors?.ZaribManteghe ??
                                   factorResult.zaribManteghe ?? 1m;
                     var proposed = contractorChapterCoefficients
-                        .FirstOrDefault(x => x.Code == chapter.Code &&
-                                             (int)x.NoeFBId == chapter.NoeFB)
+                        .FirstOrDefault(x => x.Code == chapter.Code)
                         ?.ZaribJoz ?? 1m;
 
                     chapterFactors[(chapter.Year, chapter.NoeFB, chapter.Code, version.ID)] =
