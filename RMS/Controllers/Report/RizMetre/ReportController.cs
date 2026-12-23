@@ -1709,6 +1709,20 @@ namespace RMS.Controllers.Report.RizMetre
                 }
             }
 
+            var contractorUserId = contractorVersion.UserId.ToString();
+            var contractorCompanyId = await _context.UserDetails.AsNoTracking()
+                .Where(x => x.UserId == contractorUserId)
+                .Select(x => x.CompanyId)
+                .FirstOrDefaultAsync();
+
+            var contractorChapterCoefficients = contractorCompanyId.HasValue
+                ? await _context.ZaribPishnahadiPaymanKarFosouls
+                    .Include(x => x.ZaribPishnahadiPaymanKar)
+                    .Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == selected.ParentId &&
+                                x.ZaribPishnahadiPaymanKar.CompanyId == contractorCompanyId)
+                    .ToListAsync()
+                : new List<clsZaribPishnahadiPaymanKarFosoul>();
+
             var chapterFactors = new Dictionary<(int Year, int NoeFB, string Code, Guid VersionId), decimal>();
             foreach (var chapter in chapters)
             {
@@ -1722,9 +1736,23 @@ namespace RMS.Controllers.Report.RizMetre
                         NoeFBId = (NoeFehrestBaha)chapter.NoeFB,
                         Year = version.Year
                     }, _context);
-                    var factor = (factorResult.zaribBalaSari ?? 1m) *
-                                 (factorResult.zaribManteghe ?? 1m);
-                    chapterFactors[(chapter.Year, chapter.NoeFB, chapter.Code, version.ID)] = factor;
+                    var chapterDefaultFactors = await _context.ZarayebFosouls.AsNoTracking()
+                        .Where(x => x.Fasl.Code == chapter.Code && x.Fasl.Year == chapter.Year &&
+                                    (int)x.Fasl.NoeFB == chapter.NoeFB)
+                        .Select(x => new { x.ZaribBalaSari, x.ZaribManteghe })
+                        .FirstOrDefaultAsync();
+
+                    var balasari = chapterDefaultFactors?.ZaribBalaSari ??
+                                   factorResult.zaribBalaSari ?? 1m;
+                    var manteghe = chapterDefaultFactors?.ZaribManteghe ??
+                                  factorResult.zaribManteghe ?? 1m;
+                    var proposed = contractorChapterCoefficients
+                        .FirstOrDefault(x => x.Code == chapter.Code &&
+                                             (int)x.NoeFBId == chapter.NoeFB)
+                        ?.ZaribJoz ?? 1m;
+
+                    chapterFactors[(chapter.Year, chapter.NoeFB, chapter.Code, version.ID)] =
+                        balasari * manteghe * proposed;
                 }
             }
 
