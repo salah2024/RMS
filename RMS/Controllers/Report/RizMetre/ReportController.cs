@@ -1709,7 +1709,26 @@ namespace RMS.Controllers.Report.RizMetre
                 }
             }
 
-            void AddAmount(int year, int noeFB, string itemCode, Guid versionId, decimal amount)
+            var chapterFactors = new Dictionary<(int Year, int NoeFB, string Code, Guid VersionId), decimal>();
+            foreach (var chapter in chapters)
+            {
+                foreach (var version in versions.Where(x => x.Year == chapter.Year &&
+                    (x.NoeFBs ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Contains(chapter.NoeFB.ToString())))
+                {
+                    var factorResult = RizMetreCommon.GetZarayeb(new RequestGetZarayebDto
+                    {
+                        BarAvordId = version.ID,
+                        NoeFBId = (NoeFehrestBaha)chapter.NoeFB,
+                        Year = version.Year
+                    }, _context);
+                    var factor = (factorResult.zaribBalaSari ?? 1m) *
+                                 (factorResult.zaribManteghe ?? 1m);
+                    chapterFactors[(chapter.Year, chapter.NoeFB, chapter.Code, version.ID)] = factor;
+                }
+            }
+
+            void AddAmount(int year, int noeFB, string itemCode, Guid versionId, decimal amount, bool isStar)
             {
                 var chapter = chapters
                     .Where(x => x.Year == year && (int)x.NoeFB == noeFB &&
@@ -1724,7 +1743,23 @@ namespace RMS.Controllers.Report.RizMetre
                 if (!chapterRows.TryGetValue(key, out var row))
                     return;
 
-                row.Totals[versionId] = row.Totals.GetValueOrDefault(versionId) + amount;
+                if (!row.Versions.TryGetValue(versionId, out var amounts))
+                {
+                    amounts = new SooratVaziatHistoryFosoulPdfAmounts();
+                    row.Versions[versionId] = amounts;
+                }
+
+                var factor = chapterFactors.GetValueOrDefault((chapter.Year, (int)chapter.NoeFB, chapter.Code, versionId), 1m);
+                if (isStar)
+                {
+                    amounts.StarWithoutCoefficients += amount;
+                    amounts.StarWithCoefficients += amount * factor;
+                }
+                else
+                {
+                    amounts.BaseWithoutCoefficients += amount;
+                    amounts.BaseWithCoefficients += amount * factor;
+                }
             }
 
             foreach (var fb in fbRows)
@@ -1738,7 +1773,7 @@ namespace RMS.Controllers.Report.RizMetre
                 var version = versions.FirstOrDefault(x => x.ID == fb.BarAvordId);
                 if (version != null)
                     AddAmount(version.Year, (int)fb.NoeFBId, fb.Shomareh,
-                        fb.BarAvordId, (fb.SumRizMetre ?? 0m) * unitPrice);
+                        fb.BarAvordId, (fb.SumRizMetre ?? 0m) * unitPrice, false);
             }
 
             foreach (var star in starRows)
@@ -1747,11 +1782,12 @@ namespace RMS.Controllers.Report.RizMetre
                 if (version != null)
                     AddAmount(version.Year, (int)star.ItemFBStar.NoeFBId,
                         star.ItemFBStar.Shomareh, star.ItemFBStar.BaravordId,
-                        (star.MeghdarJoz ?? 0m) * star.ItemFBStar.BahayeVahed);
+                        (star.MeghdarJoz ?? 0m) * star.ItemFBStar.BahayeVahed, true);
             }
 
             var orderedRows = chapterRows.Values
-                .Where(row => row.Totals.Values.Any(value => value != 0m))
+                .Where(row => row.Versions.Values.Any(value =>
+                    value.BaseWithoutCoefficients != 0m || value.StarWithoutCoefficients != 0m))
                 .OrderBy(row => row.NoeFB)
                 .ThenBy(row => row.ChapterCode, StringComparer.Ordinal)
                 .ToList();
