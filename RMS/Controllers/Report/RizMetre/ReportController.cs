@@ -1024,6 +1024,9 @@ namespace RMS.Controllers.Report.RizMetre
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
 
+            if (versions.Count == 0)
+                return NotFound("نسخه‌ای برای این صورت‌وضعیت پیدا نشد.");
+
             var currentUser = await _userManager.GetUserAsync(User);
             if (currentUser == null)
                 return Unauthorized();
@@ -1669,6 +1672,7 @@ namespace RMS.Controllers.Report.RizMetre
             var fehrestRows = await _context.FehrestBahas.AsNoTracking()
                 .Where(x => years.Contains((int)x.Sal) &&
                             fbCodes.Contains(x.Shomareh) &&
+                            x.NoeFB.HasValue &&
                             noeFbs.Contains((int)x.NoeFB.Value))
                 .ToListAsync();
             var fehrestLookup = fehrestRows
