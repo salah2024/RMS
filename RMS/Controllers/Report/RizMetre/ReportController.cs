@@ -1572,6 +1572,196 @@ namespace RMS.Controllers.Report.RizMetre
         }
 
         [HttpGet]
+        public async Task<IActionResult> ExportSooratVaziatHistoryFosoulPdf(string BAId)
+        {
+            if (!Guid.TryParse(BAId, out var selectedId))
+                return BadRequest("شناسه صورت‌وضعیت معتبر نیست.");
+
+            var selected = await _context.BaravordUsers.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ID == selectedId &&
+                    x.Type == NoeBarAvord.SooratVaziat && x.ParentId.HasValue);
+            if (selected == null)
+                return NotFound("صورت‌وضعیت یافت نشد.");
+
+            var versions = await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.Type == NoeBarAvord.SooratVaziat &&
+                            x.ParentId == selected.ParentId &&
+                            x.Num == selected.Num && x.IsDeleted != true)
+                .OrderBy(x => x.VersionNo)
+                .ThenBy(x => x.InsertDateTime)
+                .ToListAsync();
+
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+                return Unauthorized();
+
+            var versionIds = versions.Select(x => x.ID).ToList();
+            var contractorVersion = versions.OrderBy(x => x.VersionNo).First();
+            var isContractor = contractorVersion.UserId.ToString() == currentUser.Id;
+            var assignedEntityIds = await (
+                from assignment in _context.WorkflowAssignments
+                join instance in _context.WorkflowInstances on assignment.WorkflowInstanceId equals instance.ID
+                where assignment.UserId == currentUser.Id &&
+                      versionIds.Contains(instance.EntityId) &&
+                      instance.EntityType == nameof(clsBaravordUser)
+                select instance.EntityId).Distinct().ToListAsync();
+
+            var ownVersion = versions.Where(x => x.UserId.ToString() == currentUser.Id)
+                .OrderByDescending(x => x.VersionNo).FirstOrDefault();
+            if (!isContractor && ownVersion == null && assignedEntityIds.Count == 0)
+                return Forbid();
+
+            if (!isContractor)
+            {
+                var visibleVersionNo = ownVersion?.VersionNo ??
+                    versions.Where(x => assignedEntityIds.Contains(x.ID)).Max(x => x.VersionNo);
+                versions = versions.Where(x => x.VersionNo <= visibleVersionNo).ToList();
+            }
+
+            var visibleIds = versions.Select(x => x.ID).ToList();
+            var roleInitials = new Dictionary<Guid, string>();
+            foreach (var version in versions)
+            {
+                var versionUser = await _userManager.FindByIdAsync(version.UserId.ToString());
+                var roles = versionUser == null
+                    ? new List<string>()
+                    : await _userManager.GetRolesAsync(versionUser);
+                var role = roles.FirstOrDefault()?.Trim() ?? "-";
+                roleInitials[version.ID] = string.IsNullOrWhiteSpace(role)
+                    ? "-"
+                    : string.Join(" ", role.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(word => word.Substring(0, 1)));
+            }
+
+            var versionModels = versions.Select(version =>
+                new SooratVaziatHistoryFosoulPdfVersion
+                {
+                    Id = version.ID,
+                    RoleInitials = roleInitials.GetValueOrDefault(version.ID, "-")
+                }).ToList();
+
+            var years = versions.Select(x => x.Year).Distinct().ToList();
+            var noeFbs = versions.SelectMany(x =>
+                    (x.NoeFBs ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries))
+                .Select(x => int.TryParse(x, out var value) ? value : 0)
+                .Where(x => x > 0).Distinct().ToList();
+
+            var chapters = await _context.Fosouls.AsNoTracking()
+                .Where(x => years.Contains(x.Year) && noeFbs.Contains((int)x.NoeFB))
+                .OrderBy(x => x.NoeFB).ThenBy(x => x.order).ThenBy(x => x.Code)
+                .Select(x => new
+                {
+                    x.Code,
+                    x.Name,
+                    x.Year,
+                    NoeFB = (int)x.NoeFB
+                }).ToListAsync();
+
+            var fbRows = await _context.FBs.AsNoTracking()
+                .Where(x => visibleIds.Contains(x.BarAvordId))
+                .ToListAsync();
+            var starRows = await _context.RizMetreStars.AsNoTracking()
+                .Include(x => x.ItemFBStar)
+                .Where(x => visibleIds.Contains(x.ItemFBStar.BaravordId))
+                .ToListAsync();
+
+            var fbCodes = fbRows.Select(x => x.Shomareh).Distinct().ToList();
+            var fehrestRows = await _context.FehrestBahas.AsNoTracking()
+                .Where(x => years.Contains((int)x.Sal) &&
+                            fbCodes.Contains(x.Shomareh) &&
+                            noeFbs.Contains((int)x.NoeFB.Value))
+                .ToListAsync();
+            var fehrestLookup = fehrestRows
+                .GroupBy(x => ((int)x.NoeFB!.Value, x.Shomareh))
+                .ToDictionary(x => x.Key, x => x.First());
+
+            var chapterRows = new Dictionary<(int Year, int NoeFB, string Code),
+                SooratVaziatHistoryFosoulPdfRow>();
+
+            foreach (var chapter in chapters)
+            {
+                var key = (chapter.Year, chapter.NoeFB, chapter.Code);
+                if (!chapterRows.ContainsKey(key))
+                {
+                    chapterRows[key] = new SooratVaziatHistoryFosoulPdfRow
+                    {
+                        NoeFB = chapter.NoeFB,
+                        NoeFBName = ((NoeFehrestBaha)chapter.NoeFB) switch
+                        {
+                            NoeFehrestBaha.RahoBand => "راه، راه‌آهن و باند فرودگاه",
+                            NoeFehrestBaha.RahDari => "راهداری",
+                            NoeFehrestBaha.Abnie => "ابنیه",
+                            NoeFehrestBaha.Barghi => "تأسیسات برقی",
+                            NoeFehrestBaha.Mekaniki => "تأسیسات مکانیکی",
+                            NoeFehrestBaha.MareMat => "مرمت بناهای تاریخی",
+                            _ => ""
+                        },
+                        ChapterCode = chapter.Code,
+                        ChapterName = chapter.Name
+                    };
+                }
+            }
+
+            void AddAmount(int year, int noeFB, string itemCode, Guid versionId, decimal amount)
+            {
+                var chapter = chapters
+                    .Where(x => x.Year == year && (int)x.NoeFB == noeFB &&
+                                !string.IsNullOrEmpty(itemCode) &&
+                                itemCode.StartsWith(x.Code, StringComparison.Ordinal))
+                    .OrderByDescending(x => x.Code.Length)
+                    .FirstOrDefault();
+                if (chapter == null)
+                    return;
+
+                var key = (chapter.Year, (int)chapter.NoeFB, chapter.Code);
+                if (!chapterRows.TryGetValue(key, out var row))
+                    return;
+
+                row.Totals[versionId] = row.Totals.GetValueOrDefault(versionId) + amount;
+            }
+
+            foreach (var fb in fbRows)
+            {
+                var key = ((int)fb.NoeFBId, fb.Shomareh);
+                var unitPrice = fb.BahayeVahedNew > 0
+                    ? fb.BahayeVahedNew
+                    : fehrestLookup.TryGetValue(key, out var fehrest) &&
+                      decimal.TryParse(fehrest.BahayeVahed, out var price) ? price : 0m;
+
+                var version = versions.FirstOrDefault(x => x.ID == fb.BarAvordId);
+                if (version != null)
+                    AddAmount(version.Year, (int)fb.NoeFBId, fb.Shomareh,
+                        fb.BarAvordId, (fb.SumRizMetre ?? 0m) * unitPrice);
+            }
+
+            foreach (var star in starRows)
+            {
+                var version = versions.FirstOrDefault(x => x.ID == star.ItemFBStar.BaravordId);
+                if (version != null)
+                    AddAmount(version.Year, (int)star.ItemFBStar.NoeFBId,
+                        star.ItemFBStar.Shomareh, star.ItemFBStar.BaravordId,
+                        (star.MeghdarJoz ?? 0m) * star.ItemFBStar.BahayeVahed);
+            }
+
+            var orderedRows = chapterRows.Values
+                .Where(row => row.Totals.Values.Any(value => value != 0m))
+                .OrderBy(row => row.NoeFB)
+                .ThenBy(row => row.ChapterCode, StringComparer.Ordinal)
+                .ToList();
+
+            var projectName = await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.ID == selected.ParentId)
+                .Select(x => x.Name)
+                .FirstOrDefaultAsync() ?? selected.Name;
+
+            var document = new SooratVaziatHistoryFosoulPdfDocument(
+                projectName, versionModels, orderedRows);
+            var pdf = document.GeneratePdf();
+            return File(pdf, "application/pdf",
+                $"SooratVaziat-{selected.Num}-Fosoul-History.pdf");
+        }
+
+        [HttpGet]
         public async Task<IActionResult> ExportFinancialPdf(string BAId)
         {
             Guid barAvordId = Guid.Parse(BAId);
