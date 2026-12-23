@@ -1481,52 +1481,53 @@ namespace RMS.Controllers.Report.RizMetre
                                 }
                             }
 
-                            // جمع و ضرایب هر نسخه، درست زیر جدول همان فصل نمایش داده می‌شود.
-                            if (chapterCoefficients.TryGetValue(chapterKey, out var chapterVersionCoefficients))
+                            // ضرایب فقط برای آخرین نسخه زنجیره نمایش داده می‌شوند.
+                            var latestVersion = versions
+                                .OrderBy(x => x.VersionNo)
+                                .ThenBy(x => x.InsertDateTime)
+                                .LastOrDefault();
+
+                            if (latestVersion != null &&
+                                chapterCoefficients.TryGetValue(chapterKey, out var chapterVersionCoefficients) &&
+                                chapterVersionCoefficients.TryGetValue(latestVersion.ID, out var coefficients))
                             {
-                                foreach (var version in versions)
-                                {
-                                    if (!chapterVersionCoefficients.TryGetValue(version.ID, out var coefficients))
-                                        continue;
+                                decimal chapterBaseTotal = chapterGroup
+                                    .SelectMany(row => row.Values.TryGetValue(latestVersion.ID, out var value)
+                                        ? new[] { value.Total }
+                                        : new[] { 0m })
+                                    .Sum();
 
-                                    decimal chapterBaseTotal = chapterGroup
-                                        .SelectMany(row => row.Values.TryGetValue(version.ID, out var value)
-                                            ? new[] { value.Total }
-                                            : new[] { 0m })
-                                        .Sum();
+                                decimal chapterFinalTotal = chapterBaseTotal;
+                                // همان ترتیب و منطق محاسبه گزارش مالی اصلی
+                                chapterFinalTotal *= coefficients.Manteghe;
+                                chapterFinalTotal *= coefficients.Balasari;
+                                if (coefficients.Pishnahadi.HasValue)
+                                    chapterFinalTotal *= coefficients.Pishnahadi.Value;
 
-                                    decimal chapterFinalTotal = chapterBaseTotal;
-                                    // همان ترتیب و منطق محاسبه گزارش مالی اصلی
-                                    chapterFinalTotal *= coefficients.Manteghe;
-                                    chapterFinalTotal *= coefficients.Balasari;
-                                    if (coefficients.Pishnahadi.HasValue)
-                                        chapterFinalTotal *= coefficients.Pishnahadi.Value;
-
-                                    table.Cell().ColumnSpan(8)
-                                        .Border(0.5f)
-                                        .Padding(4)
-                                        .AlignRight()
-                                        .Text(text =>
+                                table.Cell().ColumnSpan(8)
+                                    .Border(0.5f)
+                                    .Padding(4)
+                                    .AlignRight()
+                                    .Text(text =>
+                                    {
+                                        text.DefaultTextStyle(style => style.Bold().FontSize(8));
+                                        text.Span($"نسخه {ToPersianDigits(latestVersion.VersionNo.ToString())} - ");
+                                        text.Span(Format(chapterBaseTotal));
+                                        text.Span(" × ");
+                                        text.Span(FormatCoefficient(coefficients.Manteghe));
+                                        text.Span(" (ضریب منطقه‌ای) × ");
+                                        text.Span(FormatCoefficient(coefficients.Balasari));
+                                        text.Span(" (ضریب بالاسری)");
+                                        if (coefficients.Pishnahadi.HasValue)
                                         {
-                                            text.DefaultTextStyle(style => style.Bold().FontSize(8));
-                                            text.Span($"نسخه {ToPersianDigits(version.VersionNo.ToString())} - ");
-                                            text.Span(Format(chapterBaseTotal));
                                             text.Span(" × ");
-                                            text.Span(FormatCoefficient(coefficients.Manteghe));
-                                            text.Span(" (ضریب منطقه‌ای) × ");
-                                            text.Span(FormatCoefficient(coefficients.Balasari));
-                                            text.Span(" (ضریب بالاسری)");
-                                            if (coefficients.Pishnahadi.HasValue)
-                                            {
-                                                text.Span(" × ");
-                                                text.Span(FormatCoefficient(coefficients.Pishnahadi));
-                                                text.Span(" (ضریب پیشنهادی پیمانکار)");
-                                            }
-                                            text.Span(" = ");
-                                            text.Span(Format(chapterFinalTotal));
-                                            text.Span(" (ریال)");
-                                        });
-                                }
+                                            text.Span(FormatCoefficient(coefficients.Pishnahadi));
+                                            text.Span(" (ضریب پیشنهادی پیمانکار)");
+                                        }
+                                        text.Span(" = ");
+                                        text.Span(Format(chapterFinalTotal));
+                                        text.Span(" (ریال)");
+                                    });
                             }
                         }
                     });
