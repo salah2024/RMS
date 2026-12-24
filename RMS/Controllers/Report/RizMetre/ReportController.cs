@@ -1878,21 +1878,21 @@ namespace RMS.Controllers.Report.RizMetre
                             {
                                 table.ColumnsDefinition(columns =>
                                 {
-                                    columns.ConstantColumn(36);
-                                    columns.ConstantColumn(70);
-                                    columns.RelativeColumn(2);
+                                    columns.ConstantColumn(36); // ردیف
+                                    columns.ConstantColumn(45); // شماره
+                                    columns.RelativeColumn(4); // شرح عریض‌تر
                                     columns.ConstantColumn(60);
                                     columns.ConstantColumn(60);
                                     columns.ConstantColumn(60);
                                     columns.ConstantColumn(60);
                                     columns.ConstantColumn(65);
                                     columns.ConstantColumn(65);
-                                    columns.ConstantColumn(55);
+                                    columns.ConstantColumn(38); // نقش کوچک‌تر
                                 });
 
                                 table.Header(header =>
                                 {
-                                    string[] titles = { "ردیف", "شماره ریزمتره", "شرح", "تعداد", "طول", "عرض", "ارتفاع", "وزن", "مقدار جزء", "نقش" };
+                                    string[] titles = { "ردیف", "شماره", "شرح", "تعداد", "طول", "عرض", "ارتفاع", "وزن", "مقدار جزء", "نقش" };
                                     foreach (var title in titles)
                                         header.Cell().Background("#9c9c9c").Border(1).PaddingVertical(8).PaddingHorizontal(3)
                                             .AlignCenter().AlignMiddle().Text(title).Bold().FontSize(9);
