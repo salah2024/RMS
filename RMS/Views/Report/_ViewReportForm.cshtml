@@ -179,6 +179,11 @@
                 <div class="label">گزارش مالی گردش صورت‌وضعیت</div>
             </div>
 
+            <div class="item" onclick="goToSooratVaziatHistoryRizMetrePDF()">
+                <div class="icon">📊</div>
+                <div class="label">گزارش ریزمتره صورت‌وضعیت</div>
+            </div>
+
             <div class="item" onclick="goToSooratVaziatHistoryFosoulPDF()">
                 <div class="icon">📘</div>
                 <div class="label">گزارش مالی گردش فصول</div>
@@ -403,6 +408,12 @@
                {
                    var BAId = $('#HDFBarAvordUserID').val();
                    window.location.href = "/Report/ExportSooratVaziatHistoryPdf?BAId=" + encodeURIComponent(BAId);
+               }
+
+               function goToSooratVaziatHistoryRizMetrePDF()
+               {
+                   var BAId = $('#HDFBarAvordUserID').val();
+                   window.location.href = "/Report/ExportSooratVaziatHistoryRizMetrePdf?BAId=" + encodeURIComponent(BAId);
                }
 
                function goToSooratVaziatHistoryFosoulPDF()
