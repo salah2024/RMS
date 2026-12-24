@@ -176,6 +176,18 @@ public class ItemsDefController(
                         Description = after?.Sharh ?? before?.Sharh ?? "",
                         Estimate = before?.MeghdarJoz,
                         Soorat = after?.MeghdarJoz,
+                        HasData = (before != null && ((decimal?)before.Tedad != 0m ||
+                            (decimal?)before.Tool != 0m || (decimal?)before.Arz != 0m ||
+                            (decimal?)before.Ertefa != 0m || (decimal?)before.Vazn != 0m ||
+                            (decimal?)before.MeghdarJoz != 0m ||
+                            !string.IsNullOrWhiteSpace((string?)before.Sharh) ||
+                            !string.IsNullOrWhiteSpace((string?)before.Des))) ||
+                            (after != null && ((decimal?)after.Tedad != 0m ||
+                            (decimal?)after.Tool != 0m || (decimal?)after.Arz != 0m ||
+                            (decimal?)after.Ertefa != 0m || (decimal?)after.Vazn != 0m ||
+                            (decimal?)after.MeghdarJoz != 0m ||
+                            !string.IsNullOrWhiteSpace((string?)after.Sharh) ||
+                            !string.IsNullOrWhiteSpace((string?)after.Des)),
                         Changed = changed
                     };
                 }).ToList();
@@ -186,13 +198,9 @@ public class ItemsDefController(
                 var sooratTotal = sooratQty * sooratUnitPrice;
 
                 // ردیف‌های کاملاً صفر/خالی نمایش داده نمی‌شوند.
-                rizRows = rizRows.Where(x =>
-                    (x.Estimate ?? 0m) != 0m || (x.Soorat ?? 0m) != 0m ||
-                    !string.IsNullOrWhiteSpace((string?)x.Description)).ToList();
+                rizRows = rizRows.Where(x => x.HasData).ToList();
 
-                if (estimateQty == 0m && sooratQty == 0m &&
-                    estimateUnitPrice == 0m && sooratUnitPrice == 0m &&
-                    rizRows.Count == 0)
+                if (estimateQty == 0m && sooratQty == 0m && rizRows.Count == 0)
                     continue;
 
                 var hasDifference = itemChanged || rizRows.Any(x => x.Changed);
