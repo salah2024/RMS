@@ -34,7 +34,7 @@
 #itemsDefPage .muted{color:#89929b}
 #itemsDefPage .comparison-table tbody td.numeric{font-size:10px;text-align:center;white-space:nowrap;font-family:Vazirmatn,IRANSansX,Tahoma,sans-serif;font-weight:500;letter-spacing:0}
 #itemsDefPage .riz-row td:nth-child(3){font-weight:700;color:#596674}
-#itemsDefPage .riz-row td:nth-child(3){text-align:center!important;}
+#itemsDefPage .riz-row td.version-label{text-align:center!important;vertical-align:middle!important;}
 #itemsDefPage .table-wrap{max-height:calc(100vh - 245px);overflow:auto}
 #itemsDefPage .status-legend{display:flex;gap:16px;margin:10px 0;font-size:12px}
 #itemsDefPage .legend-box{display:inline-block;width:13px;height:13px;vertical-align:middle;margin-left:4px;border:1px solid #c5cbd1;border-radius:2px}
@@ -97,10 +97,10 @@ html+='<tr class="level-header riz-level-header" data-chapter="'+chapterId+'" da
 const rowAttrs=' data-chapter="'+chapterId+'" data-item="'+itemId+'"';
 html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'>'+
 '<td rowspan="2">'+esc(riz.number)+'</td><td rowspan="2">'+esc(riz.description)+'</td>'+
-'<td>برآورد اولیه</td>'+cell(riz.estimate)+cell(riz.estimateTool)+cell(riz.estimateArz)+cell(riz.estimateErtefa)+cell(riz.estimateVazn)+
+'<td class="version-label">برآورد اولیه</td>'+cell(riz.estimate)+cell(riz.estimateTool)+cell(riz.estimateArz)+cell(riz.estimateErtefa)+cell(riz.estimateVazn)+
 '<td rowspan="2">'+status(riz.changed)+'</td></tr>';
 html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'>'+
-'<td>صورت وضعیت</td>'+cell(riz.soorat)+cell(riz.sooratTool)+cell(riz.sooratArz)+cell(riz.sooratErtefa)+cell(riz.sooratVazn)+'</tr>';
+'<td class="version-label">صورت وضعیت</td>'+cell(riz.soorat)+cell(riz.sooratTool)+cell(riz.sooratArz)+cell(riz.sooratErtefa)+cell(riz.sooratVazn)+'</tr>';
 });
 });
 });
