@@ -1827,11 +1827,6 @@ namespace RMS.Controllers.Report.RizMetre
                                     (x.Vazn ?? 0m) != 0m || (x.MeghdarJoz ?? 0m) != 0m))
                                 .ToList();
 
-                            body.Item().PaddingTop(8)
-                                .Background("#d9d9d9").Border(1).PaddingVertical(5).PaddingHorizontal(3).AlignRight()
-                                .Text($"{ToPersianDigits(itemIndex.ToString())} - {itemStar}{ToPersianDigits(itemGroup.Key.Shomareh)} | {itemDescription} | واحد: {itemUnit}")
-                                .Bold().FontSize(9);
-
                             // جدول خلاصه آیتم، مشابه گزارش اصلی ریزمتره
                             var latestVersionFb = itemGroup.FirstOrDefault(x => x.BarAvordId == versions[^1].ID);
                             decimal totalQuantity = latestVersionFb == null
