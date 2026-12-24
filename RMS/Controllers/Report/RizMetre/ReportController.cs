@@ -1869,11 +1869,11 @@ namespace RMS.Controllers.Report.RizMetre
                                         firstMeasurement?.Shomareh.ToString() ?? "—";
 
                                     // مشخصات هر ریزمتره برای تمام نسخه‌های کاربران فقط یک‌بار نمایش داده می‌شود.
-                                    table.Cell().RowSpan(versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignCenter()
+                                    table.Cell().RowSpan((uint)versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignCenter()
                                         .AlignMiddle().Text(ToPersianDigits(rowNo.ToString())).FontSize(8);
-                                    table.Cell().RowSpan(versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignCenter()
+                                    table.Cell().RowSpan((uint)versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignCenter()
                                         .AlignMiddle().Text(ToPersianDigits(measurementNumber)).FontSize(8);
-                                    table.Cell().RowSpan(versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignRight()
+                                    table.Cell().RowSpan((uint)versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignRight()
                                         .AlignMiddle().Text(ToPersianDigits(measurementDescriptions[key])).FontSize(8);
 
                                     foreach (var version in versions)
