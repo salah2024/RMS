@@ -54,7 +54,7 @@
 <table class="comparison-table">
 <thead><tr>
 <th style="width:9%">شماره</th><th>شرح</th><th>مقدار برآورد</th><th>مقدار صورت وضعیت</th>
-<th>بهای واحد صورت وضعیت (ریال)</th><th>بهای کل برآورد (ریال)</th><th>بهای کل صورت وضعیت (ریال)</th><th style="width:8%">وضعیت</th>
+<th>بهای واحد (ريال)</th><th>بهای کل برآورد (ریال)</th><th>بهای کل صورت وضعیت (ریال)</th><th style="width:8%">وضعیت</th>
 </tr></thead>
 <tbody id="itemsDefBody"></tbody>
 </table>
@@ -81,7 +81,7 @@ html+='<tr class="chapter-row '+(chapter.changed?'changed':'same')+'" data-chapt
 cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+'<td class="numeric muted"></td>'+
 cell(chapter.estimateTotal)+cell(chapter.sooratTotal)+'<td>'+status(chapter.changed)+'</td></tr>';
 html+='<tr class="level-header item-level-header" data-chapter="'+chapterId+'"><td>شماره آیتم</td><td>شرح آیتم</td>'+
-'<td>مقدار برآورد</td><td>مقدار صورت وضعیت</td><td>بهای واحد صورت وضعیت</td><td>بهای کل برآورد</td><td>بهای کل صورت وضعیت</td><td>وضعیت</td></tr>';
+'<td>مقدار برآورد</td><td>مقدار صورت وضعیت</td><td>بهای واحد</td><td>بهای کل برآورد</td><td>بهای کل صورت وضعیت</td><td></td></tr>';
 (chapter.items||[]).forEach((item,itemIndex)=>{
 const itemId=chapterId+'-it-'+itemIndex;
 html+='<tr class="item-row '+(item.changed?'changed':'same')+'" data-chapter="'+chapterId+'" data-item-toggle="'+itemId+'" data-open="true">'+
@@ -90,14 +90,16 @@ cell(item.estimateQuantity)+cell(item.sooratQuantity)+cell(item.sooratUnitPrice)
 '<td>'+status(item.changed)+'</td></tr>';
 if((item.rizMetres||[]).length){
 html+='<tr class="level-header riz-level-header" data-chapter="'+chapterId+'" data-item="'+itemId+'"><td>شماره ریزمتره</td><td>شرح ریزمتره</td>'+
-'<td>نسخه</td><td>طول</td><td>عرض</td><td>ارتفاع</td><td>وزن</td><td>وضعیت</td></tr>';
+'<td></td><td>مقدار جزء</td><td>طول</td><td>عرض</td><td>ارتفاع</td><td>وزن</td><td></td></tr>';
 }
 (item.rizMetres||[]).forEach(riz=>{
 const rowAttrs=' data-chapter="'+chapterId+'" data-item="'+itemId+'"';
-html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'><td>'+esc(riz.number)+'</td><td>'+esc(riz.description)+'</td>'+
-'<td>برآورد اولیه</td>'+cell(riz.estimateTool)+cell(riz.estimateArz)+cell(riz.estimateErtefa)+cell(riz.estimateVazn)+'<td>'+status(riz.changed)+'</td></tr>';
-html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'><td>'+esc(riz.number)+'</td><td>'+esc(riz.description)+'</td>'+
-'<td>صورت وضعیت</td>'+cell(riz.sooratTool)+cell(riz.sooratArz)+cell(riz.sooratErtefa)+cell(riz.sooratVazn)+'<td>'+status(riz.changed)+'</td></tr>';
+html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'>'+
+'<td rowspan="2">'+esc(riz.number)+'</td><td rowspan="2">'+esc(riz.description)+'</td>'+
+'<td>برآورد اولیه</td>'+cell(riz.estimate)+cell(riz.estimateTool)+cell(riz.estimateArz)+cell(riz.estimateErtefa)+cell(riz.estimateVazn)+
+'<td rowspan="2">'+status(riz.changed)+'</td></tr>';
+html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'>'+
+'<td>صورت وضعیت</td>'+cell(riz.soorat)+cell(riz.sooratTool)+cell(riz.sooratArz)+cell(riz.sooratErtefa)+cell(riz.sooratVazn)+'</tr>';
 });
 });
 });
