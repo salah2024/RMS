@@ -1568,6 +1568,381 @@ namespace RMS.Controllers.Report.RizMetre
             return File(pdf, "application/pdf", $"SooratVaziat-{selected.Num}-Financial-History.pdf");
         }
 
+
+        [HttpGet]
+        public async Task<IActionResult> ExportSooratVaziatHistoryRizMetrePdf(string BAId)
+        {
+            if (!Guid.TryParse(BAId, out var selectedId))
+                return BadRequest("شناسه صورت‌وضعیت معتبر نیست.");
+
+            var selected = await _context.BaravordUsers.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ID == selectedId &&
+                    x.Type == NoeBarAvord.SooratVaziat && x.ParentId.HasValue);
+
+            if (selected == null)
+                return NotFound("صورت‌وضعیت یافت نشد.");
+
+            var versions = await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.Type == NoeBarAvord.SooratVaziat &&
+                            x.ParentId == selected.ParentId &&
+                            x.Num == selected.Num && x.IsDeleted != true)
+                .OrderBy(x => x.VersionNo)
+                .ThenBy(x => x.InsertDateTime)
+                .ToListAsync();
+
+            if (versions.Count == 0)
+                return NotFound("نسخه‌ای برای این صورت‌وضعیت پیدا نشد.");
+
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+                return Unauthorized();
+
+            var versionIds = versions.Select(x => x.ID).ToList();
+            var contractorVersion = versions[0];
+            var isContractor = contractorVersion.UserId.ToString() == currentUser.Id;
+
+            var assignedEntityIds = await (
+                from assignment in _context.WorkflowAssignments
+                join instance in _context.WorkflowInstances
+                    on assignment.WorkflowInstanceId equals instance.ID
+                where assignment.UserId == currentUser.Id &&
+                      versionIds.Contains(instance.EntityId) &&
+                      instance.EntityType == nameof(clsBaravordUser)
+                select instance.EntityId).Distinct().ToListAsync();
+
+            var ownVersion = versions
+                .Where(x => x.UserId.ToString() == currentUser.Id)
+                .OrderByDescending(x => x.VersionNo)
+                .FirstOrDefault();
+
+            if (!isContractor && ownVersion == null && assignedEntityIds.Count == 0)
+                return Forbid();
+
+            if (!isContractor)
+            {
+                var visibleVersionNo = ownVersion?.VersionNo ??
+                    versions.Where(x => assignedEntityIds.Contains(x.ID)).Max(x => x.VersionNo);
+                versions = versions.Where(x => x.VersionNo <= visibleVersionNo).ToList();
+            }
+
+            versionIds = versions.Select(x => x.ID).ToList();
+
+            var versionUserIds = versions.Select(x => x.UserId.ToString()).Distinct().ToList();
+            var userDetails = await _context.UserDetails.AsNoTracking()
+                .Where(x => versionUserIds.Contains(x.UserId))
+                .ToListAsync();
+            var userDetailsLookup = userDetails
+                .GroupBy(x => x.UserId)
+                .ToDictionary(x => x.Key, x => x.First());
+
+            var roleInitials = new Dictionary<string, string>();
+            var signaturePeople = new List<(string FullName, string Role)>();
+
+            foreach (var userId in versionUserIds)
+            {
+                var user = await _userManager.FindByIdAsync(userId);
+                var roles = user == null ? new List<string>() : await _userManager.GetRolesAsync(user);
+                var role = roles.FirstOrDefault()?.Trim() ?? "بدون نقش";
+                roleInitials[userId] = string.IsNullOrWhiteSpace(role)
+                    ? "-"
+                    : string.Join(" ", role.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(word => word.Substring(0, 1)));
+
+                var fullName = userDetailsLookup.TryGetValue(userId, out var detail)
+                    ? $"{detail.FirstName} {detail.LastName}".Trim()
+                    : "";
+                if (string.IsNullOrWhiteSpace(fullName))
+                    fullName = user?.UserName ?? userId;
+
+                if (!signaturePeople.Any(x => x.FullName == fullName && x.Role == role))
+                    signaturePeople.Add((fullName, role));
+            }
+
+            var fbRows = await _context.FBs.AsNoTracking()
+                .Where(x => versionIds.Contains(x.BarAvordId))
+                .ToListAsync();
+
+            var fbIds = fbRows.Select(x => x.ID).Distinct().ToList();
+            var rizMetreRows = fbIds.Count == 0
+                ? new List<clsRizMetreUsers>()
+                : await _context.RizMetreUserses.AsNoTracking()
+                    .Where(x => fbIds.Contains(x.FBId))
+                    .OrderBy(x => x.Shomareh)
+                    .ThenBy(x => x.LevelNumber)
+                    .ThenBy(x => x.ID)
+                    .ToListAsync();
+
+            var years = versions.Select(x => x.Year).Distinct().ToList();
+            var noeFbs = fbRows.Select(x => x.NoeFBId).Distinct().ToList();
+            var itemCodes = fbRows.Select(x => x.Shomareh).Distinct().ToList();
+
+            var fehrestRows = await _context.FehrestBahas.AsNoTracking()
+                .Where(x => years.Contains((int)x.Sal) &&
+                            x.NoeFB.HasValue &&
+                            noeFbs.Contains(x.NoeFB.Value) &&
+                            itemCodes.Contains(x.Shomareh))
+                .ToListAsync();
+
+            var fehrestLookup = fehrestRows
+                .GroupBy(x => ((int)x.NoeFB!.Value, x.Shomareh))
+                .ToDictionary(x => x.Key, x => x.First());
+
+            string ToPersianDigits(string input)
+            {
+                if (string.IsNullOrEmpty(input))
+                    return input;
+
+                return input.Replace("0", "۰").Replace("1", "۱").Replace("2", "۲")
+                    .Replace("3", "۳").Replace("4", "۴").Replace("5", "۵")
+                    .Replace("6", "۶").Replace("7", "۷").Replace("8", "۸").Replace("9", "۹");
+            }
+
+            string Format(decimal? value) =>
+                ToPersianDigits((value ?? 0m).ToString("#,##0.####"));
+
+            var projectName = await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.ID == selected.ParentId.Value)
+                .Select(x => x.Name)
+                .FirstOrDefaultAsync() ?? selected.Name;
+
+            var itemGroups = fbRows
+                .GroupBy(x => new { x.NoeFBId, x.Shomareh })
+                .OrderBy(x => (int)x.Key.NoeFBId)
+                .ThenBy(x => x.Key.Shomareh, StringComparer.Ordinal)
+                .ToList();
+
+            var document = QuestPDF.Fluent.Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(QuestPDF.Helpers.PageSizes.A3);
+                    page.Landscape();
+                    page.Margin(15);
+                    page.DefaultTextStyle(x => x.FontFamily("Tahoma").FontSize(8));
+
+                    page.Header().Column(col =>
+                    {
+                        col.Item().Row(row =>
+                        {
+                            row.RelativeItem(2).AlignLeft().Text(text =>
+                            {
+                                var pc = new System.Globalization.PersianCalendar();
+                                var today = DateTime.Now;
+                                text.Span("تاریخ پیمان : ").Bold().FontSize(8);
+                                text.Span(ToPersianDigits($"{pc.GetYear(today)}/{pc.GetMonth(today):00}/{pc.GetDayOfMonth(today):00}")).FontSize(8);
+                            });
+                            row.RelativeItem(4).AlignCenter()
+                                .Text($"« گزارش ریزمتره صورت‌وضعیت {selected.Name} »")
+                                .Bold().FontSize(12);
+                            row.RelativeItem(2).AlignRight().Text(text =>
+                            {
+                                text.Span("شماره پیمان : ").Bold().FontSize(8);
+                                text.Span("524555").FontSize(8);
+                            });
+                        });
+
+                        col.Item().PaddingTop(8).Row(row =>
+                        {
+                            row.RelativeItem(2).AlignRight().Text(text =>
+                            {
+                                text.Span("دستگاه اجرایی : ").Bold();
+                                text.Span("ساکار");
+                            });
+                            row.RelativeItem(3).AlignCenter()
+                                .Text($"عنوان پروژه : {projectName}").Bold();
+                            row.RelativeItem(2).AlignLeft().Text($"سال فهرست بها : {ToPersianDigits(selected.Year.ToString())}").Bold();
+                        });
+
+                        col.Item().PaddingTop(4).Row(row =>
+                        {
+                            row.RelativeItem(2).AlignRight().Text("مشاور : پاد راه").Bold();
+                            row.RelativeItem(2).AlignRight().Text("پیمانکار : ساکار").Bold();
+                            row.RelativeItem(2).AlignLeft().Text(text =>
+                            {
+                                text.Span("صفحه ").FontSize(8);
+                                text.CurrentPageNumber().Format(x => ToPersianDigits(x.ToString())).FontSize(8);
+                                text.Span(" از ").FontSize(8);
+                                text.TotalPages().Format(x => ToPersianDigits(x.ToString())).FontSize(8);
+                            });
+                        });
+                        col.Item().PaddingTop(4).LineHorizontal(2);
+                        col.Item().PaddingTop(2).LineHorizontal(1);
+                    });
+
+                    page.Content().ContentFromRightToLeft().Column(body =>
+                    {
+                        var itemIndex = 0;
+                        foreach (var itemGroup in itemGroups)
+                        {
+                            itemIndex++;
+                            var firstFb = itemGroup.OrderBy(x => x.BarAvordId == contractorVersion.ID ? 0 : 1).First();
+                            fehrestLookup.TryGetValue(((int)itemGroup.Key.NoeFBId, itemGroup.Key.Shomareh), out var fehrest);
+                            var itemDescription = fehrest?.Sharh ?? firstFb.BahayeVahedSharh ?? "";
+                            var itemUnit = fehrest?.Vahed ?? "";
+                            var itemStar = itemGroup.Any(x => x.BahayeVahedNew > 0) ? "*" : "";
+
+                            var measurementsByKey = new Dictionary<string, Dictionary<Guid, clsRizMetreUsers>>();
+                            var measurementDescriptions = new Dictionary<string, string>();
+
+                            foreach (var version in versions)
+                            {
+                                var versionFb = itemGroup.FirstOrDefault(x => x.BarAvordId == version.ID);
+                                if (versionFb == null)
+                                    continue;
+
+                                var sourceRows = rizMetreRows.Where(x => x.FBId == versionFb.ID)
+                                    .OrderBy(x => x.Shomareh)
+                                    .ThenBy(x => x.LevelNumber)
+                                    .ThenBy(x => x.ID)
+                                    .ToList();
+
+                                var occurrenceByBaseKey = new Dictionary<string, int>();
+                                foreach (var measurement in sourceRows)
+                                {
+                                    var baseKey = string.Join("|",
+                                        measurement.Shomareh,
+                                        measurement.ShomarehNew ?? "",
+                                        measurement.Type ?? "",
+                                        measurement.LevelNumber?.ToString() ?? "",
+                                        measurement.Sharh ?? "",
+                                        measurement.Des ?? "");
+
+                                    occurrenceByBaseKey.TryGetValue(baseKey, out var occurrence);
+                                    occurrenceByBaseKey[baseKey] = occurrence + 1;
+                                    var key = baseKey + "|" + occurrence.ToString();
+
+                                    if (!measurementsByKey.TryGetValue(key, out var values))
+                                    {
+                                        values = new Dictionary<Guid, clsRizMetreUsers>();
+                                        measurementsByKey[key] = values;
+                                        measurementDescriptions[key] = measurement.Sharh ?? "";
+                                    }
+                                    values[version.ID] = measurement;
+                                }
+                            }
+
+                            var visibleMeasurementKeys = measurementsByKey.Keys
+                                .Where(key => measurementsByKey[key].Values.Any(x =>
+                                    (x.Tedad ?? 0m) != 0m || (x.Tool ?? 0m) != 0m ||
+                                    (x.Arz ?? 0m) != 0m || (x.Ertefa ?? 0m) != 0m ||
+                                    (x.Vazn ?? 0m) != 0m || (x.MeghdarJoz ?? 0m) != 0m))
+                                .ToList();
+
+                            body.Item().PaddingTop(8).Table(table =>
+                            {
+                                table.ColumnsDefinition(columns =>
+                                {
+                                    columns.ConstantColumn(36);
+                                    columns.ConstantColumn(70);
+                                    columns.RelativeColumn(4);
+                                    columns.ConstantColumn(65);
+                                    columns.ConstantColumn(65);
+                                    columns.ConstantColumn(65);
+                                    columns.ConstantColumn(65);
+                                    columns.ConstantColumn(75);
+                                    columns.ConstantColumn(55);
+                                });
+
+                                table.Cell().ColumnSpan(9)
+                                    .Background("#D9E1F2").Border(0.5f).Padding(5).AlignRight()
+                                    .Text($"{ToPersianDigits(itemIndex.ToString())} - {itemStar}{ToPersianDigits(itemGroup.Key.Shomareh)} | {itemDescription} | واحد: {itemUnit}")
+                                    .Bold().FontSize(9);
+
+                                table.Header(header =>
+                                {
+                                    string[] titles = { "ردیف", "شماره ریزمتره", "شرح ریزمتره", "تعداد", "طول", "عرض", "ارتفاع", "وزن / مقدار جزء", "نقش" };
+                                    foreach (var title in titles)
+                                        header.Cell().Background("#CFCFCF").Border(0.5f).Padding(3)
+                                            .AlignCenter().AlignMiddle().Text(title).Bold().FontSize(8);
+                                });
+
+                                var rowNo = 0;
+                                foreach (var key in visibleMeasurementKeys)
+                                {
+                                    rowNo++;
+                                    var previous = (Tedad: (decimal?)null, Tool: (decimal?)null, Arz: (decimal?)null,
+                                        Ertefa: (decimal?)null, Vazn: (decimal?)null, Meghdar: (decimal?)null);
+
+                                    foreach (var version in versions)
+                                    {
+                                        measurementsByKey[key].TryGetValue(version.ID, out var measurement);
+                                        var current = (
+                                            Tedad: measurement?.Tedad ?? 0m,
+                                            Tool: measurement?.Tool ?? 0m,
+                                            Arz: measurement?.Arz ?? 0m,
+                                            Ertefa: measurement?.Ertefa ?? 0m,
+                                            Vazn: measurement?.Vazn ?? 0m,
+                                            Meghdar: measurement?.MeghdarJoz ?? 0m);
+
+                                        var background = rowNo % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
+                                        string Display(decimal value, decimal? oldValue) =>
+                                            oldValue.HasValue && oldValue.Value == value ? "✓" : Format(value);
+
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(ToPersianDigits(rowNo.ToString())).FontSize(8);
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(measurement?.ShomarehNew ?? measurement?.Shomareh.ToString() ?? "—").FontSize(8);
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignRight()
+                                            .Text(ToPersianDigits(measurement?.Sharh ?? measurementDescriptions[key])).FontSize(8);
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(Display(current.Tedad, previous.Tedad)).FontSize(8);
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(Display(current.Tool, previous.Tool)).FontSize(8);
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(Display(current.Arz, previous.Arz)).FontSize(8);
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(Display(current.Ertefa, previous.Ertefa)).FontSize(8);
+                                        var weightAndQuantity = $"{Display(current.Vazn, previous.Vazn)} / {Display(current.Meghdar, previous.Meghdar)}";
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(weightAndQuantity).FontSize(8);
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(roleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
+
+                                        previous = current;
+                                    }
+                                }
+
+                                if (visibleMeasurementKeys.Count == 0)
+                                {
+                                    table.Cell().ColumnSpan(9).Border(0.5f).Padding(4).AlignCenter()
+                                        .Text("برای این آیتم ریزمتره‌ای ثبت نشده است.").FontSize(8);
+                                }
+                            });
+                        }
+                    });
+
+                    page.Footer().Column(col =>
+                    {
+                        col.Item().LineHorizontal(1);
+                        const int signersPerRow = 3;
+                        for (int i = 0; i < signaturePeople.Count; i += signersPerRow)
+                        {
+                            var rowPeople = signaturePeople.Skip(i).Take(signersPerRow).ToList();
+                            col.Item().PaddingTop(7).Row(row =>
+                            {
+                                for (int j = rowPeople.Count; j < signersPerRow; j++)
+                                    row.RelativeItem();
+
+                                foreach (var person in rowPeople.AsEnumerable().Reverse())
+                                {
+                                    row.RelativeItem().AlignCenter().Column(personCol =>
+                                    {
+                                        personCol.Item().AlignCenter().Text(person.FullName).FontSize(9).Bold();
+                                        personCol.Item().AlignCenter().Text(person.Role).FontSize(8);
+                                        personCol.Item().Height(35);
+                                    });
+                                }
+                            });
+                        }
+                    });
+                });
+            });
+
+            var pdf = document.GeneratePdf();
+            return File(pdf, "application/pdf",
+                $"SooratVaziat-{selected.Num}-RizMetre-History.pdf");
+        }
+
         [HttpGet]
         public async Task<IActionResult> ExportSooratVaziatHistoryFosoulPdf(string BAId)
         {
