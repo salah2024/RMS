@@ -191,98 +191,106 @@ public class WorkflowStepCommandService
 
     public async Task<bool> DeleteAsync(Guid id)
     {
-        // مرحله باید در ابتدای عملیات وجود داشته باشد.
-        var step = await _context.WorkflowSteps
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.ID == id);
+        // تمام عملیات، از بررسی وجود مرحله تا حذف و مرتب‌سازی،
+        // باید داخل Execution Strategy اجرا شوند تا تراکنش قابل retry باشد.
+        var strategy = _context.Database.CreateExecutionStrategy();
 
-        if (step == null)
-            return false;
-
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync();
-
-        try
+        return await strategy.ExecuteAsync(async () =>
         {
-            Guid workflowId = step.WorkflowId;
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
 
-            // مرحله‌ای که در حال حاضر به‌عنوان مرحله جاری یک نمونه استفاده می‌شود
-            // قابل حذف نیست. فیلترهای نرم‌حذف عمداً نادیده گرفته می‌شوند تا
-            // نمونه‌های قدیمی نیز مانع حذف ناخواسته شوند.
-            bool hasInstances = await _context.WorkflowInstances
-                .IgnoreQueryFilters()
-                .AnyAsync(x => x.CurrentStepId == id);
+            try
+            {
+                // مرحله باید در ابتدای عملیات وجود داشته باشد.
+                var step = await _context.WorkflowSteps
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.ID == id);
 
-            if (hasInstances)
+                if (step == null)
+                {
+                    await transaction.RollbackAsync();
+                    return false;
+                }
+
+                Guid workflowId = step.WorkflowId;
+
+                // مرحله‌ای که در حال حاضر به‌عنوان مرحله جاری یک نمونه استفاده می‌شود
+                // قابل حذف نیست. فیلترهای نرم‌حذف عمداً نادیده گرفته می‌شوند تا
+                // نمونه‌های قدیمی نیز مانع حذف ناخواسته شوند.
+                bool hasInstances = await _context.WorkflowInstances
+                    .IgnoreQueryFilters()
+                    .AnyAsync(x => x.CurrentStepId == id);
+
+                if (hasInstances)
+                {
+                    await transaction.RollbackAsync();
+                    return false;
+                }
+
+                // وابستگی‌ها به‌صورت مستقیم و در همان تراکنش حذف می‌شوند.
+                // این روش از نگهداری نسخه‌های قدیمی این رکوردها در ChangeTracker
+                // و بروز خطای concurrency هنگام SaveChanges جلوگیری می‌کند.
+                await _context.WorkflowAssignments
+                    .IgnoreQueryFilters()
+                    .Where(x => x.WorkflowStepId == id)
+                    .ExecuteDeleteAsync();
+
+                await _context.WorkflowStepRoles
+                    .IgnoreQueryFilters()
+                    .Where(x => x.WorkflowStepId == id)
+                    .ExecuteDeleteAsync();
+
+                await _context.WorkflowStepUsers
+                    .IgnoreQueryFilters()
+                    .Where(x => x.WorkflowStepId == id)
+                    .ExecuteDeleteAsync();
+
+                // حذف خود مرحله به‌صورت شرطی؛ اگر درخواست دیگری هم‌زمان آن را
+                // حذف کرده باشد، تعداد ردیف‌های حذف‌شده صفر خواهد بود.
+                int deletedRows = await _context.WorkflowSteps
+                    .IgnoreQueryFilters()
+                    .Where(x => x.ID == id)
+                    .ExecuteDeleteAsync();
+
+                if (deletedRows == 0)
+                {
+                    await transaction.RollbackAsync();
+                    return false;
+                }
+
+                // اصلاح ترتیب مراحل باقی‌مانده بدون ردیابی و SaveChanges.
+                var remainingStepIds = await _context.WorkflowSteps
+                    .AsNoTracking()
+                    .Where(x => x.WorkflowId == workflowId &&
+                                (x.IsDeleted == false || x.IsDeleted == null))
+                    .OrderBy(x => x.Order)
+                    .ThenBy(x => x.InsertDateTime)
+                    .Select(x => x.ID)
+                    .ToListAsync();
+
+                for (int i = 0; i < remainingStepIds.Count; i++)
+                {
+                    int newOrder = i + 1;
+
+                    await _context.WorkflowSteps
+                        .Where(x => x.ID == remainingStepIds[i])
+                        .ExecuteUpdateAsync(setters =>
+                            setters.SetProperty(x => x.Order, newOrder));
+                }
+
+                // به‌روزرسانی روابط مراحل نیز در همین تراکنش انجام می‌شود.
+                await UpdateStepRelations(workflowId);
+
+                await transaction.CommitAsync();
+                return true;
+            }
+            catch
             {
                 await transaction.RollbackAsync();
-                return false;
+                throw;
             }
-
-            // وابستگی‌ها به‌صورت مستقیم و در همان تراکنش حذف می‌شوند.
-            // این روش از نگهداری نسخه‌های قدیمی این رکوردها در ChangeTracker
-            // و بروز خطای concurrency هنگام SaveChanges جلوگیری می‌کند.
-            await _context.WorkflowAssignments
-                .IgnoreQueryFilters()
-                .Where(x => x.WorkflowStepId == id)
-                .ExecuteDeleteAsync();
-
-            await _context.WorkflowStepRoles
-                .IgnoreQueryFilters()
-                .Where(x => x.WorkflowStepId == id)
-                .ExecuteDeleteAsync();
-
-            await _context.WorkflowStepUsers
-                .IgnoreQueryFilters()
-                .Where(x => x.WorkflowStepId == id)
-                .ExecuteDeleteAsync();
-
-            // حذف خود مرحله به‌صورت شرطی؛ اگر درخواست دیگری هم‌زمان آن را
-            // حذف کرده باشد، تعداد ردیف‌های حذف‌شده صفر خواهد بود.
-            int deletedRows = await _context.WorkflowSteps
-                .IgnoreQueryFilters()
-                .Where(x => x.ID == id)
-                .ExecuteDeleteAsync();
-
-            if (deletedRows == 0)
-            {
-                await transaction.RollbackAsync();
-                return false;
-            }
-
-            // اصلاح ترتیب مراحل باقی‌مانده بدون ردیابی و SaveChanges؛
-            // چون حذف مرحله با ExecuteDelete انجام شده، ادامه عملیات نیز
-            // set-based می‌ماند و به وضعیت قدیمی ChangeTracker وابسته نیست.
-            var remainingStepIds = await _context.WorkflowSteps
-                .AsNoTracking()
-                .Where(x => x.WorkflowId == workflowId &&
-                            (x.IsDeleted == false || x.IsDeleted == null))
-                .OrderBy(x => x.Order)
-                .ThenBy(x => x.InsertDateTime)
-                .Select(x => x.ID)
-                .ToListAsync();
-
-            for (int i = 0; i < remainingStepIds.Count; i++)
-            {
-                int newOrder = i + 1;
-
-                await _context.WorkflowSteps
-                    .Where(x => x.ID == remainingStepIds[i])
-                    .ExecuteUpdateAsync(setters =>
-                        setters.SetProperty(x => x.Order, newOrder));
-            }
-
-            // به‌روزرسانی روابط مراحل نیز به‌صورت set-based انجام می‌شود.
-            await UpdateStepRelations(workflowId);
-
-            await transaction.CommitAsync();
-            return true;
-        }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+        });
     }
 
     //public async Task<bool> DeleteAsync(Guid id)
