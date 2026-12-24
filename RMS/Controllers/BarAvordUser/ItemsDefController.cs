@@ -220,6 +220,7 @@ public class ItemsDefController(
                     EstimateQuantity = estimateQty,
                     SooratQuantity = sooratQty,
                     SooratUnitPrice = sooratUnitPrice,
+                    EstimateTotal = estimateTotal,
                     SooratTotal = sooratTotal,
                     Changed = hasDifference,
                     EstimateExists = estimateItem != null,
