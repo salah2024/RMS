@@ -92,10 +92,6 @@ public class ItemsDefController(
             .ToListAsync();
 
         var chapterResults = new List<object>();
-        var fbGroups = sooratFbs.Concat(estimateFbs)
-            .GroupBy(x => new { x.NoeFBId, Code = x.Shomareh.Length >= 2 ? x.Shomareh[..2] : x.Shomareh })
-            .ToList();
-
         foreach (var chapter in chapters)
         {
             var estimateChapterItems = estimateFbs
@@ -115,25 +111,13 @@ public class ItemsDefController(
                 .ToList();
 
             var items = new List<object>();
+            var chapterChanged = false;
             foreach (var key in itemKeys)
             {
                 var estimateItem = estimateChapterItems.FirstOrDefault(x =>
                     string.Equals(x.Shomareh, key, StringComparison.OrdinalIgnoreCase));
                 var sooratItem = sooratChapterItems.FirstOrDefault(x =>
                     string.Equals(x.Shomareh, key, StringComparison.OrdinalIgnoreCase));
-
-                var estimateRiz = estimateItem == null ? new List<object>() :
-                    rizMetres.Where(x => x.FBId == estimateItem.ID).Select(x => (object)new
-                    {
-                        x.Shomareh, x.ShomarehNew, x.Sharh, x.Tedad, x.Tool, x.Arz,
-                        x.Ertefa, x.Vazn, x.MeghdarJoz, x.Des
-                    }).ToList();
-                var sooratRiz = sooratItem == null ? new List<object>() :
-                    rizMetres.Where(x => x.FBId == sooratItem.ID).Select(x => (object)new
-                    {
-                        x.Shomareh, x.ShomarehNew, x.Sharh, x.Tedad, x.Tool, x.Arz,
-                        x.Ertefa, x.Vazn, x.MeghdarJoz, x.Des
-                    }).ToList();
 
                 var estimateQty = estimateItem?.SumRizMetre ?? 0m;
                 var sooratQty = sooratItem?.SumRizMetre ?? 0m;
@@ -157,8 +141,14 @@ public class ItemsDefController(
                     var after = sooratRizRows.FirstOrDefault(x =>
                         Convert.ToString(x.Shomareh) + "|" + (Convert.ToString(x.ShomarehNew) ?? "") == rizKey);
                     bool changed = before == null || after == null ||
-                        (decimal?)(before?.MeghdarJoz) != (decimal?)(after?.MeghdarJoz) ||
-                        (string?)(before?.Sharh) != (string?)(after?.Sharh);
+                        (decimal?)before?.Tedad != (decimal?)after?.Tedad ||
+                        (decimal?)before?.Tool != (decimal?)after?.Tool ||
+                        (decimal?)before?.Arz != (decimal?)after?.Arz ||
+                        (decimal?)before?.Ertefa != (decimal?)after?.Ertefa ||
+                        (decimal?)before?.Vazn != (decimal?)after?.Vazn ||
+                        (decimal?)before?.MeghdarJoz != (decimal?)after?.MeghdarJoz ||
+                        (string?)before?.Sharh != (string?)after?.Sharh ||
+                        (string?)before?.Des != (string?)after?.Des;
                     return new
                     {
                         Key = rizKey,
@@ -170,13 +160,15 @@ public class ItemsDefController(
                     };
                 }).ToList();
 
+                var hasDifference = itemChanged || rizRows.Any(x => x.Changed);
+                chapterChanged |= hasDifference;
                 items.Add(new
                 {
                     Number = key,
                     Description = sooratItem?.BahayeVahedSharh ?? estimateItem?.BahayeVahedSharh ?? "",
                     EstimateQuantity = estimateItem?.SumRizMetre ?? 0m,
                     SooratQuantity = sooratItem?.SumRizMetre ?? 0m,
-                    Changed = itemChanged || rizRows.Any(x => x.Changed),
+                    Changed = hasDifference,
                     EstimateExists = estimateItem != null,
                     SooratExists = sooratItem != null,
                     RizMetres = rizRows
@@ -188,7 +180,7 @@ public class ItemsDefController(
                 chapter.Code,
                 chapter.Name,
                 chapter.NoeFB,
-                Changed = items.Any(x => (bool)x.GetType().GetProperty("Changed")!.GetValue(x)!),
+                Changed = chapterChanged,
                 Items = items
             });
         }
