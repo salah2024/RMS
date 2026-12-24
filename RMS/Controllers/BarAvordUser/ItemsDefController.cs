@@ -1,0 +1,204 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using RMS.Models.Entity;
+using static RMS.Models.Common.EnumForEntity;
+
+namespace RMS.Controllers.BarAvordUser;
+
+[Authorize]
+public class ItemsDefController(
+    ApplicationDbContext context,
+    UserManager<ApplicationUser> userManager) : Controller
+{
+    private readonly ApplicationDbContext _context = context;
+    private readonly UserManager<ApplicationUser> _userManager = userManager;
+
+    public IActionResult Index()
+    {
+        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            return PartialView("_viewItemsDefForm");
+
+        return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetComparison(Guid? barAvordUserId)
+    {
+        if (barAvordUserId == null || barAvordUserId == Guid.Empty)
+            return BadRequest(new { success = false, message = "ابتدا یک صورت وضعیت انتخاب کنید." });
+
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null)
+            return Unauthorized();
+
+        var soorat = await _context.BaravordUsers.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ID == barAvordUserId.Value &&
+                x.Type == NoeBarAvord.SooratVaziat &&
+                (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (soorat == null || soorat.ParentId == null)
+            return NotFound(new { success = false, message = "صورت وضعیت یا قرارداد والد آن یافت نشد." });
+
+        var userId = Guid.Parse(user.Id);
+        var hasAccess = soorat.UserId == userId ||
+            await _context.BaravordUserAccesses.AnyAsync(x =>
+                x.BaravordUserId == soorat.ID && x.UserId == user.Id &&
+                (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (!hasAccess)
+            return Forbid();
+
+        // قرارداد همان رکورد برآورد اولیه است که پس از تبدیل، نوع آن به قرارداد تغییر کرده است.
+        var initialEstimate = await _context.BaravordUsers.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ID == soorat.ParentId.Value &&
+                x.Type == NoeBarAvord.Gharardad &&
+                (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (initialEstimate == null)
+            return NotFound(new { success = false, message = "برآورد اولیه متناظر با این صورت وضعیت یافت نشد." });
+
+        var sooratFbs = await _context.FBs.AsNoTracking()
+            .Where(x => x.BarAvordId == soorat.ID)
+            .Select(x => new
+            {
+                x.ID, x.NoeFBId, x.Shomareh, x.BahayeVahedSharh,
+                x.SumRizMetre, x.BahayeVahedNew, x.ItemZarib
+            }).ToListAsync();
+
+        var estimateFbs = await _context.FBs.AsNoTracking()
+            .Where(x => x.BarAvordId == initialEstimate.ID)
+            .Select(x => new
+            {
+                x.ID, x.NoeFBId, x.Shomareh, x.BahayeVahedSharh,
+                x.SumRizMetre, x.BahayeVahedNew, x.ItemZarib
+            }).ToListAsync();
+
+        var allFbIds = sooratFbs.Select(x => x.ID).Concat(estimateFbs.Select(x => x.ID)).Distinct().ToList();
+        var rizMetres = await _context.RizMetreUserses.AsNoTracking()
+            .Where(x => allFbIds.Contains(x.FBId))
+            .OrderBy(x => x.Shomareh)
+            .Select(x => new
+            {
+                x.FBId, x.Shomareh, x.ShomarehNew, x.Sharh, x.Tedad,
+                x.Tool, x.Arz, x.Ertefa, x.Vazn, x.MeghdarJoz, x.Des
+            }).ToListAsync();
+
+        var chapters = await _context.Fosouls.AsNoTracking()
+            .Where(x => x.Year == soorat.Year)
+            .OrderBy(x => x.order)
+            .Select(x => new { x.Code, x.Name, x.NoeFB, x.order })
+            .ToListAsync();
+
+        var chapterResults = new List<object>();
+        var fbGroups = sooratFbs.Concat(estimateFbs)
+            .GroupBy(x => new { x.NoeFBId, Code = x.Shomareh.Length >= 2 ? x.Shomareh[..2] : x.Shomareh })
+            .ToList();
+
+        foreach (var chapter in chapters)
+        {
+            var estimateChapterItems = estimateFbs
+                .Where(x => x.NoeFBId == chapter.NoeFB && x.Shomareh.StartsWith(chapter.Code))
+                .ToList();
+            var sooratChapterItems = sooratFbs
+                .Where(x => x.NoeFBId == chapter.NoeFB && x.Shomareh.StartsWith(chapter.Code))
+                .ToList();
+
+            if (estimateChapterItems.Count == 0 && sooratChapterItems.Count == 0)
+                continue;
+
+            var itemKeys = estimateChapterItems.Select(x => x.Shomareh)
+                .Concat(sooratChapterItems.Select(x => x.Shomareh))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x)
+                .ToList();
+
+            var items = new List<object>();
+            foreach (var key in itemKeys)
+            {
+                var estimateItem = estimateChapterItems.FirstOrDefault(x =>
+                    string.Equals(x.Shomareh, key, StringComparison.OrdinalIgnoreCase));
+                var sooratItem = sooratChapterItems.FirstOrDefault(x =>
+                    string.Equals(x.Shomareh, key, StringComparison.OrdinalIgnoreCase));
+
+                var estimateRiz = estimateItem == null ? new List<object>() :
+                    rizMetres.Where(x => x.FBId == estimateItem.ID).Select(x => (object)new
+                    {
+                        x.Shomareh, x.ShomarehNew, x.Sharh, x.Tedad, x.Tool, x.Arz,
+                        x.Ertefa, x.Vazn, x.MeghdarJoz, x.Des
+                    }).ToList();
+                var sooratRiz = sooratItem == null ? new List<object>() :
+                    rizMetres.Where(x => x.FBId == sooratItem.ID).Select(x => (object)new
+                    {
+                        x.Shomareh, x.ShomarehNew, x.Sharh, x.Tedad, x.Tool, x.Arz,
+                        x.Ertefa, x.Vazn, x.MeghdarJoz, x.Des
+                    }).ToList();
+
+                var estimateQty = estimateItem?.SumRizMetre ?? 0m;
+                var sooratQty = sooratItem?.SumRizMetre ?? 0m;
+                var itemChanged = estimateItem == null || sooratItem == null || estimateQty != sooratQty ||
+                    estimateItem.BahayeVahedNew != sooratItem.BahayeVahedNew ||
+                    estimateItem.ItemZarib != sooratItem.ItemZarib;
+
+                var estimateRizRows = estimateItem == null ? new List<dynamic>() :
+                    rizMetres.Where(x => x.FBId == estimateItem.ID).Select(x => (dynamic)x).ToList();
+                var sooratRizRows = sooratItem == null ? new List<dynamic>() :
+                    rizMetres.Where(x => x.FBId == sooratItem.ID).Select(x => (dynamic)x).ToList();
+
+                var rizKeys = estimateRizRows.Select(x => Convert.ToString(x.Shomareh) + "|" + (Convert.ToString(x.ShomarehNew) ?? ""))
+                    .Concat(sooratRizRows.Select(x => Convert.ToString(x.Shomareh) + "|" + (Convert.ToString(x.ShomarehNew) ?? "")))
+                    .Distinct().ToList();
+
+                var rizRows = rizKeys.Select(rizKey =>
+                {
+                    var before = estimateRizRows.FirstOrDefault(x =>
+                        Convert.ToString(x.Shomareh) + "|" + (Convert.ToString(x.ShomarehNew) ?? "") == rizKey);
+                    var after = sooratRizRows.FirstOrDefault(x =>
+                        Convert.ToString(x.Shomareh) + "|" + (Convert.ToString(x.ShomarehNew) ?? "") == rizKey);
+                    bool changed = before == null || after == null ||
+                        (decimal?)(before?.MeghdarJoz) != (decimal?)(after?.MeghdarJoz) ||
+                        (string?)(before?.Sharh) != (string?)(after?.Sharh);
+                    return new
+                    {
+                        Key = rizKey,
+                        Number = after?.ShomarehNew ?? before?.ShomarehNew ?? Convert.ToString(after?.Shomareh ?? before?.Shomareh),
+                        Description = after?.Sharh ?? before?.Sharh ?? "",
+                        Estimate = before?.MeghdarJoz,
+                        Soorat = after?.MeghdarJoz,
+                        Changed = changed
+                    };
+                }).ToList();
+
+                items.Add(new
+                {
+                    Number = key,
+                    Description = sooratItem?.BahayeVahedSharh ?? estimateItem?.BahayeVahedSharh ?? "",
+                    EstimateQuantity = estimateItem?.SumRizMetre ?? 0m,
+                    SooratQuantity = sooratItem?.SumRizMetre ?? 0m,
+                    Changed = itemChanged || rizRows.Any(x => x.Changed),
+                    EstimateExists = estimateItem != null,
+                    SooratExists = sooratItem != null,
+                    RizMetres = rizRows
+                });
+            }
+
+            chapterResults.Add(new
+            {
+                chapter.Code,
+                chapter.Name,
+                chapter.NoeFB,
+                Changed = items.Any(x => (bool)x.GetType().GetProperty("Changed")!.GetValue(x)!),
+                Items = items
+            });
+        }
+
+        return Json(new
+        {
+            success = true,
+            sooratName = soorat.Name,
+            estimateName = initialEstimate.Name,
+            chapters = chapterResults
+        });
+    }
+}
