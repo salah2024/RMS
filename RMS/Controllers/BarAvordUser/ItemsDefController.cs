@@ -187,7 +187,7 @@ public class ItemsDefController(
                             (decimal?)after.Ertefa != 0m || (decimal?)after.Vazn != 0m ||
                             (decimal?)after.MeghdarJoz != 0m ||
                             !string.IsNullOrWhiteSpace((string?)after.Sharh) ||
-                            !string.IsNullOrWhiteSpace((string?)after.Des)),
+                            !string.IsNullOrWhiteSpace((string?)after.Des))),
                         Changed = changed
                     };
                 }).ToList();
