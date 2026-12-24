@@ -95,7 +95,11 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                 });
             });
 
-            column.Item().PaddingTop(15).Row(row =>
+            column.Item().PaddingTop(8).AlignCenter()
+                .Text($"سال فهرست بها : {ToPersianDigits(_year.ToString())}")
+                .Bold().FontSize(9);
+
+            column.Item().PaddingTop(10).Row(row =>
             {
                 row.RelativeItem(1).AlignCenter().Text("").FontSize(8);
                 row.RelativeItem(2).AlignRight().Text(text =>
