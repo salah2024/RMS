@@ -1838,18 +1838,19 @@ namespace RMS.Controllers.Report.RizMetre
                                 {
                                     columns.ConstantColumn(36);
                                     columns.ConstantColumn(70);
-                                    columns.RelativeColumn(4);
+                                    columns.RelativeColumn(2);
+                                    columns.ConstantColumn(60);
+                                    columns.ConstantColumn(60);
+                                    columns.ConstantColumn(60);
+                                    columns.ConstantColumn(60);
                                     columns.ConstantColumn(65);
                                     columns.ConstantColumn(65);
-                                    columns.ConstantColumn(65);
-                                    columns.ConstantColumn(65);
-                                    columns.ConstantColumn(75);
                                     columns.ConstantColumn(55);
                                 });
 
                                 table.Header(header =>
                                 {
-                                    string[] titles = { "ردیف", "شماره ریزمتره", "شرح ریزمتره", "تعداد", "طول", "عرض", "ارتفاع", "وزن / مقدار جزء", "نقش" };
+                                    string[] titles = { "ردیف", "شماره ریزمتره", "شرح", "تعداد", "طول", "عرض", "ارتفاع", "وزن", "مقدار جزء", "نقش" };
                                     foreach (var title in titles)
                                         header.Cell().Background("#CFCFCF").Border(0.5f).Padding(3)
                                             .AlignCenter().AlignMiddle().Text(title).Bold().FontSize(8);
@@ -1862,6 +1863,19 @@ namespace RMS.Controllers.Report.RizMetre
                                     var previous = (Tedad: (decimal?)null, Tool: (decimal?)null, Arz: (decimal?)null,
                                         Ertefa: (decimal?)null, Vazn: (decimal?)null, Meghdar: (decimal?)null);
 
+                                    var groupBackground = rowNo % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
+                                    var firstMeasurement = measurementsByKey[key].Values.FirstOrDefault();
+                                    var measurementNumber = firstMeasurement?.ShomarehNew ??
+                                        firstMeasurement?.Shomareh.ToString() ?? "—";
+
+                                    // مشخصات هر ریزمتره برای تمام نسخه‌های کاربران فقط یک‌بار نمایش داده می‌شود.
+                                    table.Cell().RowSpan(versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignCenter()
+                                        .AlignMiddle().Text(ToPersianDigits(rowNo.ToString())).FontSize(8);
+                                    table.Cell().RowSpan(versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignCenter()
+                                        .AlignMiddle().Text(ToPersianDigits(measurementNumber)).FontSize(8);
+                                    table.Cell().RowSpan(versions.Count).Background(groupBackground).Border(0.5f).Padding(2).AlignRight()
+                                        .AlignMiddle().Text(ToPersianDigits(measurementDescriptions[key])).FontSize(8);
+
                                     foreach (var version in versions)
                                     {
                                         measurementsByKey[key].TryGetValue(version.ID, out var measurement);
@@ -1873,16 +1887,10 @@ namespace RMS.Controllers.Report.RizMetre
                                             Vazn: measurement?.Vazn ?? 0m,
                                             Meghdar: measurement?.MeghdarJoz ?? 0m);
 
-                                        var background = rowNo % 2 == 0 ? "#E6E6E6" : "#FFFFFF";
+                                        var background = groupBackground;
                                         string Display(decimal value, decimal? oldValue) =>
                                             oldValue.HasValue && oldValue.Value == value ? "✓" : Format(value);
 
-                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
-                                            .Text(ToPersianDigits(rowNo.ToString())).FontSize(8);
-                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
-                                            .Text(measurement?.ShomarehNew ?? measurement?.Shomareh.ToString() ?? "—").FontSize(8);
-                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignRight()
-                                            .Text(ToPersianDigits(measurement?.Sharh ?? measurementDescriptions[key])).FontSize(8);
                                         table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
                                             .Text(Display(current.Tedad, previous.Tedad)).FontSize(8);
                                         table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
@@ -1891,9 +1899,10 @@ namespace RMS.Controllers.Report.RizMetre
                                             .Text(Display(current.Arz, previous.Arz)).FontSize(8);
                                         table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
                                             .Text(Display(current.Ertefa, previous.Ertefa)).FontSize(8);
-                                        var weightAndQuantity = $"{Display(current.Vazn, previous.Vazn)} / {Display(current.Meghdar, previous.Meghdar)}";
                                         table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
-                                            .Text(weightAndQuantity).FontSize(8);
+                                            .Text(Display(current.Vazn, previous.Vazn)).FontSize(8);
+                                        table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
+                                            .Text(Display(current.Meghdar, previous.Meghdar)).FontSize(8);
                                         table.Cell().Background(background).Border(0.5f).Padding(2).AlignCenter()
                                             .Text(roleInitials.GetValueOrDefault(version.UserId.ToString(), "-")).FontSize(8);
 
@@ -1903,7 +1912,7 @@ namespace RMS.Controllers.Report.RizMetre
 
                                 if (visibleMeasurementKeys.Count == 0)
                                 {
-                                    table.Cell().ColumnSpan(9).Border(0.5f).Padding(4).AlignCenter()
+                                    table.Cell().ColumnSpan(10).Border(0.5f).Padding(4).AlignCenter()
                                         .Text("برای این آیتم ریزمتره‌ای ثبت نشده است.").FontSize(8);
                                 }
                             });
