@@ -1828,7 +1828,12 @@ namespace RMS.Controllers.Report.RizMetre
                                     (x.Vazn ?? 0m) != 0m || (x.MeghdarJoz ?? 0m) != 0m))
                                 .ToList();
 
-                            body.Item().PaddingTop(8).Table(table =>
+                            body.Item().PaddingTop(8)
+                                .Background("#D9E1F2").Border(0.5f).Padding(5).AlignRight()
+                                .Text($"{ToPersianDigits(itemIndex.ToString())} - {itemStar}{ToPersianDigits(itemGroup.Key.Shomareh)} | {itemDescription} | واحد: {itemUnit}")
+                                .Bold().FontSize(9);
+
+                            body.Item().Table(table =>
                             {
                                 table.ColumnsDefinition(columns =>
                                 {
@@ -1842,11 +1847,6 @@ namespace RMS.Controllers.Report.RizMetre
                                     columns.ConstantColumn(75);
                                     columns.ConstantColumn(55);
                                 });
-
-                                table.Cell().ColumnSpan(9)
-                                    .Background("#D9E1F2").Border(0.5f).Padding(5).AlignRight()
-                                    .Text($"{ToPersianDigits(itemIndex.ToString())} - {itemStar}{ToPersianDigits(itemGroup.Key.Shomareh)} | {itemDescription} | واحد: {itemUnit}")
-                                    .Bold().FontSize(9);
 
                                 table.Header(header =>
                                 {
