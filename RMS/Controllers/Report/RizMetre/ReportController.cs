@@ -1374,7 +1374,7 @@ namespace RMS.Controllers.Report.RizMetre
                         // ستون‌ها ثابت می‌مانند؛ نسخه‌های بیشتر فقط ردیف مالی بیشتری می‌سازند.
                         table.ColumnsDefinition(columns =>
                         {
-                            columns.ConstantColumn(24);
+                            columns.ConstantColumn(36); // عرض بیشتر برای نمایش کامل عنوان «ردیف»
                             columns.ConstantColumn(48);
                             columns.RelativeColumn(3);
                             columns.ConstantColumn(42);
@@ -1442,12 +1442,6 @@ namespace RMS.Controllers.Report.RizMetre
 
                                 if (chapterRows.Count == 0)
                                     continue;
-
-                                table.Cell().ColumnSpan(8)
-                                    .Element(cell => cell.Background("#F2F2F2").Border(0.5f).Padding(2))
-                                    .AlignRight()
-                                    .Text(isStarItem ? "اقلام غیر پایه" : "اقلام پایه")
-                                    .Bold().FontSize(8);
 
                                 foreach (var row in chapterRows)
                                 {
