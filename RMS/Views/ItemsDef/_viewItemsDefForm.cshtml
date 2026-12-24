@@ -4,9 +4,16 @@
 #itemsDefPage .comparison-toolbar{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 14px}
 #itemsDefPage .comparison-toolbar span{font-weight:600}
 #itemsDefPage .comparison-table{width:100%;border-collapse:separate;border-spacing:0;background:#fafafa;font-family:Vazirmatn,IRANSansX,IRANSans,Tahoma,sans-serif;font-variant-numeric:tabular-nums lining-nums}
-#itemsDefPage .comparison-table th,#itemsDefPage .comparison-table td{border-left:1px solid #d5d8dc;border-bottom:1px solid #d5d8dc;padding:8px 10px;vertical-align:middle}
+#itemsDefPage .comparison-table th,#itemsDefPage .comparison-table td{border-left:1px solid #d5d8dc;border-bottom:1px solid #d5d8dc;padding:6px 8px;vertical-align:middle;font-size:11px}
+#itemsDefPage .comparison-table tbody td{font-size:10.5px}
+#itemsDefPage .comparison-table thead th{font-size:14px;padding:11px 8px;background:#cbd9e6;color:#20364a;border-color:#aebfce}
+#itemsDefPage .comparison-table .level-header td{font-size:12px;padding:8px 6px}
+#itemsDefPage .comparison-table .item-level-header td{background:#e2eaf1;color:#29445b}
+#itemsDefPage .comparison-table .riz-level-header td{background:#e8e4d8;color:#51472f}
+#itemsDefPage .chapter-row{font-size:11px}
+#itemsDefPage .numeric{font-size:10px;font-weight:500}
 #itemsDefPage .comparison-table tr>:first-child{border-right:1px solid #d5d8dc}
-#itemsDefPage .comparison-table thead th{background:#e2e7ec;color:#263442;position:sticky;top:0;z-index:5;text-align:center;font-weight:800;border-color:#c5cdd5}
+#itemsDefPage .comparison-table thead th{position:sticky;top:0;z-index:5;text-align:center;font-weight:800}
 #itemsDefPage .chapter-row{background:#dce2e8;color:#293744;font-weight:800;cursor:pointer}
 #itemsDefPage .chapter-row td{border-top:2px solid #b9c3cc}
 #itemsDefPage .chapter-row:hover{background:#d2dae2!important}
@@ -19,9 +26,9 @@
 #itemsDefPage tr.chapter-row.changed{background:#e4dede!important}
 #itemsDefPage tr.item-row.changed{background:#eee4e4!important}
 #itemsDefPage tr.riz-row.changed{background:#f2eaea!important}
-#itemsDefPage .level-header td{font-size:12px;font-weight:800;text-align:center;color:#596674;padding-top:5px;padding-bottom:5px}
-#itemsDefPage .item-level-header{background:#f0f2f4}
-#itemsDefPage .riz-level-header{background:#f6f7f8}
+#itemsDefPage .level-header td{font-weight:800;text-align:center}
+#itemsDefPage .item-level-header{background:#e2eaf1}
+#itemsDefPage .riz-level-header{background:#e8e4d8}
 #itemsDefPage .status-changed{color:#814d4d;font-weight:800}
 #itemsDefPage .status-same{color:#59636d;font-weight:700}
 #itemsDefPage .muted{color:#89929b}
@@ -69,8 +76,8 @@ let html='';
 (result.chapters||[]).forEach((chapter,chapterIndex)=>{
 const chapterId='ch-'+chapterIndex;
 html+='<tr class="chapter-row '+(chapter.changed?'changed':'same')+'" data-chapter-toggle="'+chapterId+'" data-open="true">'+
-'<td><span class="toggle-mark">−</span>'+esc(chapter.code)+'</td><td><strong>فصل: '+esc(chapter.name)+'</strong></td>'+
-cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+'<td class="numeric muted">—</td>'+
+'<td><span class="toggle-mark">−</span>'+esc(chapter.code)+'</td><td colspan="2"><strong>فصل: '+esc(chapter.name)+'</strong></td>'+
+cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+
 cell(chapter.estimateTotal)+cell(chapter.sooratTotal)+'<td>'+status(chapter.changed)+'</td></tr>';
 html+='<tr class="level-header item-level-header" data-chapter="'+chapterId+'"><td>شماره آیتم</td><td>شرح آیتم</td>'+
 '<td>مقدار برآورد</td><td>مقدار صورت وضعیت</td><td>بهای واحد صورت وضعیت</td><td>بهای کل برآورد</td><td>بهای کل صورت وضعیت</td><td>وضعیت</td></tr>';
@@ -82,11 +89,14 @@ cell(item.estimateQuantity)+cell(item.sooratQuantity)+cell(item.sooratUnitPrice)
 '<td>'+status(item.changed)+'</td></tr>';
 if((item.rizMetres||[]).length){
 html+='<tr class="level-header riz-level-header" data-chapter="'+chapterId+'" data-item="'+itemId+'"><td>شماره ریزمتره</td><td>شرح ریزمتره</td>'+
-'<td>مقدار برآورد</td><td>مقدار صورت وضعیت</td><td colspan="3">جزئیات مالی در سطح آیتم</td><td>وضعیت</td></tr>';
+'<td>نسخه</td><td>طول</td><td>عرض</td><td>ارتفاع</td><td>وزن</td><td>وضعیت</td></tr>';
 }
 (item.rizMetres||[]).forEach(riz=>{
-html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'" data-chapter="'+chapterId+'" data-item="'+itemId+'"><td>'+esc(riz.number)+'</td><td>'+esc(riz.description)+'</td>'+
-cell(riz.estimate)+cell(riz.soorat)+'<td class="numeric muted">—</td><td class="numeric muted">—</td><td class="numeric muted">—</td><td>'+status(riz.changed)+'</td></tr>';
+const rowAttrs=' data-chapter="'+chapterId+'" data-item="'+itemId+'"';
+html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'><td>'+esc(riz.number)+'</td><td>'+esc(riz.description)+'</td>'+
+'<td>برآورد اولیه</td>'+cell(riz.estimateTool)+cell(riz.estimateArz)+cell(riz.estimateErtefa)+cell(riz.estimateVazn)+'<td>'+status(riz.changed)+'</td></tr>';
+html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'><td>'+esc(riz.number)+'</td><td>'+esc(riz.description)+'</td>'+
+'<td>صورت وضعیت</td>'+cell(riz.sooratTool)+cell(riz.sooratArz)+cell(riz.sooratErtefa)+cell(riz.sooratVazn)+'<td>'+status(riz.changed)+'</td></tr>';
 });
 });
 });
