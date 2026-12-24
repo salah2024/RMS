@@ -1715,8 +1715,7 @@ namespace RMS.Controllers.Report.RizMetre
             {
                 container.Page(page =>
                 {
-                    page.Size(QuestPDF.Helpers.PageSizes.A3);
-                    page.Landscape();
+                    page.Size(QuestPDF.Helpers.PageSizes.A3.Landscape());
                     page.Margin(15);
                     page.DefaultTextStyle(x => x.FontFamily("Tahoma").FontSize(8));
 
