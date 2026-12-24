@@ -8,6 +8,8 @@ public sealed class SooratVaziatHistoryFosoulPdfVersion
 {
     public Guid Id { get; set; }
     public string RoleInitials { get; set; } = "-";
+    public string SignerName { get; set; } = "";
+    public string SignerRole { get; set; } = "";
 }
 
 public sealed class SooratVaziatHistoryFosoulPdfAmounts
@@ -30,14 +32,23 @@ public sealed class SooratVaziatHistoryFosoulPdfRow
 public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
 {
     private readonly string _title;
+    private readonly string _projectName;
+    private readonly string _contractNumber;
+    private readonly int _year;
     private readonly List<SooratVaziatHistoryFosoulPdfVersion> _versions;
     private readonly List<SooratVaziatHistoryFosoulPdfRow> _rows;
 
     public SooratVaziatHistoryFosoulPdfDocument(string title,
+        string projectName,
+        string contractNumber,
+        int year,
         List<SooratVaziatHistoryFosoulPdfVersion> versions,
         List<SooratVaziatHistoryFosoulPdfRow> rows)
     {
         _title = title;
+        _projectName = projectName;
+        _contractNumber = contractNumber;
+        _year = year;
         _versions = versions;
         _rows = rows;
     }
@@ -51,19 +62,116 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
             page.Size(PageSizes.A3.Landscape());
             page.Margin(15);
             page.DefaultTextStyle(x => x.FontFamily("Tahoma").FontSize(8));
-            page.Header().Column(column =>
-            {
-                column.Item().AlignCenter().Text($"« گزارش مالی گردش فصول - {_title} »").Bold().FontSize(12);
-                column.Item().PaddingTop(5).LineHorizontal(1);
-            });
+            page.Header().Element(Header);
             page.Content().ContentFromRightToLeft().Element(ComposeTable);
-            page.Footer().AlignCenter().Text(text =>
+            page.Footer().Element(Footer);
+        });
+    }
+
+    private void Header(IContainer container)
+    {
+        var persianCalendar = new System.Globalization.PersianCalendar();
+        var today = DateTime.Now;
+        var date = ToPersianDigits(
+            $"{persianCalendar.GetYear(today)}/{persianCalendar.GetMonth(today):00}/{persianCalendar.GetDayOfMonth(today):00}");
+
+        container.Column(column =>
+        {
+            column.Item().Row(row =>
             {
-                text.Span("صفحه ");
-                text.CurrentPageNumber().Format(x => ToPersianDigits(x.ToString()));
-                text.Span(" از ");
-                text.TotalPages().Format(x => ToPersianDigits(x.ToString()));
+                row.RelativeItem(2).AlignLeft().Text(text =>
+                {
+                    text.Span("تاریخ پیمان : ").FontSize(8).Bold();
+                    text.Span(date).FontSize(8);
+                });
+
+                row.RelativeItem(4).AlignCenter()
+                    .Text($"« برگه مالی {_title} »").Bold().FontSize(12);
+
+                row.RelativeItem(2).AlignRight().Text(text =>
+                {
+                    text.Span("شماره پیمان : ").FontSize(8).Bold();
+                    text.Span(_contractNumber).FontSize(8);
+                });
             });
+
+            column.Item().PaddingTop(15).Row(row =>
+            {
+                row.RelativeItem(1).AlignCenter().Text("").FontSize(8);
+                row.RelativeItem(2).AlignRight().Text(text =>
+                {
+                    text.Span("دستگاه اجرایی : ").FontSize(10).Bold();
+                    text.Span("ساکار").FontSize(10);
+                });
+                row.RelativeItem(2).AlignRight().Text(text =>
+                {
+                    text.Span("عنوان پروژه : ").FontSize(10).Bold();
+                    text.Span(_projectName).FontSize(10);
+                });
+            });
+
+            column.Item().PaddingTop(4).Row(row =>
+            {
+                row.RelativeItem(1).AlignLeft().Text(text =>
+                {
+                    text.DefaultTextStyle(x => x.FontSize(8).Bold());
+                    text.Span("صفحه ").FontSize(8);
+                    text.CurrentPageNumber().Format(x => ToPersianDigits(x.ToString())).FontSize(8);
+                    text.Span(" از ").FontSize(8);
+                    text.TotalPages().Format(x => ToPersianDigits(x.ToString())).FontSize(8);
+                });
+
+                row.RelativeItem(2).AlignRight().Text(text =>
+                {
+                    text.Span("مشاور : ").FontSize(10).Bold();
+                    text.Span("پاد راه").FontSize(10);
+                });
+
+                row.RelativeItem(2).AlignRight().Text(text =>
+                {
+                    text.Span("پیمانکار : ").FontSize(10).Bold();
+                    text.Span("ساکار").FontSize(10);
+                });
+            });
+
+            column.Item().PaddingTop(5).LineHorizontal(2);
+            column.Item().PaddingTop(2).LineHorizontal(1);
+        });
+    }
+
+    private void Footer(IContainer container)
+    {
+        var signers = _versions
+            .Where(x => !string.IsNullOrWhiteSpace(x.SignerName))
+            .Select(x => new { x.SignerName, x.SignerRole })
+            .Distinct()
+            .ToList();
+
+        container.Column(column =>
+        {
+            column.Item().LineHorizontal(1);
+
+            const int signersPerRow = 3;
+            for (var i = 0; i < signers.Count; i += signersPerRow)
+            {
+                var rowSigners = signers.Skip(i).Take(signersPerRow).ToList();
+                column.Item().PaddingTop(8).Row(row =>
+                {
+                    // افراد به ترتیب نسخه‌ها و از راست به چپ چیده می‌شوند.
+                    for (var j = rowSigners.Count; j < signersPerRow; j++)
+                        row.RelativeItem();
+
+                    foreach (var signer in rowSigners.AsEnumerable().Reverse())
+                    {
+                        row.RelativeItem().AlignCenter().Column(person =>
+                        {
+                            person.Item().AlignCenter().Text(signer.SignerName).FontSize(9).Bold();
+                            person.Item().AlignCenter().Text(signer.SignerRole).FontSize(8);
+                            person.Item().Height(50);
+                        });
+                    }
+                });
+            }
         });
     }
 
