@@ -245,21 +245,32 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
                     .Element(c => BodyCell(c, background)).AlignRight()
                     .Text(row.ChapterName);
 
+                SooratVaziatHistoryFosoulPdfAmounts? previousAmounts = null;
+
                 foreach (var version in _versions)
                 {
                     var amounts = row.Versions.GetValueOrDefault(version.Id)
                                   ?? new SooratVaziatHistoryFosoulPdfAmounts();
 
-                    WriteAmount(table, amounts.BaseWithoutCoefficients, background);
-                    WriteAmount(table, amounts.StarWithoutCoefficients, background);
-                    WriteAmount(table, amounts.BaseWithoutCoefficients + amounts.StarWithoutCoefficients, background);
+                    WriteAmount(table, amounts.BaseWithoutCoefficients, previousAmounts?.BaseWithoutCoefficients, background);
+                    WriteAmount(table, amounts.StarWithoutCoefficients, previousAmounts?.StarWithoutCoefficients, background);
+                    WriteAmount(table,
+                        amounts.BaseWithoutCoefficients + amounts.StarWithoutCoefficients,
+                        previousAmounts == null ? null : previousAmounts.BaseWithoutCoefficients + previousAmounts.StarWithoutCoefficients,
+                        background);
 
-                    WriteAmount(table, amounts.BaseWithCoefficients, background);
-                    WriteAmount(table, amounts.StarWithCoefficients, background);
-                    WriteAmount(table, amounts.BaseWithCoefficients + amounts.StarWithCoefficients, background);
+                    WriteAmount(table, amounts.BaseWithCoefficients, previousAmounts?.BaseWithCoefficients, background);
+                    WriteAmount(table, amounts.StarWithCoefficients, previousAmounts?.StarWithCoefficients, background);
+                    WriteAmount(table,
+                        amounts.BaseWithCoefficients + amounts.StarWithCoefficients,
+                        previousAmounts == null ? null : previousAmounts.BaseWithCoefficients + previousAmounts.StarWithCoefficients,
+                        background);
 
                     table.Cell().Element(c => BodyCell(c, background))
                         .Text(version.RoleInitials);
+
+                    // نسخه بعدی با همین نسخه مقایسه می‌شود؛ مقایسه برای هر فصل مستقل است.
+                    previousAmounts = amounts;
                 }
             }
 
@@ -287,8 +298,15 @@ public sealed class SooratVaziatHistoryFosoulPdfDocument : IDocument
         });
     }
 
-    private static void WriteAmount(TableDescriptor table, decimal amount, string background) =>
-        table.Cell().Element(c => BodyCell(c, background)).Text(ToPersianDigits(amount.ToString("#,##0.##")));
+    private static void WriteAmount(TableDescriptor table, decimal amount, decimal? previousAmount, string background)
+    {
+        var cell = table.Cell().Element(c => BodyCell(c, background));
+
+        if (previousAmount.HasValue && amount == previousAmount.Value)
+            cell.Text("✓").Bold();
+        else
+            cell.Text(ToPersianDigits(amount.ToString("#,##0.##")));
+    }
 
     private static void WriteTotal(TableDescriptor table, decimal amount) =>
         table.Cell().Element(TotalCell).Text(ToPersianDigits(amount.ToString("#,##0.##"))).Bold();
