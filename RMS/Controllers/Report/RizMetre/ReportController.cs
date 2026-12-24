@@ -1832,7 +1832,54 @@ namespace RMS.Controllers.Report.RizMetre
                                 .Text($"{ToPersianDigits(itemIndex.ToString())} - {itemStar}{ToPersianDigits(itemGroup.Key.Shomareh)} | {itemDescription} | واحد: {itemUnit}")
                                 .Bold().FontSize(9);
 
-                            body.Item().Table(table =>
+                            // جدول خلاصه آیتم، مشابه گزارش اصلی ریزمتره
+                            var latestVersionFb = itemGroup.FirstOrDefault(x => x.BarAvordId == versions[^1].ID);
+                            decimal totalQuantity = latestVersionFb == null
+                                ? 0m
+                                : rizMetreRows.Where(x => x.FBId == latestVersionFb.ID)
+                                    .Sum(x => x.MeghdarJoz ?? 0m);
+                            decimal unitPrice = latestVersionFb?.BahayeVahedNew ?? 0m;
+                            if (unitPrice == 0m && fehrest != null)
+                                decimal.TryParse(fehrest.BahayeVahed ?? "0", out unitPrice);
+                            decimal totalPrice = totalQuantity * unitPrice;
+
+                            body.Item().PaddingTop(3).Table(summaryTable =>
+                            {
+                                summaryTable.ColumnsDefinition(columns =>
+                                {
+                                    columns.RelativeColumn(2);
+                                    columns.RelativeColumn(6);
+                                    columns.RelativeColumn(2);
+                                    columns.RelativeColumn(2);
+                                    columns.RelativeColumn(3);
+                                    columns.RelativeColumn(3);
+                                });
+
+                                summaryTable.Header(header =>
+                                {
+                                    string[] summaryTitles = { "شماره", "شرح", "مقدار", "واحد", "بهای واحد(ريال)", "بهای کل(ريال)" };
+                                    foreach (var title in summaryTitles)
+                                        header.Cell().Background("#9c9c9c").Border(1)
+                                            .PaddingVertical(8).PaddingHorizontal(3)
+                                            .AlignCenter().AlignMiddle().Text(title).Bold().FontSize(9);
+                                });
+
+                                var summaryBackground = "#d9d9d9";
+                                summaryTable.Cell().Background(summaryBackground).Border(1).Padding(4)
+                                    .AlignCenter().Text(itemStar + " " + ToPersianDigits(itemGroup.Key.Shomareh));
+                                summaryTable.Cell().Background(summaryBackground).Border(1).Padding(4)
+                                    .AlignRight().Text(ToPersianDigits(itemDescription));
+                                summaryTable.Cell().Background(summaryBackground).Border(1).Padding(4)
+                                    .AlignCenter().Text(Format(totalQuantity));
+                                summaryTable.Cell().Background(summaryBackground).Border(1).Padding(4)
+                                    .AlignCenter().Text(itemUnit);
+                                summaryTable.Cell().Background(summaryBackground).Border(1).Padding(4)
+                                    .AlignCenter().Text(Format(unitPrice));
+                                summaryTable.Cell().Background(summaryBackground).Border(1).Padding(4)
+                                    .AlignCenter().Text(Format(totalPrice));
+                            });
+
+                            body.Item().PaddingTop(3).Table(table =>
                             {
                                 table.ColumnsDefinition(columns =>
                                 {
