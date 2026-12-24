@@ -53,7 +53,7 @@
 <div class="table-wrap" id="itemsDefTableWrap" style="display:none">
 <table class="comparison-table">
 <thead><tr>
-<th style="width:9%">شماره</th><th>شرح</th><th>مقدار برآورد</th><th>مقدار صورت وضعیت</th>
+<th style="width:9%">شماره</th><th>شرح</th><th></th><th>مقدار برآورد</th><th>مقدار صورت وضعیت</th>
 <th>بهای واحد (ريال)</th><th>بهای کل برآورد (ریال)</th><th>بهای کل صورت وضعیت (ریال)</th><th style="width:8%">وضعیت</th>
 </tr></thead>
 <tbody id="itemsDefBody"></tbody>
@@ -80,12 +80,12 @@ html+='<tr class="chapter-row '+(chapter.changed?'changed':'same')+'" data-chapt
 '<td><span class="toggle-mark">−</span>'+esc(chapter.code)+'</td><td><strong>فصل: '+esc(chapter.name)+'</strong></td>'+
 cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+'<td class="numeric muted"></td>'+
 cell(chapter.estimateTotal)+cell(chapter.sooratTotal)+'<td>'+status(chapter.changed)+'</td></tr>';
-html+='<tr class="level-header item-level-header" data-chapter="'+chapterId+'"><td>شماره آیتم</td><td>شرح آیتم</td>'+
+html+='<tr class="level-header item-level-header" data-chapter="'+chapterId+'"><td>شماره آیتم</td><td>شرح آیتم</td><td></td>'+
 '<td>مقدار برآورد</td><td>مقدار صورت وضعیت</td><td>بهای واحد</td><td>بهای کل برآورد</td><td>بهای کل صورت وضعیت</td><td></td></tr>';
 (chapter.items||[]).forEach((item,itemIndex)=>{
 const itemId=chapterId+'-it-'+itemIndex;
 html+='<tr class="item-row '+(item.changed?'changed':'same')+'" data-chapter="'+chapterId+'" data-item-toggle="'+itemId+'" data-open="true">'+
-'<td><span class="toggle-mark">−</span>'+esc(item.number)+'</td><td>'+esc(item.description)+'</td>'+
+'<td><span class="toggle-mark">−</span>'+esc(item.number)+'</td><td>'+esc(item.description)+'</td><td class="numeric muted"></td>'+
 cell(item.estimateQuantity)+cell(item.sooratQuantity)+cell(item.sooratUnitPrice)+cell(item.estimateTotal)+cell(item.sooratTotal)+
 '<td>'+status(item.changed)+'</td></tr>';
 if((item.rizMetres||[]).length){
