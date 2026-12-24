@@ -180,6 +180,14 @@ public class ItemsDefController(
                         Description = after?.Sharh ?? before?.Sharh ?? "",
                         Estimate = before?.MeghdarJoz,
                         Soorat = after?.MeghdarJoz,
+                        EstimateTool = before?.Tool,
+                        EstimateArz = before?.Arz,
+                        EstimateErtefa = before?.Ertefa,
+                        EstimateVazn = before?.Vazn,
+                        SooratTool = after?.Tool,
+                        SooratArz = after?.Arz,
+                        SooratErtefa = after?.Ertefa,
+                        SooratVazn = after?.Vazn,
                         HasData = (before != null && ((decimal?)before.Tedad != 0m ||
                             (decimal?)before.Tool != 0m || (decimal?)before.Arz != 0m ||
                             (decimal?)before.Ertefa != 0m || (decimal?)before.Vazn != 0m ||
