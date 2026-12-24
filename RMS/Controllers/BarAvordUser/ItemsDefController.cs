@@ -132,6 +132,10 @@ public class ItemsDefController(
 
             var items = new List<object>();
             var chapterChanged = false;
+            decimal chapterEstimateQuantity = 0m;
+            decimal chapterSooratQuantity = 0m;
+            decimal chapterEstimateTotal = 0m;
+            decimal chapterSooratTotal = 0m;
             foreach (var key in itemKeys)
             {
                 var estimateItem = estimateChapterItems.FirstOrDefault(x =>
@@ -205,6 +209,10 @@ public class ItemsDefController(
 
                 var hasDifference = itemChanged || rizRows.Any(x => x.Changed);
                 chapterChanged |= hasDifference;
+                chapterEstimateQuantity += estimateQty;
+                chapterSooratQuantity += sooratQty;
+                chapterEstimateTotal += estimateTotal;
+                chapterSooratTotal += sooratTotal;
                 items.Add(new
                 {
                     Number = key,
@@ -228,7 +236,13 @@ public class ItemsDefController(
                 chapter.Code,
                 chapter.Name,
                 chapter.NoeFB,
-                Changed = chapterChanged,
+                Changed = chapterChanged ||
+                    chapterEstimateQuantity != chapterSooratQuantity ||
+                    chapterEstimateTotal != chapterSooratTotal,
+                EstimateQuantity = chapterEstimateQuantity,
+                SooratQuantity = chapterSooratQuantity,
+                EstimateTotal = chapterEstimateTotal,
+                SooratTotal = chapterSooratTotal,
                 Items = items
             });
         }
