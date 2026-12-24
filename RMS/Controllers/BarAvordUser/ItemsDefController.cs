@@ -76,6 +76,26 @@ public class ItemsDefController(
             }).ToListAsync();
 
         var allFbIds = sooratFbs.Select(x => x.ID).Concat(estimateFbs.Select(x => x.ID)).Distinct().ToList();
+
+        var itemCodes = sooratFbs.Concat(estimateFbs).Select(x => x.Shomareh).Distinct().ToList();
+        var noeFbs = sooratFbs.Concat(estimateFbs).Select(x => x.NoeFBId).Distinct().ToList();
+        var fehrestRows = await _context.FehrestBahas.AsNoTracking()
+            .Where(x => x.Sal == soorat.Year && x.NoeFB.HasValue &&
+                        noeFbs.Contains(x.NoeFB.Value) && itemCodes.Contains(x.Shomareh))
+            .ToListAsync();
+        var fehrestLookup = fehrestRows
+            .GroupBy(x => ((int)x.NoeFB!.Value, x.Shomareh))
+            .ToDictionary(x => x.Key, x => x.First());
+
+        decimal GetUnitPrice(dynamic fb)
+        {
+            if (fb == null) return 0m;
+            long customPrice = (long)fb.BahayeVahedNew;
+            if (customPrice > 0) return customPrice;
+            var key = ((int)fb.NoeFBId, (string)fb.Shomareh);
+            return fehrestLookup.TryGetValue(key, out var fehrest) &&
+                   decimal.TryParse(fehrest.BahayeVahed, out var basePrice) ? basePrice : 0m;
+        }
         var rizMetres = await _context.RizMetreUserses.AsNoTracking()
             .Where(x => allFbIds.Contains(x.FBId))
             .OrderBy(x => x.Shomareh)
@@ -160,20 +180,40 @@ public class ItemsDefController(
                     };
                 }).ToList();
 
+                var estimateUnitPrice = estimateItem == null ? 0m : GetUnitPrice((dynamic)estimateItem);
+                var sooratUnitPrice = sooratItem == null ? 0m : GetUnitPrice((dynamic)sooratItem);
+                var estimateTotal = estimateQty * estimateUnitPrice;
+                var sooratTotal = sooratQty * sooratUnitPrice;
+
+                // ردیف‌های کاملاً صفر/خالی نمایش داده نمی‌شوند.
+                rizRows = rizRows.Where(x =>
+                    (x.Estimate ?? 0m) != 0m || (x.Soorat ?? 0m) != 0m ||
+                    !string.IsNullOrWhiteSpace((string?)x.Description)).ToList();
+
+                if (estimateQty == 0m && sooratQty == 0m &&
+                    estimateUnitPrice == 0m && sooratUnitPrice == 0m &&
+                    rizRows.Count == 0)
+                    continue;
+
                 var hasDifference = itemChanged || rizRows.Any(x => x.Changed);
                 chapterChanged |= hasDifference;
                 items.Add(new
                 {
                     Number = key,
                     Description = sooratItem?.BahayeVahedSharh ?? estimateItem?.BahayeVahedSharh ?? "",
-                    EstimateQuantity = estimateItem?.SumRizMetre ?? 0m,
-                    SooratQuantity = sooratItem?.SumRizMetre ?? 0m,
+                    EstimateQuantity = estimateQty,
+                    SooratQuantity = sooratQty,
+                    SooratUnitPrice = sooratUnitPrice,
+                    SooratTotal = sooratTotal,
                     Changed = hasDifference,
                     EstimateExists = estimateItem != null,
                     SooratExists = sooratItem != null,
                     RizMetres = rizRows
                 });
             }
+
+            if (items.Count == 0)
+                continue;
 
             chapterResults.Add(new
             {
