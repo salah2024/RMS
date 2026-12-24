@@ -1625,26 +1625,38 @@ namespace RMS.Controllers.Report.RizMetre
             }
 
             var visibleIds = versions.Select(x => x.ID).ToList();
-            var roleInitials = new Dictionary<Guid, string>();
+            var versionModels = new List<SooratVaziatHistoryFosoulPdfVersion>();
+
             foreach (var version in versions)
             {
-                var versionUser = await _userManager.FindByIdAsync(version.UserId.ToString());
+                var versionUserId = version.UserId.ToString();
+                var versionUser = await _userManager.FindByIdAsync(versionUserId);
                 var roles = versionUser == null
                     ? new List<string>()
                     : await _userManager.GetRolesAsync(versionUser);
                 var role = roles.FirstOrDefault()?.Trim() ?? "-";
-                roleInitials[version.ID] = string.IsNullOrWhiteSpace(role)
+                var roleInitials = string.IsNullOrWhiteSpace(role)
                     ? "-"
                     : string.Join(" ", role.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                         .Select(word => word.Substring(0, 1)));
-            }
 
-            var versionModels = versions.Select(version =>
-                new SooratVaziatHistoryFosoulPdfVersion
+                var userDetail = await _context.UserDetails.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.UserId == versionUserId);
+                var signerName = userDetail == null
+                    ? ""
+                    : $"{userDetail.FirstName} {userDetail.LastName}".Trim();
+
+                if (string.IsNullOrWhiteSpace(signerName))
+                    signerName = versionUser?.UserName ?? versionUserId;
+
+                versionModels.Add(new SooratVaziatHistoryFosoulPdfVersion
                 {
                     Id = version.ID,
-                    RoleInitials = roleInitials.GetValueOrDefault(version.ID, "-")
-                }).ToList();
+                    RoleInitials = roleInitials,
+                    SignerName = signerName,
+                    SignerRole = role
+                });
+            }
 
             var years = versions.Select(x => x.Year).Distinct().ToList();
             var noeFbs = versions.SelectMany(x =>
@@ -1832,7 +1844,12 @@ namespace RMS.Controllers.Report.RizMetre
                 .FirstOrDefaultAsync() ?? selected.Name;
 
             var document = new SooratVaziatHistoryFosoulPdfDocument(
-                projectName, versionModels, orderedRows);
+                selected.Name,
+                projectName,
+                "524555",
+                selected.Year,
+                versionModels,
+                orderedRows);
             var pdf = document.GeneratePdf();
             return File(pdf, "application/pdf",
                 $"SooratVaziat-{selected.Num}-Fosoul-History.pdf");
