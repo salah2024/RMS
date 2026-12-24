@@ -77,8 +77,8 @@ let html='';
 (result.chapters||[]).forEach((chapter,chapterIndex)=>{
 const chapterId='ch-'+chapterIndex;
 html+='<tr class="chapter-row '+(chapter.changed?'changed':'same')+'" data-chapter-toggle="'+chapterId+'" data-open="true">'+
-'<td><span class="toggle-mark">−</span>'+esc(chapter.code)+'</td><td colspan="2"><strong>فصل: '+esc(chapter.name)+'</strong></td>'+
-cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+
+'<td><span class="toggle-mark">−</span>'+esc(chapter.code)+'</td><td><strong>فصل: '+esc(chapter.name)+'</strong></td>'+
+cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+'<td class="numeric muted"></td>'+
 cell(chapter.estimateTotal)+cell(chapter.sooratTotal)+'<td>'+status(chapter.changed)+'</td></tr>';
 html+='<tr class="level-header item-level-header" data-chapter="'+chapterId+'"><td>شماره آیتم</td><td>شرح آیتم</td>'+
 '<td>مقدار برآورد</td><td>مقدار صورت وضعیت</td><td>بهای واحد صورت وضعیت</td><td>بهای کل برآورد</td><td>بهای کل صورت وضعیت</td><td>وضعیت</td></tr>';
