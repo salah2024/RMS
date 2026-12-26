@@ -74,7 +74,23 @@ public class OperationController(ApplicationDbContext context) : Controller
             currentEntity.UserInserter.HasValue &&
             hasActiveAssignment;
 
-        if (!isContractor && !isAssignedReceiverCopy)
+        // ارسال‌کننده پس از ارجاع Assignment فعال ندارد، اما باید تاریخچه کامل را ببیند.
+        bool isWorkflowSender = currentEntity.Type == NoeBarAvord.SooratVaziat &&
+            await _context.BaravordUsers.AsNoTracking().AnyAsync(x =>
+                x.Type == NoeBarAvord.SooratVaziat &&
+                x.ParentId == currentEntity.ParentId &&
+                x.Num == currentEntity.Num &&
+                x.Name == currentEntity.Name &&
+                x.Year == currentEntity.Year &&
+                x.FromDate == currentEntity.FromDate &&
+                x.ToDate == currentEntity.ToDate &&
+                x.UserInserter == userId &&
+                x.ID != currentEntity.ID &&
+                x.IsDeleted != true);
+
+        bool isWorkflowParticipant = isAssignedReceiverCopy || isWorkflowSender;
+
+        if (!isContractor && !isWorkflowParticipant)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
 
         var chain = new List<clsBaravordUser> { currentEntity };
@@ -131,7 +147,8 @@ public class OperationController(ApplicationDbContext context) : Controller
                  (contract != null && x.BaravordUserId == contract.ID)) &&
                 x.UserId == currentUserId &&
                 x.IsDeleted != true) ||
-            hasActiveAssignment;
+            hasActiveAssignment ||
+            isWorkflowParticipant;
 
         if (!canAccess || contract == null)
             return new JsonResult(new { success = false, items = Array.Empty<object>() });
@@ -173,7 +190,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                 : displayName;
         }
 
-        if (isAssignedReceiverCopy)
+        if (isWorkflowParticipant)
         {
             // تمام نسخه‌های همین صورت‌وضعیت در قرارداد پیدا می‌شوند.
             // UserInserter هر نسخه، مالک نسخه قبلی را مشخص می‌کند.
