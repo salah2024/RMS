@@ -59,10 +59,12 @@ public class OperationController(ApplicationDbContext context) : Controller
         var hasActiveAssignment = await _context.WorkflowAssignments.AnyAsync(a =>
             a.UserId == currentUserId &&
             !a.IsCompleted &&
+            a.WorkflowStepId == a.WorkflowInstance.CurrentStepId &&
             a.WorkflowInstance.EntityId == currentEntity.ID &&
             a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
             a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
-            a.WorkflowInstance.Status == WorkflowInstanceStatus.Running);
+            a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
+            a.WorkflowInstance.IsDeleted != true);
 
         // نسخه‌ای که هنگام ارجاع برای گیرنده ساخته شده، مالکیتش به همان گیرنده منتقل شده است.
         // فقط دارنده Assignment فعال می‌تواند این نسخه را در دستیار/فهرست بها باز کند.
