@@ -750,6 +750,25 @@ function OpenSubmittedSooratVaziat(link) {
     goToBarAvord(buName);
 }
 
+function OpenItemsDefComparison(sooratVaziatId) {
+    if (!sooratVaziatId) {
+        toastr.error("شناسه صورت‌وضعیت مشخص نیست.");
+        return;
+    }
+
+    // شناسه نسخه اختصاص‌یافته به کاربر جاری، نه شناسه نسخه پیمانکار.
+    $("#HDFID, #HDFBarAvordUserID").val(sooratVaziatId);
+    $("#HDFBAType").val(4);
+
+    $("#spanProjectTitle").text("مغایرت صورت وضعیت");
+    $("#content-body").html('<div class="text-center p-5">در حال بارگذاری مغایرت...</div>');
+    $("#content-body").load("/ItemsDef", function (response, status) {
+        if (status === "error") {
+            toastr.error("بارگذاری صفحه مغایرت انجام نشد.");
+        }
+    });
+}
+
 function ViewAssignedSooratVaziat() {
     var requestId = ++assignedSooratRequestId;
 
@@ -843,13 +862,18 @@ function ViewAssignedSooratVaziat() {
                     $container.data("assigned-table-created", true);
                 }
 
+                var discrepancyAction =
+                    '<a href="javascript:void(0)" onclick="OpenItemsDefComparison(\\'' + item.buId + '\\')"><i class="fa fa-exchange-alt text-warning"></i> مغایرت</a>';
+
                 var actions;
                 if (item.canAct === false) {
-                    actions = '<a href="javascript:void(0)" onclick="OpenSubmittedSooratVaziat(this)"><i class="fa fa-eye"></i> مشاهده</a>';
+                    actions = '<a href="javascript:void(0)" onclick="OpenSubmittedSooratVaziat(this)"><i class="fa fa-eye"></i> مشاهده</a>' +
+                        discrepancyAction;
                 } else {
-                    actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\'' + item.buId + '\')"><i class="fa fa-eye"></i> مشاهده</a>' +
-                        '<a href="javascript:void(0)" onclick="SubmitWorkflow(\'' + item.buId + '\',2)"><i class="fa fa-check text-success"></i> تأیید و ارجاع</a>' +
-                        '<a href="javascript:void(0)" onclick="ReturnWorkflow(\'' + item.buId + '\')"><i class="fa fa-undo text-danger"></i> عودت</a>';
+                    actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\\'' + item.buId + '\\')"><i class="fa fa-eye"></i> مشاهده</a>' +
+                        discrepancyAction +
+                        '<a href="javascript:void(0)" onclick="SubmitWorkflow(\\'' + item.buId + '\\',2)"><i class="fa fa-check text-success"></i> تأیید و ارجاع</a>' +
+                        '<a href="javascript:void(0)" onclick="ReturnWorkflow(\\'' + item.buId + '\\')"><i class="fa fa-undo text-danger"></i> عودت</a>';
                 }
 
                 var noeFBNames = {
