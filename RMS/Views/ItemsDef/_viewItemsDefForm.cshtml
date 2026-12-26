@@ -75,6 +75,16 @@
     padding-right:8px!important;
     white-space:nowrap!important;
 }
+
+#itemsDefPage .comparison-table tbody tr.fehrest-row td{
+    background:#9eabb7!important;
+    color:#1f2e3b!important;
+    font-size:17px!important;
+    font-weight:900!important;
+    text-align:right;
+    padding:11px 14px!important;
+    border-top:3px solid #7f8e9b;
+}
 </style>
 <h4>مغایرت صورت وضعیت با برآورد اولیه</h4>
 <div class="comparison-toolbar">
@@ -111,8 +121,11 @@ if(!result||!result.success){$('#itemsDefMessage').text(result?.message||'اطل
 $('#itemsDefSooratName').text(result.sooratName||'-');
 $('#itemsDefEstimateName').text(result.estimateName||'-');
 let html='';
-(result.chapters||[]).forEach((chapter,chapterIndex)=>{
-const chapterId='ch-'+chapterIndex;
+let chapterIndex=0;
+(result.fehrests||[]).forEach((fehrest,fehrestIndex)=>{
+html+='<tr class="fehrest-row"><td colspan="9">'+esc(fehrest.name)+'</td></tr>';
+(fehrest.chapters||[]).forEach((chapter)=>{
+const chapterId='ch-'+(chapterIndex++);
 html+='<tr class="chapter-row '+(chapter.changed?'changed':'same')+'" data-chapter-toggle="'+chapterId+'" data-open="true">'+
 '<td><span class="toggle-mark">−</span>'+esc(chapter.code)+'</td><td><strong>فصل: '+esc(chapter.name)+'</strong></td><td class="numeric muted"></td>'+
 cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+'<td class="numeric muted"></td>'+
@@ -140,9 +153,11 @@ html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'>'+
 });
 });
 });
+});
+const hasFehrests=(result.fehrests||[]).length>0;
 $('#itemsDefBody').html(html);
-$('#itemsDefMessage').toggle(!(result.chapters||[]).length).text((result.chapters||[]).length?'':'برای این صورت وضعیت داده‌ای جهت مقایسه وجود ندارد.');
-$('#itemsDefTableWrap').toggle(!!(result.chapters||[]).length);
+$('#itemsDefMessage').toggle(!hasFehrests).text(hasFehrests?'':'برای این صورت وضعیت داده‌ای جهت مقایسه وجود ندارد.');
+$('#itemsDefTableWrap').toggle(hasFehrests);
 }).fail(function(xhr){$('#itemsDefMessage').text(xhr.responseJSON?.message||'خطا در دریافت اطلاعات مغایرت.');});
 root.on('click','[data-chapter-toggle]',function(){
 const chapterId=$(this).attr('data-chapter-toggle'),isOpen=$(this).attr('data-open')!=='false';
