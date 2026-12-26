@@ -175,52 +175,30 @@ public class OperationController(ApplicationDbContext context) : Controller
         {
             // تمام نسخه‌های همین صورت‌وضعیت در قرارداد پیدا می‌شوند.
             // UserInserter هر نسخه، مالک نسخه قبلی را مشخص می‌کند.
+            // Num در تمام کپی‌های یک صورت‌وضعیت ثابت می‌ماند و VersionNo
+            // ترتیب واقعی نسخه‌های ایجادشده در گردش را مشخص می‌کند.
+            // بنابراین نسخه‌های قبل و بعد از کاربر جاری، همگی از داده مستقل خودشان
+            // در تب‌ها نمایش داده می‌شوند.
             var versions = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
-                            x.Name == currentEntity.Name &&
+                            x.Num == currentEntity.Num &&
                             x.Year == currentEntity.Year &&
                             x.FromDate == currentEntity.FromDate &&
                             x.ToDate == currentEntity.ToDate &&
                             x.IsDeleted != true)
-                .OrderBy(x => x.Num)
+                .OrderBy(x => x.VersionNo)
                 .ThenBy(x => x.InsertDateTime)
                 .ToListAsync();
 
-            var versionChain = new List<clsBaravordUser> { currentEntity };
-            var versionCursor = currentEntity;
-
-            // حرکت از نسخه جاری به نسخه قبلی با تطبیق مالک قبلی و شماره نسخه.
-            while (versionCursor.UserInserter.HasValue && versionChain.Count < 20)
-            {
-                var previous = versions
-                    .Where(x =>
-                        x.ID != versionCursor.ID &&
-                        x.UserId == versionCursor.UserInserter.Value &&
-                        x.Num < versionCursor.Num)
-                    .OrderByDescending(x => x.Num)
-                    .ThenByDescending(x => x.InsertDateTime)
-                    .FirstOrDefault();
-
-                if (previous == null || versionChain.Any(x => x.ID == previous.ID))
-                    break;
-
-                versionChain.Add(previous);
-                versionCursor = previous;
-
-                // زنجیره را بر اساس مالک ثبت‌کننده نسخه قبلی ادامه می‌دهیم،
-                // نه بر اساس نقش کاربر؛ چون گیرنده هر مرحله می‌تواند هر نقشی داشته باشد.
-                // وقتی برای UserInserter نسخه فعلی، نسخه قدیمی‌تری پیدا نشود،
-                // به نسخه ابتدایی پیمانکار رسیده‌ایم.
-            }
-
-            versionChain.Reverse();
-
-            foreach (var version in versionChain)
+            foreach (var version in versions)
             {
                 string ownerCaption = await GetTabOwnerDisplayAsync(version.UserId);
-                bool isCurrentVersion = version.ID == currentEntity.ID;
+                bool isActiveEditableVersion =
+                    version.ID == currentEntity.ID &&
+                    await ContractorBarAvordEditGuard.IsReadOnlyAsync(
+                        _context, User, version.ID) == false;
 
                 tabs.Add(new
                 {
@@ -230,7 +208,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                     year = version.Year,
                     type = version.Type.ToString(),
                     noeFBs = version.NoeFBs,
-                    isEditable = isCurrentVersion
+                    isEditable = isActiveEditableVersion
                 });
             }
         }
