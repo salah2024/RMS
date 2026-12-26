@@ -7,8 +7,8 @@ namespace RMS.Controllers.Operation.Common;
 
 public static class ContractorBarAvordEditGuard
 {
-    // Returns true only when a contractor is attempting to change a historical
-    // estimate/statement. Other roles retain their existing behavior.
+    // صورت‌وضعیت فقط برای کاربری قابل ویرایش است که Assignment فعالِ
+    // مرحله جاری گردش را روی همان نسخه در اختیار دارد.
     public static async Task<bool> IsReadOnlyAsync(
         ApplicationDbContext context,
         ClaimsPrincipal user,
@@ -17,6 +17,37 @@ public static class ContractorBarAvordEditGuard
         string? userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrWhiteSpace(userId))
             return true;
+
+        var entity = await context.BaravordUsers
+            .AsNoTracking()
+            .Where(x => x.ID == barAvordUserId && x.IsDeleted != true)
+            .Select(x => new { x.ID, x.Type, x.ParentId })
+            .FirstOrDefaultAsync();
+
+        if (entity == null)
+            return true;
+
+        // برخلاف مالکیت رکورد، فقط وضعیت فعال گردش تعیین‌کننده حق ویرایش است.
+        // با ارجاع، Assignment شخص قبلی تکمیل و Assignment گیرنده فعال می‌شود.
+        if (entity.Type == NoeBarAvord.SooratVaziat)
+        {
+            if (!entity.ParentId.HasValue)
+                return true;
+
+            bool hasCurrentAssignment = await context.WorkflowAssignments
+                .AsNoTracking()
+                .AnyAsync(a =>
+                    a.UserId == userId &&
+                    !a.IsCompleted &&
+                    a.WorkflowStepId == a.WorkflowInstance.CurrentStepId &&
+                    a.WorkflowInstance.EntityId == entity.ID &&
+                    a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                    a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
+                    a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                    a.WorkflowInstance.IsDeleted != true);
+
+            return !hasCurrentAssignment;
+        }
 
         bool isContractor = await (
             from userRole in context.UserRoles
@@ -31,50 +62,8 @@ public static class ContractorBarAvordEditGuard
         if (!isContractor)
             return false;
 
-        var entity = await context.BaravordUsers
-            .AsNoTracking()
-            .Where(x => x.ID == barAvordUserId && x.IsDeleted != true)
-            .Select(x => new { x.ID, x.Type, x.ParentId })
-            .FirstOrDefaultAsync();
-
-        if (entity == null)
-            return true;
-
-        if (entity.Type == NoeBarAvord.SooratVaziat)
-        {
-            if (!entity.ParentId.HasValue)
-                return true;
-
-            // Only the latest statement under a contract can be edited.
-            Guid latestStatementId = await context.BaravordUsers
-                .AsNoTracking()
-                .Where(x => x.ParentId == entity.ParentId &&
-                            x.Type == NoeBarAvord.SooratVaziat &&
-                            x.IsDeleted != true)
-                .OrderByDescending(x => x.Num)
-                .ThenByDescending(x => x.InsertDateTime)
-                .Select(x => x.ID)
-                .FirstOrDefaultAsync();
-
-            if (latestStatementId != entity.ID)
-                return true;
-
-            // Match the dashboard rule: only a completed latest projection locks editing.
-            // If no projection exists yet, the current statement is not completed.
-            bool latestProjectionIsComplete = await context.BarAvordProjectionWorkFlows
-                .AsNoTracking()
-                .Where(x => x.BarAvordUserId == entity.ID && x.IsDeleted != true)
-                .OrderByDescending(x => x.InsertDateTime)
-                .Select(x => x.IsComplete)
-                .FirstOrDefaultAsync();
-
-            return latestProjectionIsComplete;
-        }
-
         if (entity.Type == NoeBarAvord.BarAvord)
         {
-            // Once the estimate has entered the price-proposal/contract chain,
-            // it becomes historical and must no longer accept edits.
             bool hasProposalOrContract = await context.BaravordUsers
                 .AsNoTracking()
                 .AnyAsync(x => x.ParentId == entity.ID &&
@@ -85,7 +74,6 @@ public static class ContractorBarAvordEditGuard
             return hasProposalOrContract;
         }
 
-        // Proposal and contract records are not editable through historical tabs.
         return entity.Type == NoeBarAvord.PishnahadGhaimat ||
                entity.Type == NoeBarAvord.Gharardad;
     }
