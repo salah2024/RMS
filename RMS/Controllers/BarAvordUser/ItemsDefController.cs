@@ -111,7 +111,7 @@ public class ItemsDefController(
             .Select(x => new { x.Code, x.Name, x.NoeFB, x.order })
             .ToListAsync();
 
-        var chapterResults = new List<object>();
+        var chapterResults = new List<(int NoeFB, object Data)>();
         foreach (var chapter in chapters)
         {
             var estimateChapterItems = estimateFbs
@@ -240,7 +240,7 @@ public class ItemsDefController(
             if (items.Count == 0)
                 continue;
 
-            chapterResults.Add(new
+            chapterResults.Add(((int)chapter.NoeFB, (object)new
             {
                 chapter.Code,
                 chapter.Name,
@@ -253,15 +253,39 @@ public class ItemsDefController(
                 EstimateTotal = chapterEstimateTotal,
                 SooratTotal = chapterSooratTotal,
                 Items = items
-            });
+            }));
         }
+
+        // هر فهرست بها مستقل نمایش داده می‌شود؛ وجود آن در یکی از دو نسخه برای نمایش کافی است.
+        var fehrestNames = new Dictionary<int, string>
+        {
+            [22] = "فهرست بهای راهداری",
+            [11] = "فهرست بهای ابنیه",
+            [21] = "فهرست بهای راه و باند",
+            [13] = "فهرست بهای برقی",
+            [12] = "فهرست بهای مکانیکی",
+            [16] = "فهرست بهای مرمت"
+        };
+
+        var fehrestResults = chapterResults
+            .GroupBy(x => x.NoeFB)
+            .OrderBy(x => x.Key)
+            .Select(group => new
+            {
+                NoeFB = group.Key,
+                Name = fehrestNames.TryGetValue(group.Key, out var name)
+                    ? name
+                    : $"فهرست بها ({group.Key})",
+                Chapters = group.Select(x => x.Data).ToList()
+            })
+            .ToList();
 
         return Json(new
         {
             success = true,
             sooratName = soorat.Name,
             estimateName = initialEstimate.Name,
-            chapters = chapterResults
+            fehrests = fehrestResults
         });
     }
 }
