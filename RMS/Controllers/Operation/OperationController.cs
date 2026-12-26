@@ -186,6 +186,7 @@ public class OperationController(ApplicationDbContext context) : Controller
                 .Where(x => x.ParentId == contract.ID &&
                             x.Type == NoeBarAvord.SooratVaziat &&
                             x.Num == currentEntity.Num &&
+                            x.Name == currentEntity.Name &&
                             x.Year == currentEntity.Year &&
                             x.FromDate == currentEntity.FromDate &&
                             x.ToDate == currentEntity.ToDate &&
