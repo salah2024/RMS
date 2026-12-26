@@ -86,10 +86,8 @@
     border-top:3px solid #7f8e9b;
 }
 </style>
-<h4>مغایرت صورت وضعیت با برآورد اولیه</h4>
 <div class="comparison-toolbar">
-<span>صورت وضعیت: <b id="itemsDefSooratName">-</b></span>
-<span>برآورد اولیه: <b id="itemsDefEstimateName">-</b></span>
+<span id="itemsDefTitle">-</span>
 </div>
 <div class="status-legend">
 <span><i class="legend-box" style="background:#eee4e4"></i> دارای مغایرت</span>
@@ -118,8 +116,7 @@ const cell=value=>'<td class="numeric">'+number(value)+'</td>';
 if(!id){$('#itemsDefMessage').text('ابتدا یک صورت وضعیت را از فهرست انتخاب کنید.');return;}
 $.get('/ItemsDef/GetComparison',{barAvordUserId:id}).done(function(result){
 if(!result||!result.success){$('#itemsDefMessage').text(result?.message||'اطلاعاتی برای مقایسه یافت نشد.');return;}
-$('#itemsDefSooratName').text(result.sooratName||'-');
-$('#itemsDefEstimateName').text(result.estimateName||'-');
+$('#itemsDefTitle').text((result.sooratName||'صورت وضعیت')+'، پروژه '+(result.estimateName||'-'));
 let html='';
 let chapterIndex=0;
 (result.fehrests||[]).forEach((fehrest,fehrestIndex)=>{
