@@ -916,6 +916,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 version.ToDate,
                 version.VersionNo,
                 version.InsertDateTime,
+                assignment.AssignDate,
                 assignment.UserId,
                 UserName = assignment.User.FullName
             }
@@ -924,8 +925,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         var holderRoleTitles = new Dictionary<string, string>();
         foreach (var holderUserId in activeHolderRows.Select(x => x.UserId).Distinct())
         {
-            var roles = await _userManager.GetRolesAsync(
-                await _userManager.FindByIdAsync(holderUserId));
+            var holderUser = await _userManager.FindByIdAsync(holderUserId);
+            if (holderUser == null) continue;
+            var roles = await _userManager.GetRolesAsync(holderUser);
             var roleTitle = roles.FirstOrDefault()?.ToLowerInvariant() switch
             {
                 "peymankar" => "پیمانکار",
