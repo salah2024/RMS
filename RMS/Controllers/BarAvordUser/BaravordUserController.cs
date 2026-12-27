@@ -939,7 +939,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             holderRoleTitles[holderUserId] = roleTitle ?? "";
         }
 
-        string? GetCurrentHolderText(dynamic item)
+        var currentHolderByBuId = new Dictionary<Guid, string>();
+        foreach (var item in activeItems.Concat(historyItems))
         {
             var holder = activeHolderRows
                 .Where(x => x.ParentId == item.contractId
@@ -952,11 +953,11 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 .ThenByDescending(x => x.InsertDateTime)
                 .FirstOrDefault();
 
-            if (holder == null) return null;
+            if (holder == null) continue;
             var roleTitle = holderRoleTitles.TryGetValue(holder.UserId, out var role)
                 ? role
                 : "";
-            return string.IsNullOrWhiteSpace(roleTitle)
+            currentHolderByBuId[item.buId] = string.IsNullOrWhiteSpace(roleTitle)
                 ? holder.UserName
                 : $"{holder.UserName} ({roleTitle})";
         }
@@ -1079,7 +1080,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             item.workflowStepTitle,
             item.canAct,
             item.isHistory,
-            currentHolderText = GetCurrentHolderText(item),
+            currentHolderText = currentHolderByBuId.TryGetValue(item.buId, out var holderText) ? holderText : null,
             amount = amounts.TryGetValue(item.buId, out var amount) ? amount : 0m
         });
 
