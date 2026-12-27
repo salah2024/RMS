@@ -474,7 +474,8 @@ function renderTableFosoul(data) {
 		</tr>
 		`);
 
-        mainRow.on('click', function (e) {
+        // رویداد باز/بسته شدن فقط روی ردیف اصلی فصل باشد؛ نه ردیف جزئیات.
+        mainRow.first().on('click', function (e) {
 
             if ($(e.target).closest('[id^="barAvordContainer-"]').length > 0) {
                 return;
