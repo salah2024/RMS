@@ -654,15 +654,18 @@
                         textAlign: 'center',
                         lineHeight: '1.35'
                     }).append(
-                        $('<span>').text(item.title || '')
+                        $('<span>').text(
+                            (item.ownerName || item.title || '') +
+                            (item.personRole ? ' (' + item.personRole + ')' : '')
+                        )
                     );
 
-                    if (item.personRole) {
+                    if (item.companyName) {
                         $tab.append(
-                            $('<small>').text(item.personRole).css({
-                                fontSize: '11px',
+                            $('<small>').text(item.companyName).css({
+                                fontSize: '10px',
                                 fontWeight: 'normal',
-                                color: '#777',
+                                color: '#888',
                                 marginTop: '2px'
                             })
                         );
