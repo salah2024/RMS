@@ -431,6 +431,68 @@ function SaveInTable(btn) {
 }
 ////////////
 
+
+function showSooratVaziatCopySourceModal(onConfirm) {
+    var modalId = "SooratVaziatCopySourceModal";
+    $("#" + modalId).remove();
+
+    var modalHtml = `
+        <div class="modal fade" id="${modalId}" tabindex="-1" role="dialog" aria-hidden="true" dir="rtl">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">انتخاب مبنای ایجاد صورت‌وضعیت جدید</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>صورت‌وضعیت قبلی در گردش تأیید و ارجاع قرار دارد. مشخص کنید اطلاعات صورت‌وضعیت جدید از کدام نسخه کپی شود:</p>
+                        <div class="form-check mb-2">
+                            <label class="form-check-label">
+                                <input class="form-check-input" type="radio" name="SooratVaziatCopySource" value="contractor">
+                                آخرین نسخه ثبت‌شده توسط پیمانکار
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <label class="form-check-label">
+                                <input class="form-check-input" type="radio" name="SooratVaziatCopySource" value="workflow">
+                                آخرین نسخه تغییر‌یافته توسط کاربران تأییدکننده (نسخه فعلی گردش)
+                            </label>
+                        </div>
+                        <div class="text-danger small mt-2" id="SooratVaziatCopySourceError" style="display:none">لطفاً یکی از گزینه‌ها را انتخاب کنید.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">انصراف</button>
+                        <button type="button" class="btn btn-primary" id="SooratVaziatCopySourceConfirm">تأیید و ادامه</button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    $("body").append(modalHtml);
+
+    var $modal = $("#" + modalId);
+    $modal.modal("show");
+    $modal.find("#SooratVaziatCopySourceConfirm").on("click", function () {
+        var selectedSource = $modal.find('input[name="SooratVaziatCopySource"]:checked').val();
+        if (!selectedSource) {
+            $modal.find("#SooratVaziatCopySourceError").show();
+            return;
+        }
+        $modal.modal("hide");
+        onConfirm(selectedSource);
+    });
+    $modal.on("hidden.bs.modal", function () {
+        if (!$modal.data("confirmed")) {
+            onConfirm(null);
+        }
+        $modal.remove();
+    });
+    $modal.find("#SooratVaziatCopySourceConfirm").on("click", function () {
+        if ($modal.find('input[name="SooratVaziatCopySource"]:checked').val()) {
+            $modal.data("confirmed", true);
+        }
+    });
+}
+
 function SaveInTableSooratVaziat(btn, buId, copySource) {
     var $button = $(btn);
     $button.prop('disabled', true);
@@ -463,12 +525,13 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
         dataType: "json",
         success: function (response) {
             if (response && response.needCopySource) {
-                var useWorkflow = window.confirm(
-                    "صورت‌وضعیت قبلی در گردش تأیید و ارجاع است.\n\n" +
-                    "برای کپی از آخرین نسخه تغییر یافته کاربران تأییدکننده، تأیید را انتخاب کنید.\n" +
-                    "برای کپی از آخرین نسخه خود پیمانکار، لغو را انتخاب کنید."
-                );
-                SaveInTableSooratVaziat(btn, buId, useWorkflow ? "workflow" : "contractor");
+                showSooratVaziatCopySourceModal(function (selectedSource) {
+                    if (selectedSource) {
+                        SaveInTableSooratVaziat(btn, buId, selectedSource);
+                    } else {
+                        $button.prop('disabled', false);
+                    }
+                });
                 return;
             }
 
