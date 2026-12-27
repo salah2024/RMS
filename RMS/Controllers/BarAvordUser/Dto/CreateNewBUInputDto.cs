@@ -19,6 +19,7 @@ namespace RMS.Controllers.BarAvordUser.Dto
         public Guid buId { get; set; }
         public string? FromDate { get; set;  }
         public string? ToDate { get; set; }
+        public string? CopySource { get; set; }
     }
 
     public class UpdateSooratVaziatDto
