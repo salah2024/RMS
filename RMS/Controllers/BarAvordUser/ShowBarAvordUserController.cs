@@ -32,6 +32,34 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
 
         string chapterCode = request.ShomarehFasl?.Trim() ?? string.Empty;
 
+        // در صورت انتخاب صورت‌وضعیت، مقدار برآورد اولیه از قرارداد والد خوانده می‌شود.
+        var initialEstimateQuantityByItem = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var selectedBarAvordUser = await _context.BaravordUsers
+            .AsNoTracking()
+            .Where(x => x.ID == request.BarAvordUserId)
+            .Select(x => new { x.Type, x.ParentId })
+            .FirstOrDefaultAsync();
+
+        if (selectedBarAvordUser?.Type == NoeBarAvord.SooratVaziat &&
+            selectedBarAvordUser.ParentId.HasValue)
+        {
+            var initialEstimateRows = await _context.FBs
+                .AsNoTracking()
+                .Where(x => x.BarAvordId == selectedBarAvordUser.ParentId.Value &&
+                    x.NoeFBId == NoeFBId &&
+                    x.Shomareh.StartsWith(chapterCode))
+                .Select(x => new { x.Shomareh, x.SumRizMetre })
+                .ToListAsync();
+
+            foreach (var estimateRow in initialEstimateRows)
+            {
+                var estimateQuantity = estimateRow.SumRizMetre ?? 0m;
+                initialEstimateQuantityByItem[estimateRow.Shomareh.Trim()] = estimateQuantity;
+                if (estimateRow.Shomareh.Length >= 6)
+                    initialEstimateQuantityByItem.TryAdd(estimateRow.Shomareh[..6], estimateQuantity);
+            }
+        }
+
         // فقط جایگزینی‌هایی را دریافت می‌کنیم که شماره قدیم یا جدیدشان به فصل جاری مربوط است.
         // هر دو حالت لازم‌اند؛ ممکن است یک آیتم از فصل دیگری به این فصل منتقل شده باشد.
         List<clsFehrestBahaItemsReplace> lstFBItemReplaces = await _context.FehrestBahaItemsReplaces
@@ -222,6 +250,10 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
             Vahed = x.fehrest.Vahed,
             FBId = x.fbItem?.ID,
             Meghdar = x.fbItem?.SumRizMetre ?? 0m,
+            MeghdarBaravordAvalieh = initialEstimateQuantityByItem.TryGetValue(
+                x.fehrest.ShomarehMain.Trim(), out var initialEstimateQuantity)
+                    ? initialEstimateQuantity
+                    : 0m,
             RizMetre = new List<ViewUserBarAvordOutPutRizMetreDto>(),
             ItemsFields = new List<ItemsFieldForUserBarAvordOutPutDto>()
         }).ToList();
@@ -243,6 +275,10 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
                 FBId = fb.ID,
                 ItemZarib = fb.ItemZarib,
                 Meghdar = fb.SumRizMetre ?? 0m,
+                MeghdarBaravordAvalieh = initialEstimateQuantityByItem.TryGetValue(
+                    fb.Shomareh.Trim(), out var initialEstimateQuantity)
+                        ? initialEstimateQuantity
+                        : 0m,
                 RizMetre = new List<ViewUserBarAvordOutPutRizMetreDto>(),
                 ItemsFields = new List<ItemsFieldForUserBarAvordOutPutDto>()
             }).ToList();
