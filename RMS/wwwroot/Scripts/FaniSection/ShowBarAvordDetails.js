@@ -79,6 +79,15 @@ function endBarAvordButtonWait(button) {
 
         const rizId = `riz-${ItemId}-${index}`;
         const clickableClass = 'clickable-row table-active';
+        const initialQuantity = Number(item.meghdarBaravordAvalieh ?? 0);
+        const currentQuantity = Number(item.meghdar ?? 0);
+        const hasQuantityDiscrepancy = showInitialEstimateQuantity &&
+            Number.isFinite(initialQuantity) && Number.isFinite(currentQuantity) &&
+            Math.abs(currentQuantity - initialQuantity) > 0.0005;
+        if (hasQuantityDiscrepancy) {
+            $('#fosoul-row-' + ItemId).addClass('soorat-vaziat-has-discrepancy')
+                .attr('style', 'background-color:#ffe0b2 !important;');
+        }
         const BahayeKol = parseFloat(item.bahayeKol);
         const BahayeKolFix = BahayeKol.toFixed(0);
         BahayeVahedNew = item.bahayeVahedNew;
@@ -128,7 +137,7 @@ function endBarAvordButtonWait(button) {
         }
 
         const mainRow = $(`
-        <tr id="rowFasl-${rizId}" class="main-row ${clickableClass}" data-riz-id="${rizId}" style="cursor: pointer;">
+        <tr id="rowFasl-${rizId}" class="main-row ${clickableClass} ${hasQuantityDiscrepancy ? 'soorat-vaziat-item-discrepancy' : ''}" data-riz-id="${rizId}" style="cursor: pointer;${hasQuantityDiscrepancy ? 'background-color:#fff0d6 !important;' : ''}">
         <td style="text-align:center;width:5%">${strStar}</td>
         <td style="text-align:center;width:7%">  ${stritemFbShomareh}</td>
         <td style="word-break: break-word; white-space: normal;text-align:right;width:${showInitialEstimateQuantity ? '36%' : '46%'}">${toPersianDigits(item.sharh)}</td>
