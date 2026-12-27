@@ -612,9 +612,8 @@ function endBarAvordButtonWait(button) {
 
     markRenderPerf('eventBinding');
     const chapterAnimationStartedAt = window.performance.now();
-    $(`#${ItemId}`).stop(true, true).slideDown(200, function () {
-        const clickStartedAt = window.__showBarAvordClickStartedAt;
-    });
+    // نمایش نرم جدول آیتم‌های فصل، بدون انباشته شدن صف انیمیشن‌ها
+    $(`#${ItemId}`).stop(true, true).slideDown(280, 'swing');
 
     $('.clickable-row').off('click').on('click', function (e) {
 
@@ -629,40 +628,18 @@ function endBarAvordButtonWait(button) {
 
 
 
-        // بسته کردن بقیه
-        $('.riz-row').not(rizRow).slideUp(200);
+        const container = rizRow.closest('[id^="barAvordContainer-"]');
+        const previousScrollTop = container.length ? container.scrollTop() : 0;
 
-        // باز یا بسته کردن این یکی
-        rizRow.slideToggle(200);
-
-        txtSharh = rizRow.find('#txtSharh');
-        txtSharh.focus();
-
-        setTimeout(() => {
-            const container = rizRow.closest('[id^="barAvordContainer-"]');
-
-            const containerTop = container.scrollTop();
-            const containerHeight = container.height();
-            const containerBottom = containerTop + containerHeight;
-
-            const rowTop = rizRow.position().top + containerTop;
-            const rowBottom = rowTop + rizRow.outerHeight(true);
-
-            // اگر پایین ردیف دیده نمی‌شود → اسکرول به اندازه لازم
-            if (rowBottom > containerBottom) {
-                container.stop().animate({
-                    scrollTop: containerTop + (rowBottom - containerBottom) + 20
-                }, 300);
+        // بستن سایر ریزمتره‌ها و باز/بسته کردن مورد انتخاب‌شده با انیمیشن نرم
+        $('.riz-row').not(rizRow).stop(true, true).slideUp(240, 'swing');
+        rizRow.stop(true, true).slideToggle(280, 'swing', function () {
+            // باز شدن جدول نباید اسکرول را به ردیف ورودی انتهایی منتقل کند.
+            // فوکوس خودکار روی txtSharh نیز حذف شده، چون باعث پرش صفحه به انتهای جدول می‌شد.
+            if (container.length) {
+                container.scrollTop(previousScrollTop);
             }
-
-            // اگر بالای ردیف رفته بالا (حالت نادر)
-            else if (rowTop < containerTop) {
-                container.stop().animate({
-                    scrollTop: rowTop - 20
-                }, 300);
-            }
-
-        }, 0);
+        });
 
 
     });
