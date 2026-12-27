@@ -155,12 +155,19 @@ public class OperationController(ApplicationDbContext context) : Controller
 
         var tabs = new List<object>();
 
-        async Task<string> GetTabOwnerDisplayAsync(Guid ownerId)
+        async Task<(string OwnerName, string PersonRole, string CompanyName)> GetTabOwnerDisplayAsync(Guid ownerId)
         {
             string ownerIdText = ownerId.ToString();
             var owner = await _context.Users.AsNoTracking()
                 .Where(x => x.Id == ownerIdText)
-                .Select(x => new { x.FullName, x.UserName })
+                .Select(x => new
+                {
+                    x.FullName,
+                    x.UserName,
+                    CompanyName = x.UserDetail != null && x.UserDetail.Company != null
+                        ? x.UserDetail.Company.CompanyName
+                        : ""
+                })
                 .FirstOrDefaultAsync();
 
             var roleNames = await (
@@ -185,14 +192,12 @@ public class OperationController(ApplicationDbContext context) : Controller
                 ? owner.FullName
                 : owner?.UserName ?? "کاربر";
 
-            return roleTitles.Count > 0
-                ? displayName + " (" + string.Join("، ", roleTitles) + ")"
-                : displayName;
+            return (displayName, string.Join("، ", roleTitles), owner?.CompanyName ?? "");
         }
 
-        if (isWorkflowParticipant)
+        if (currentEntity.Type == NoeBarAvord.SooratVaziat && contract != null)
         {
-            // تمام نسخه‌های همین صورت‌وضعیت در قرارداد پیدا می‌شوند.
+            // برای یک صورت‌وضعیت فقط نسخه‌های همان صورت‌وضعیت نمایش داده می‌شوند.
             // UserInserter هر نسخه، مالک نسخه قبلی را مشخص می‌کند.
             // Num در تمام کپی‌های یک صورت‌وضعیت ثابت می‌ماند و VersionNo
             // ترتیب واقعی نسخه‌های ایجادشده در گردش را مشخص می‌کند.
@@ -214,7 +219,7 @@ public class OperationController(ApplicationDbContext context) : Controller
 
             foreach (var version in versions)
             {
-                string ownerCaption = await GetTabOwnerDisplayAsync(version.UserId);
+                var ownerDisplay = await GetTabOwnerDisplayAsync(version.UserId);
                 bool isActiveEditableVersion =
                     version.ID == currentEntity.ID &&
                     await ContractorBarAvordEditGuard.IsReadOnlyAsync(
@@ -224,7 +229,9 @@ public class OperationController(ApplicationDbContext context) : Controller
                 {
                     id = version.ID,
                     title = version.Name,
-                    personRole = ownerCaption,
+                    ownerName = ownerDisplay.OwnerName,
+                    personRole = ownerDisplay.PersonRole,
+                    companyName = ownerDisplay.CompanyName,
                     year = version.Year,
                     type = version.Type.ToString(),
                     noeFBs = version.NoeFBs,
