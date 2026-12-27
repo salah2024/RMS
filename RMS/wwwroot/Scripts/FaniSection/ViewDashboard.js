@@ -921,8 +921,12 @@ function ViewAssignedSooratVaziat() {
 
                 var actions;
                 if (item.canAct === false) {
-                    actions = '<a href="javascript:void(0)" onclick="OpenSubmittedSooratVaziat(this)"><i class="fa fa-eye"></i> مشاهده</a>' +
-                        discrepancyAction;
+                    // پس از ارجاع مجدد، عملیات نسخه قبلی حذف و دارنده فعلی گردش نمایش داده می‌شود.
+                    actions = item.currentHolderText
+                        ? '<span class="text-muted" title="در حال حاضر صورت‌وضعیت نزد این شخص است">' +
+                            $('<div>').text(item.currentHolderText).html() + '</span>'
+                        : '<a href="javascript:void(0)" onclick="OpenSubmittedSooratVaziat(this)"><i class="fa fa-eye"></i> مشاهده</a>' +
+                            discrepancyAction;
                 } else {
                     actions = '<a href="javascript:void(0)" onclick="OpenWorkflow(\'' + item.buId + '\')"><i class="fa fa-eye"></i> مشاهده</a>' +
                         discrepancyAction +
