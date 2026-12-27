@@ -882,18 +882,76 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             .OrderByDescending(x => x.buInsertDate)
             .ToList();
 
-        // مبلغ نهایی هر صورت‌وضعیت با همان موتور محاسبه‌ای که در نمایش صورت‌وضعیت پیمانکار استفاده می‌شود.
+        // برای پیمانکار، مبلغ باید از آخرین نسخه زنجیره گردش خوانده شود؛
+        // ممکن است آخرین نسخه اکنون نزد ناظر یا مشاور باشد.
+        bool isContractor = await _userManager.IsInRoleAsync(currentUser, "peymankar");
+
+        var calculationTargetIds = new Dictionary<Guid, Guid>();
+        if (isContractor && items.Count > 0)
+        {
+            var parentIds = items.Select(x => x.contractId).Where(x => x.HasValue)
+                .Select(x => x.Value).Distinct().ToList();
+            var statementNumbers = items.Select(x => x.buNum).Distinct().ToList();
+
+            var versions = await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.Type == NoeBarAvord.SooratVaziat
+                    && x.IsDeleted != true
+                    && x.ParentId.HasValue
+                    && parentIds.Contains(x.ParentId.Value)
+                    && statementNumbers.Contains(x.Num))
+                .Select(x => new
+                {
+                    x.ID,
+                    x.ParentId,
+                    x.Num,
+                    x.Name,
+                    x.VersionNo,
+                    x.InsertDateTime
+                })
+                .ToListAsync();
+
+            foreach (var item in items)
+            {
+                var latestVersion = versions
+                    .Where(x => x.ParentId == item.contractId
+                        && x.Num == item.buNum
+                        && x.Name == item.buName)
+                    .OrderByDescending(x => x.VersionNo)
+                    .ThenByDescending(x => x.InsertDateTime)
+                    .FirstOrDefault();
+
+                calculationTargetIds[item.buId] = latestVersion?.ID ?? item.buId;
+            }
+        }
+        else
+        {
+            foreach (var item in items)
+                calculationTargetIds[item.buId] = item.buId;
+        }
+
+        // هر نسخه هدف فقط یک بار محاسبه می‌شود؛ مبلغ همان نسخه برای ردیف قابل‌نمایش استفاده می‌شود.
+        var calculatedAmounts = new Dictionary<Guid, decimal>();
         var amounts = new Dictionary<Guid, decimal>();
         foreach (var item in items)
         {
-            var calculation = await RizMetreCommon.fnCalculateBarAvord(
-                new CalculateBarAvordDto
-                {
-                    BarAvordId = item.buId,
-                    Year = item.buYear
-                }, _context);
+            var targetId = calculationTargetIds.TryGetValue(item.buId, out var selectedId)
+                ? selectedId
+                : item.buId;
 
-            amounts[item.buId] = calculation?.JameFaslKolInZarib ?? 0m;
+            if (!calculatedAmounts.TryGetValue(targetId, out var amount))
+            {
+                var calculation = await RizMetreCommon.fnCalculateBarAvord(
+                    new CalculateBarAvordDto
+                    {
+                        BarAvordId = targetId,
+                        Year = item.buYear
+                    }, _context);
+
+                amount = calculation?.JameFaslKolInZarib ?? 0m;
+                calculatedAmounts[targetId] = amount;
+            }
+
+            amounts[item.buId] = amount;
         }
 
         var resultItems = items.Select(item => new
