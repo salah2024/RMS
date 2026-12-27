@@ -1712,9 +1712,18 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             {
                 var receiverRoles = await _userManager.GetRolesAsync(lastActiveAssignment.User);
                 var receiverRole = receiverRoles.FirstOrDefault();
-                lastReceiverText = string.IsNullOrWhiteSpace(receiverRole)
+                var roleTitle = receiverRole?.ToLowerInvariant() switch
+                {
+                    "peymankar" => "پیمانکار",
+                    "karfarma" => "کارفرما",
+                    "moshaver" => "مشاور",
+                    "nazer" => "ناظر",
+                    "karshenasm" => "کارشناس میراث",
+                    _ => receiverRole
+                };
+                lastReceiverText = string.IsNullOrWhiteSpace(roleTitle)
                     ? lastActiveAssignment.User.FullName
-                    : $"{lastActiveAssignment.User.FullName} ({receiverRole})";
+                    : $"{lastActiveAssignment.User.FullName} ({roleTitle})";
             }
 
             return new JsonResult(new
