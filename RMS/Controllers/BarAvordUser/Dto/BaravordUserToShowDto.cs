@@ -52,5 +52,6 @@ public class SVToShowDto
     public ResultCalculateBarAvordDto CalculateBarAvord { get; set;  }
     public decimal Amount { get; set; }
     public bool CanEdit { get; set; }
+    public string? CurrentHolderText { get; set; }
 
 }
