@@ -876,6 +876,91 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             })
             .ToListAsync();
 
+        // برای ردیف‌های تاریخچه، آخرین گیرنده‌ای را پیدا کن که نسخه جاری همین صورت‌وضعیت اکنون نزد اوست.
+        // این اطلاعات برای همه نقش‌ها لازم است، نه فقط پیمانکار.
+        var relevantContractIds = activeItems.Concat(historyItems)
+            .Select(x => x.contractId)
+            .Where(x => x.HasValue)
+            .Select(x => x.Value)
+            .Distinct()
+            .ToList();
+        var relevantStatementNumbers = activeItems.Concat(historyItems)
+            .Select(x => x.buNum)
+            .Distinct()
+            .ToList();
+
+        var activeHolderRows = await (
+            from assignment in _context.WorkflowAssignments.AsNoTracking()
+            join workflow in _context.WorkflowInstances.AsNoTracking()
+                on assignment.WorkflowInstanceId equals workflow.ID
+            join version in _context.BaravordUsers.AsNoTracking()
+                on workflow.EntityId equals version.ID
+            where !assignment.IsCompleted
+                && assignment.WorkflowStepId == workflow.CurrentStepId
+                && workflow.Status == WorkflowInstanceStatus.Running
+                && workflow.IsDeleted != true
+                && workflow.Workflow.proccesType == ProccesType.SooratVaziat
+                && version.Type == NoeBarAvord.SooratVaziat
+                && version.IsDeleted != true
+                && version.ParentId.HasValue
+                && relevantContractIds.Contains(version.ParentId.Value)
+                && relevantStatementNumbers.Contains(version.Num)
+            select new
+            {
+                version.ID,
+                version.ParentId,
+                version.Num,
+                version.Name,
+                version.Year,
+                version.FromDate,
+                version.ToDate,
+                version.VersionNo,
+                version.InsertDateTime,
+                assignment.UserId,
+                UserName = assignment.User.FullName
+            }
+        ).ToListAsync();
+
+        var holderRoleTitles = new Dictionary<string, string>();
+        foreach (var holderUserId in activeHolderRows.Select(x => x.UserId).Distinct())
+        {
+            var roles = await _userManager.GetRolesAsync(
+                await _userManager.FindByIdAsync(holderUserId));
+            var roleTitle = roles.FirstOrDefault()?.ToLowerInvariant() switch
+            {
+                "peymankar" => "پیمانکار",
+                "karfarma" => "کارفرما",
+                "moshaver" => "مشاور",
+                "nazer" => "ناظر",
+                "karshenasm" => "کارشناس میراث",
+                "admin" => "مدیر سیستم",
+                var role => role
+            };
+            holderRoleTitles[holderUserId] = roleTitle ?? "";
+        }
+
+        string? GetCurrentHolderText(dynamic item)
+        {
+            var holder = activeHolderRows
+                .Where(x => x.ParentId == item.contractId
+                    && x.Num == item.buNum
+                    && x.Name == item.buName
+                    && x.Year == item.buYear
+                    && x.FromDate == item.fromDate
+                    && x.ToDate == item.toDate)
+                .OrderByDescending(x => x.VersionNo)
+                .ThenByDescending(x => x.InsertDateTime)
+                .FirstOrDefault();
+
+            if (holder == null) return null;
+            var roleTitle = holderRoleTitles.TryGetValue(holder.UserId, out var role)
+                ? role
+                : "";
+            return string.IsNullOrWhiteSpace(roleTitle)
+                ? holder.UserName
+                : $"{holder.UserName} ({roleTitle})";
+        }
+
         var activeIds = activeItems.Select(x => x.buId).ToHashSet();
         var items = activeItems
             .Concat(historyItems.Where(x => !activeIds.Contains(x.buId)))
@@ -994,6 +1079,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             item.workflowStepTitle,
             item.canAct,
             item.isHistory,
+            currentHolderText = GetCurrentHolderText(item),
             amount = amounts.TryGetValue(item.buId, out var amount) ? amount : 0m
         });
 
