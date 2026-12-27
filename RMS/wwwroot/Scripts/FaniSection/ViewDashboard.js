@@ -431,79 +431,72 @@ function SaveInTable(btn) {
 }
 ////////////
 
-function SaveInTableSooratVaziat(btn, buId) {
-
-
-    $(btn).attr('disabled', true);
-    // پیدا کردن ردیف والد
-    var $row = $(btn).closest("tr");
-
+function SaveInTableSooratVaziat(btn, buId, copySource) {
+    var $button = $(btn);
+    $button.prop('disabled', true);
+    var $row = $button.closest("tr");
     var Title = $('#drdSooratVaziatTitle-' + buId + ' option:selected').text();
-    FromDate = $('#SooratVaziatFromDate-' + buId).val();
-    ToDate = $('#SooratVaziatToDate-' + buId).val();
+    var FromDate = $('#SooratVaziatFromDate-' + buId).val();
+    var ToDate = $('#SooratVaziatToDate-' + buId).val();
 
-    FromDateEn = convertPersianToEnglish(FromDate);
-    ToDateEn = convertPersianToEnglish(ToDate);
-
-    // --- اعتبارسنجی ---
-    if (Title === "") {
+    if (!Title) {
         toastr.warning("عنوان وارد نشده است");
+        $button.prop('disabled', false);
         return;
     }
 
-    NoeFB = $("#HDFNoeFB").val();
-    Year = $("#HDFYear").val();
-
-    // --- ساخت آبجکت نهایی برای ارسال به سرور ---
     var vardata = {
         buId: buId,
         Title: Title,
-        Year: Year,
+        Year: $('#HDFYear').val(),
         Type: 4,
-        UserName: "salah",
-        FromDate: FromDateEn,
-        ToDate: ToDateEn
+        FromDate: convertPersianToEnglish(FromDate),
+        ToDate: convertPersianToEnglish(ToDate),
+        CopySource: copySource || null
     };
 
-    // --- فراخوانی AJAX ---
     $.ajax({
         type: "POST",
         url: "/BaravordUser/CreateNewSooratVaziat",
         data: JSON.stringify(vardata),
         contentType: "application/json; charset=utf-8",
         dataType: "json",
-
         success: function (response) {
-            let info = response.split("_");
-
-            if (info[0] === "OK") {
-
-                toastr.success("درج با موفقیت انجام شد");
-
-                // مقادیر برگشتی
-                $("#HDFID").val(info[1]);
-                $("#HDFBAType").val(info[2]);
-
-                // پاک کردن مقادیر ردیف
-                $row.find("input").val("");
-
-                goToBarAvord(Title);
+            if (response && response.needCopySource) {
+                var useWorkflow = window.confirm(
+                    "صورت‌وضعیت قبلی در گردش تأیید و ارجاع است.\n\n" +
+                    "برای کپی از آخرین نسخه تغییر یافته کاربران تأییدکننده، تأیید را انتخاب کنید.\n" +
+                    "برای کپی از آخرین نسخه خود پیمانکار، لغو را انتخاب کنید."
+                );
+                SaveInTableSooratVaziat(btn, buId, useWorkflow ? "workflow" : "contractor");
+                return;
             }
-            else if (info[0] === "NOK") {
-                toastr.info("دسترسی نامعتبر");
-            }
-            else {
-                toastr.error("خطا در درج");
+
+            if (typeof response === "string") {
+                var info = response.split("_");
+                if (info[0] === "OK") {
+                    toastr.success("صورت‌وضعیت جدید با موفقیت ایجاد شد.");
+                    $("#HDFID").val(info[1]);
+                    $("#HDFBAType").val(info[2]);
+                    $row.find("input").val("");
+                    goToBarAvord(Title);
+                } else {
+                    toastr.error(info[0] === "NOK" ? "دسترسی نامعتبر" : "خطا در ایجاد صورت‌وضعیت");
+                    $button.prop('disabled', false);
+                }
+            } else {
+                toastr.error(response && response.message ? response.message : "ایجاد صورت‌وضعیت انجام نشد.");
+                $button.prop('disabled', false);
             }
         },
-
-        error: function () {
-            toastr.error("خطا در ارتباط با سرور");
-            btn.removeAttr('disabled', true);
+        error: function (xhr) {
+            toastr.error(xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : "خطا در ارتباط با سرور");
+            $button.prop('disabled', false);
         }
     });
 }
-////////////
 function CreateBarAvordClick() {
     //FillNoeFB();
     $('#aCreateBarAvord').click();
