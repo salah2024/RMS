@@ -42,7 +42,7 @@ function endBarAvordButtonWait(button) {
 				<tr style="background-color: #aa87ff;">
 					<th style="width: 5🔄%;text-align:center;color: #3a007a;font-size: 12px;">*</th>
 					<th style="width: 7%;text-align:center;color: #3a007a;font-size: 12px;">شماره فهرست بها</th>
-					<th style="width: 46%;color: #3a007a;font-size: 16px;">شرح فهرست بها</th>
+					<th style="width: ${showInitialEstimateQuantity ? '36%' : '46%'};color: #3a007a;font-size: 16px;">شرح فهرست بها</th>
 					<th style="width: 8%;text-align:center;color: #3a007a;font-size: 12px;">واحد</th>
 					<th style="width: 7%;text-align:center;color: #3a007a;font-size: 12px;">بهای واحد</th>
 					<th style="width: 10%;text-align:center;color: #3a007a;font-size: 12px;">
@@ -131,7 +131,7 @@ function endBarAvordButtonWait(button) {
         <tr id="rowFasl-${rizId}" class="main-row ${clickableClass}" data-riz-id="${rizId}" style="cursor: pointer;">
         <td style="text-align:center;width:5%">${strStar}</td>
         <td style="text-align:center;width:7%">  ${stritemFbShomareh}</td>
-        <td style="word-break: break-word; white-space: normal;text-align:right;width:46%">${toPersianDigits(item.sharh)}</td>
+        <td style="word-break: break-word; white-space: normal;text-align:right;width:${showInitialEstimateQuantity ? '36%' : '46%'}">${toPersianDigits(item.sharh)}</td>
         <td style="text-align:center;width:8%">${item.vahed}</td>
         <td style="text-align:center;width:7%;padding:0px">${bahayeVahedInput}</td>
         <td style="text-align:center;width:10%"><span id="meghdarFasl_${item.itemFbShomareh}">${formatNumber(item.meghdar)}</span></td>
