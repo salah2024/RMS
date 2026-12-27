@@ -423,7 +423,7 @@ function renderTableFosoul(data) {
 
 
         const mainRow = $(`
-		<tr id="fosoul-row-${item.id}" class="${rowClass}" style="${style}">
+		<tr class="${rowClass}" style="${style}">
         <td style="display:none" id="tdFaslAli-${item.id}">${FaslAsli}</td>
 		<td style="display:none">${item.id}</td>
 		<td style="text-align:right;width: 40%;">
