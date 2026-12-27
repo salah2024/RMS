@@ -32,9 +32,12 @@
 #itemsDefPage .item-level-header{background:#e2eaf1}
 #itemsDefPage .riz-level-header{background:#e8e4d8}
 #itemsDefPage .status-changed{color:#814d4d;font-weight:800}
-#itemsDefPage tr.item-row.exceeds{background:#ffe0b2!important;color:#704000!important;box-shadow:inset -4px 0 0 #ef8c00}
-#itemsDefPage tr.item-row.exceeds:hover{background:#ffd18a!important}
-#itemsDefPage tr.riz-row.exceeds{background:#ffe0b2!important;color:#704000!important;box-shadow:inset -4px 0 0 #ef8c00}
+#itemsDefPage .comparison-table tbody tr.item-row.exceeds > td,
+#itemsDefPage .comparison-table tbody tr.riz-row.exceeds > td{background:#ffe0b2!important;color:#704000!important;}
+#itemsDefPage .comparison-table tbody tr.item-row.exceeds,
+#itemsDefPage .comparison-table tbody tr.riz-row.exceeds{box-shadow:inset -4px 0 0 #ef8c00;}
+#itemsDefPage .comparison-table tbody tr.item-row.exceeds:hover > td,
+#itemsDefPage .comparison-table tbody tr.riz-row.exceeds:hover > td{background:#ffd18a!important;}
 #itemsDefPage .status-same{color:#59636d;font-weight:700}
 #itemsDefPage .muted{color:#89929b}
 #itemsDefPage .comparison-table tbody td.numeric{font-size:10px;text-align:center;white-space:nowrap;font-family:Vazirmatn,IRANSansX,Tahoma,sans-serif;font-weight:500;letter-spacing:0}
@@ -96,8 +99,8 @@
 <div class="table-wrap" id="itemsDefTableWrap" style="display:none">
 <table class="comparison-table">
 <thead><tr>
-<th style="width:9%">شماره</th><th>شرح</th><th></th><th>مقدار برآورد</th><th>مقدار صورت وضعیت</th>
-<th>بهای واحد (ريال)</th><th>بهای کل برآورد (ریال)</th><th>بهای کل صورت وضعیت (ریال)</th><th style="width:8%">وضعیت</th>
+<th style="width:9%">شماره</th><th>شرح</th><th></th><th>مقدار مصوب</th><th>مقدار صورت وضعیت</th>
+<th>بهای واحد (ريال)</th><th>بهای کل مصوب (ریال)</th><th>بهای کل صورت وضعیت (ریال)</th><th style="width:8%">وضعیت</th>
 </tr></thead>
 <tbody id="itemsDefBody"></tbody>
 </table>
@@ -126,7 +129,7 @@ html+='<tr class="chapter-row" data-chapter-toggle="'+chapterId+'" data-open="tr
 cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+'<td class="numeric muted"></td>'+
 cell(chapter.estimateTotal)+cell(chapter.sooratTotal)+'<td>'+status(chapter.changed)+'</td></tr>';
 html+='<tr class="level-header item-level-header" data-chapter="'+chapterId+'"><td>شماره آیتم</td><td>شرح آیتم</td><td></td>'+
-'<td>مقدار برآورد</td><td>مقدار صورت وضعیت</td><td>بهای واحد</td><td>بهای کل برآورد</td><td>بهای کل صورت وضعیت</td><td></td></tr>';
+'<td>مقدار مصوب</td><td>مقدار صورت وضعیت</td><td>بهای واحد</td><td>بهای کل مصوب</td><td>بهای کل صورت وضعیت</td><td></td></tr>';
 (chapter.items||[]).forEach((item,itemIndex)=>{
 const itemId=chapterId+'-it-'+itemIndex;
 const itemExceeds=Number(item.sooratQuantity||0)>Number(item.estimateQuantity||0);
