@@ -492,18 +492,17 @@ function renderTableFosoul(data) {
             const detailRow = $(`#${rowId}`);
             var faslAsli = item.faslAsli;
 
-            // اگر باز است → ببند
+            // باز و بسته شدن نرم ردیف جزئیات فصل؛ انیمیشن‌های قبلی متوقف می‌شوند
             if (detailRow.is(':visible')) {
-                detailRow.hide();
+                detailRow.stop(true, true).slideUp(280, 'swing');
             } else {
-                // بستن همه ردیف‌های جزئیات
-                $('#fosoulTable tr[id]').not(detailRow).hide();
+                // بستن سایر فصل‌های باز با همان انیمیشن
+                $('#fosoulTable tr[id]').not(detailRow).stop(true, true).slideUp(240, 'swing');
 
-                // باز کردن ردیف انتخاب‌شده
+                // باز کردن ردیف انتخاب‌شده؛ محتوای داخلی پس از دریافت داده نمایش داده می‌شود
                 window.__showBarAvordClickStartedAt = window.performance.now();
-               
-                detailRow.show();
-               
+                detailRow.stop(true, true).show();
+
                 GetBarAvord(item.id, item.code, item.faslName, faslAsli);
             }
         });
