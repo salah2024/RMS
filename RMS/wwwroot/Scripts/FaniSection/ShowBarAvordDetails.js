@@ -66,6 +66,16 @@ function endBarAvordButtonWait(button) {
     const tbody = table.find('tbody');
     markRenderPerf('tableShellBuild');
 
+    // رنگ سلول‌ها را مستقیماً تنظیم می‌کنیم؛ کلاس table-active با لایه سایه
+    // می‌تواند background خود tr را بپوشاند.
+    const applyDiscrepancyRowColor = function (row, color) {
+        if (!row) return;
+        Array.from(row.cells).forEach(function (cell) {
+            cell.style.setProperty('background-color', color, 'important');
+            cell.style.setProperty('box-shadow', 'none', 'important');
+        });
+    };
+
     var index = 0;
     data.forEach((item) => {
 
@@ -87,8 +97,12 @@ function endBarAvordButtonWait(button) {
 
         if (hasQuantityDiscrepancy) {
             // ردیف جزئیات فصل id دارد؛ ردیف اصلی بلافاصله قبل از آن است.
-            // به ردیف اصلی فصل id اضافه نمی‌کنیم تا منطق باز/بسته شدن فصل‌ها مختل نشود.
-            $('#' + ItemId).prev('tr').css('background-color', '#ffe0b2');
+            // از getElementById استفاده می‌کنیم تا شناسه‌های عددی/Guid نیز بدون مشکل پیدا شوند.
+            const chapterDetailRow = document.getElementById(String(ItemId));
+            applyDiscrepancyRowColor(
+                chapterDetailRow ? chapterDetailRow.previousElementSibling : null,
+                '#ffe0b2'
+            );
         }
         const BahayeKol = parseFloat(item.bahayeKol);
         const BahayeKolFix = BahayeKol.toFixed(0);
@@ -139,7 +153,7 @@ function endBarAvordButtonWait(button) {
         }
 
         const mainRow = $(`
-        <tr id="rowFasl-${rizId}" class="main-row ${clickableClass}${hasQuantityDiscrepancy ? ' soorat-vaziat-item-discrepancy' : ''}" data-riz-id="${rizId}" style="cursor: pointer;${hasQuantityDiscrepancy ? 'background-color:#fff0d6;' : ''}">
+        <tr id="rowFasl-${rizId}" class="main-row ${clickableClass}${hasQuantityDiscrepancy ? ' soorat-vaziat-item-discrepancy' : ''}" data-riz-id="${rizId}" style="cursor: pointer;">
         <td style="text-align:center;width:5%">${strStar}</td>
         <td style="text-align:center;width:7%">  ${stritemFbShomareh}</td>
         <td style="word-break: break-word; white-space: normal;text-align:right;width:${showInitialEstimateQuantity ? '36%' : '46%'}">${toPersianDigits(item.sharh)}</td>
@@ -342,6 +356,10 @@ function endBarAvordButtonWait(button) {
 				</td>
 			</tr>
 		`);
+
+        if (hasQuantityDiscrepancy) {
+            applyDiscrepancyRowColor(mainRow[0], '#fff0d6');
+        }
 
         tbody.append(mainRow);
 
