@@ -464,9 +464,11 @@ function renderTableFosoul(data) {
         </td>
         </tr>
 		<tr id="${item.id}" style="display:none">
-			<td colspan="7">
+			<td colspan="7" style="padding:0">
+                <div class="chapter-detail-panel" style="display:none;overflow:hidden;">
 				<div id="barAvordContainer-${item.id}" style="overflow:auto;">
                     
+				</div>
                 </div>
 			</td>
 		</tr>
@@ -492,17 +494,24 @@ function renderTableFosoul(data) {
             const detailRow = $(`#${rowId}`);
             var faslAsli = item.faslAsli;
 
-            // باز و بسته شدن نرم ردیف جزئیات فصل؛ انیمیشن‌های قبلی متوقف می‌شوند
+            const chapterPanel = detailRow.find('.chapter-detail-panel');
+
             if (detailRow.is(':visible')) {
-                detailRow.stop(true, true).slideUp(280, 'swing');
+                // انیمیت کردن div داخل سلول، نه خود tr؛ انیمیشن روی ردیف جدول روان اجرا نمی‌شود.
+                chapterPanel.stop(true, false).slideUp(320, 'swing', function () {
+                    detailRow.hide();
+                });
             } else {
-                // بستن سایر فصل‌های باز با همان انیمیشن
-                $('#fosoulTable tr[id]').not(detailRow).stop(true, true).slideUp(240, 'swing');
+                $('#fosoulTable tr[id]').not(detailRow).each(function () {
+                    const otherRow = $(this);
+                    otherRow.find('.chapter-detail-panel').stop(true, false).slideUp(260, 'swing', function () {
+                        otherRow.hide();
+                    });
+                });
 
-                // باز کردن ردیف انتخاب‌شده؛ محتوای داخلی پس از دریافت داده نمایش داده می‌شود
                 window.__showBarAvordClickStartedAt = window.performance.now();
-                detailRow.stop(true, true).show();
-
+                detailRow.show();
+                chapterPanel.stop(true, false).hide();
                 GetBarAvord(item.id, item.code, item.faslName, faslAsli);
             }
         });
