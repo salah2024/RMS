@@ -510,7 +510,8 @@ function renderTableFosoul(data) {
                     });
                 });
 
-                window.__showBarAvordClickStartedAt = window.performance.now();
+                // موقعیت فعلی صفحه پیش از بارگذاری محتوای حجیم فصل ذخیره می‌شود.
+                window.__showBarAvordScrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
                 detailRow.show();
                 chapterPanel.stop(true, false).hide();
                 GetBarAvord(item.id, item.code, item.faslName, faslAsli);
