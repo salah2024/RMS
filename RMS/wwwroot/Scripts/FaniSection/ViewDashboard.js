@@ -437,45 +437,44 @@ function showSooratVaziatCopySourceModal(onConfirm, lastReceiverText) {
     $("#" + modalId).remove();
 
     var modalHtml = `
-        <div class="modal fade" id="${modalId}" tabindex="-1" role="dialog" aria-hidden="true" dir="rtl">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <div class="modal-header" style="padding:16px 24px;">
-                        <h5 class="modal-title">انتخاب مبنای ایجاد صورت‌وضعیت جدید</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
-                    </div>
-                    <div class="modal-body" style="padding:20px 28px;">
-                        <p style="margin-bottom:18px; line-height:1.9;">صورت‌وضعیت قبلی در گردش تأیید و ارجاع قرار دارد. مشخص کنید اطلاعات صورت‌وضعیت جدید از کدام نسخه کپی شود:</p>
-                        <div class="form-check mb-3" style="padding-right:12px;">
-                            <label class="form-check-label" style="line-height:1.9;">
-                                <input class="form-check-input" type="radio" name="SooratVaziatCopySource" value="contractor">
-                                آخرین نسخه ثبت‌شده توسط پیمانکار
-                            </label>
-                        </div>
-                        <div class="form-check" style="padding-right:12px;">
-                            <label class="form-check-label" style="line-height:1.9;">
-                                <input class="form-check-input" type="radio" name="SooratVaziatCopySource" value="workflow">
-                                آخرین نسخه تغییر‌یافته در اختیار ${lastReceiverText || "کاربر جاری گردش"}
-                            </label>
-                        </div>
-                        <div class="text-danger small mt-2" id="SooratVaziatCopySourceError" style="display:none">لطفاً یکی از گزینه‌ها را انتخاب کنید.</div>
-                    </div>
-                    <div class="modal-footer" style="padding:14px 24px; gap:8px;">
-                        <button type="button" class="btn btn-primary" id="SooratVaziatCopySourceConfirm" style="background-color:#064f9e;border-color:#064f9e;font-weight:600;">تأیید و ادامه</button>
-                        <button type="button" class="btn btn-secondary" id="SooratVaziatCopySourceCancel" data-dismiss="modal" style="background-color:#555f69;border-color:#555f69;color:#fff;font-weight:600;">انصراف</button>
-                    </div>
+        <div id="${modalId}" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="SooratVaziatCopySourceTitle"
+             style="position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55);">
+            <div style="width:100%;max-width:560px;background:#fff;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden;color:#252525;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid #e5e5e5;">
+                    <h5 id="SooratVaziatCopySourceTitle" style="margin:0;font-size:18px;font-weight:700;">انتخاب مبنای ایجاد صورت‌وضعیت جدید</h5>
+                    <button type="button" id="SooratVaziatCopySourceClose" aria-label="بستن" style="border:0;background:transparent;font-size:26px;line-height:1;cursor:pointer;color:#555;">&times;</button>
+                </div>
+                <div style="padding:20px 28px;">
+                    <p style="margin:0 0 18px;line-height:1.9;">صورت‌وضعیت قبلی در گردش تأیید و ارجاع قرار دارد. مشخص کنید اطلاعات صورت‌وضعیت جدید از کدام نسخه کپی شود:</p>
+                    <label style="display:flex;align-items:flex-start;gap:9px;margin:0 0 16px;line-height:1.9;cursor:pointer;">
+                        <input type="radio" name="SooratVaziatCopySource" value="contractor" style="margin-top:7px;">
+                        <span>آخرین نسخه ثبت‌شده توسط پیمانکار</span>
+                    </label>
+                    <label style="display:flex;align-items:flex-start;gap:9px;margin:0;line-height:1.9;cursor:pointer;">
+                        <input type="radio" name="SooratVaziatCopySource" value="workflow" style="margin-top:7px;">
+                        <span id="SooratVaziatWorkflowSourceText"></span>
+                    </label>
+                    <div id="SooratVaziatCopySourceError" style="display:none;color:#c62828;font-size:13px;margin-top:12px;">لطفاً یکی از گزینه‌ها را انتخاب کنید.</div>
+                </div>
+                <div style="display:flex;justify-content:flex-start;gap:8px;padding:14px 24px;border-top:1px solid #e5e5e5;">
+                    <button type="button" id="SooratVaziatCopySourceConfirm" style="background:#064f9e;border:1px solid #064f9e;color:#fff;border-radius:4px;padding:9px 18px;font-weight:600;cursor:pointer;">تأیید و ادامه</button>
+                    <button type="button" id="SooratVaziatCopySourceCancel" style="background:#555f69;border:1px solid #555f69;color:#fff;border-radius:4px;padding:9px 18px;font-weight:600;cursor:pointer;">انصراف</button>
                 </div>
             </div>
         </div>`;
     $("body").append(modalHtml);
 
     var $modal = $("#" + modalId);
+    $modal.find("#SooratVaziatWorkflowSourceText")
+        .text("آخرین نسخه تغییر‌یافته در اختیار " + (lastReceiverText || "کاربر جاری گردش"));
+
     var completed = false;
 
     function finish(selectedSource) {
         if (completed) return;
         completed = true;
-        onConfirm(selectedSource);
+        $modal.remove();
+        if (typeof onConfirm === "function") onConfirm(selectedSource);
     }
 
     $modal.find("#SooratVaziatCopySourceConfirm").on("click", function () {
@@ -485,22 +484,13 @@ function showSooratVaziatCopySourceModal(onConfirm, lastReceiverText) {
             return;
         }
         finish(selectedSource);
-        $modal.modal("hide");
     });
 
-    $modal.find("#SooratVaziatCopySourceCancel").on("click", function (e) {
-        e.preventDefault();
+    $modal.find("#SooratVaziatCopySourceCancel, #SooratVaziatCopySourceClose").on("click", function () {
         finish(null);
-        $modal.modal("hide");
     });
-
-    $modal.on("hidden.bs.modal", function () {
-        finish(null);
-        $modal.remove();
-    });
-
-    $modal.modal({ backdrop: "static", keyboard: false, show: true });
 }
+
 function SaveInTableSooratVaziat(btn, buId, copySource) {
     var $button = $(btn);
     $button.prop('disabled', true);
