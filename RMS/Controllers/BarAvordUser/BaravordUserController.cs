@@ -1696,10 +1696,32 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
         if (activeWorkflowSourceId.HasValue && string.IsNullOrWhiteSpace(request.CopySource))
         {
+            var lastActiveAssignment = await _context.WorkflowAssignments
+                .Where(a => a.WorkflowInstance.EntityId == activeWorkflowSourceId.Value &&
+                            a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                            a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                            a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
+                            a.WorkflowStepId == a.WorkflowInstance.CurrentStepId &&
+                            !a.IsCompleted)
+                .Include(a => a.User)
+                .OrderByDescending(a => a.AssignDate)
+                .FirstOrDefaultAsync();
+
+            string lastReceiverText = "کاربر جاری گردش";
+            if (lastActiveAssignment?.User != null)
+            {
+                var receiverRoles = await _userManager.GetRolesAsync(lastActiveAssignment.User);
+                var receiverRole = receiverRoles.FirstOrDefault();
+                lastReceiverText = string.IsNullOrWhiteSpace(receiverRole)
+                    ? lastActiveAssignment.User.FullName
+                    : $"{lastActiveAssignment.User.FullName} ({receiverRole})";
+            }
+
             return new JsonResult(new
             {
                 success = false,
                 needCopySource = true,
+                lastReceiverText,
                 message = "صورت‌وضعیت قبلی در گردش تأیید و ارجاع است. مبنای کپی را انتخاب کنید."
             });
         }
