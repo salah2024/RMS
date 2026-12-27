@@ -119,7 +119,8 @@
 						 $('#HDFYear').val(viewBag.year);
 						 $('#HDFBAType').val(viewBag.baType);
 
-						 $('#spanProjectTitle').html(response.title);
+						 window.contractorProjectTitle = response.title || '';
+			 $('#spanProjectTitle').text(window.contractorProjectTitle);
 
 							let str = "";
 							let selectedId = null;
@@ -203,7 +204,11 @@
         $('#HDFBarAvordUserID').val(item.id);
         $('#HDFYear').val(item.year);
         $('#HDFBAType').val(item.type);
-        $('#spanProjectTitle').html($('<div/>').text(item.title || '').html());
+        var pageTitle = item.title || '';
+        if (item.type === 'SooratVaziat' && window.contractorProjectTitle) {
+            pageTitle += ' - ' + window.contractorProjectTitle;
+        }
+        $('#spanProjectTitle').text(pageTitle);
 
         var map = { '22': 22, '11': 11, '21': 21, '13': 13, '12': 12, '16': 16, '232': 22, '233': 11, '234': 21, '235': 13, '236': 12, '237': 16 };
         var radios = '';
