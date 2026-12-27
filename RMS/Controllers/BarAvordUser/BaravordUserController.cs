@@ -1069,6 +1069,32 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                           .FirstOrDefault()
                               }).OrderBy(x => x.BUNum).ToListAsync();
 
+        // آخرین نسخه‌ای که واقعاً در گردش فعال قرار دارد؛ این نسخه ممکن است متعلق به گیرنده باشد.
+        var activeWorkflowVersions = await (
+            from assignment in _context.WorkflowAssignments.AsNoTracking()
+            join workflow in _context.WorkflowInstances.AsNoTracking()
+                on assignment.WorkflowInstanceId equals workflow.ID
+            join version in _context.BaravordUsers.AsNoTracking()
+                on workflow.EntityId equals version.ID
+            where !assignment.IsCompleted
+                && assignment.WorkflowStepId == workflow.CurrentStepId
+                && workflow.Status == WorkflowInstanceStatus.Running
+                && workflow.IsDeleted != true
+                && workflow.Workflow.proccesType == ProccesType.SooratVaziat
+                && version.ParentId == BaravordId
+                && version.Type == NoeBarAvord.SooratVaziat
+                && version.IsDeleted != true
+            select new
+            {
+                version.ID,
+                version.Num,
+                version.Name,
+                version.Year,
+                version.VersionNo,
+                version.InsertDateTime
+            }
+        ).Distinct().ToListAsync();
+
         List<ResultCalculateBarAvordDto> lstCalBA = new List<ResultCalculateBarAvordDto>();
 
         foreach (var item in barAvord)
@@ -1122,10 +1148,18 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 item.BUInsertDateSolar = SolarDate.ConvertMiladiToPersion(item.BUInsertDate.Value);
             }
 
+            // پیمانکار مبلغ را از نسخه‌ای می‌گیرد که هم‌اکنون در گردش به آن ارجاع شده است.
+            // اگر گردش فعالی وجود نداشته باشد، نسخه متعلق به خود پیمانکار مبنا خواهد بود.
+            var activeVersion = activeWorkflowVersions
+                .Where(x => x.Num == item.BUNum && x.Name == item.BUName)
+                .OrderByDescending(x => x.VersionNo)
+                .ThenByDescending(x => x.InsertDateTime)
+                .FirstOrDefault();
+
             CalculateBarAvordDto calculateBarAvordAll = new CalculateBarAvordDto
             {
-                BarAvordId = item.BUId,
-                Year = item.BUYear
+                BarAvordId = activeVersion?.ID ?? item.BUId,
+                Year = activeVersion?.Year ?? item.BUYear
             };
             ResultCalculateBarAvordDto culateBarAvordAll = await RizMetreCommon.fnCalculateBarAvord(calculateBarAvordAll, _context);
 
