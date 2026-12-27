@@ -282,8 +282,9 @@ function endBarAvordButtonWait(button) {
 
 
         const detailRow = $(`
-			<tr id="${rizId}" class="riz-row" style="display: none;">
-				<td colspan="${showInitialEstimateQuantity ? 9 : 8}">
+			<tr id="${rizId}" class="riz-row" style="display:none;">
+				<td colspan="${showInitialEstimateQuantity ? 9 : 8}" style="padding:0">
+                    <div class="riz-detail-panel" style="display:none;overflow:hidden;">
 					<table class="table table-sm table-bordered mb-0">
 						<thead style="width:100%">
 							<tr style="background-color: #c1b9e7;">
@@ -353,6 +354,7 @@ function endBarAvordButtonWait(button) {
 							${rizRowsHtml}
 						</tbody>
 					</table>
+                    </div>
 				</td>
 			</tr>
 		`);
@@ -612,8 +614,11 @@ function endBarAvordButtonWait(button) {
 
     markRenderPerf('eventBinding');
     const chapterAnimationStartedAt = window.performance.now();
-    // نمایش نرم جدول آیتم‌های فصل، بدون انباشته شدن صف انیمیشن‌ها
-    $(`#${ItemId}`).stop(true, true).slideDown(280, 'swing');
+    // ردیف جدول باید table-row باقی بماند؛ فقط پنل داخلی ارتفاع‌گیری انیمیشنی دارد.
+    const $chapterRow = $(`#${ItemId}`);
+    const $chapterPanel = $chapterRow.find('.chapter-detail-panel');
+    $chapterRow.show();
+    $chapterPanel.stop(true, false).hide().slideDown(320, 'swing');
 
     $('.clickable-row').off('click').on('click', function (e) {
 
@@ -628,18 +633,24 @@ function endBarAvordButtonWait(button) {
 
 
 
-        const container = rizRow.closest('[id^="barAvordContainer-"]');
-        const previousScrollTop = container.length ? container.scrollTop() : 0;
+        const itemPanel = rizRow.find('.riz-detail-panel');
 
-        // بستن سایر ریزمتره‌ها و باز/بسته کردن مورد انتخاب‌شده با انیمیشن نرم
-        $('.riz-row').not(rizRow).stop(true, true).slideUp(240, 'swing');
-        rizRow.stop(true, true).slideToggle(280, 'swing', function () {
-            // باز شدن جدول نباید اسکرول را به ردیف ورودی انتهایی منتقل کند.
-            // فوکوس خودکار روی txtSharh نیز حذف شده، چون باعث پرش صفحه به انتهای جدول می‌شد.
-            if (container.length) {
-                container.scrollTop(previousScrollTop);
-            }
+        // انیمیشن روی div داخلی اجرا می‌شود؛ slide روی tr در جدول باعث پرش و حرکت ناهماهنگ است.
+        $('.riz-row').not(rizRow).each(function () {
+            const otherRow = $(this);
+            otherRow.find('.riz-detail-panel').stop(true, false).slideUp(240, 'swing', function () {
+                otherRow.hide();
+            });
         });
+
+        if (rizRow.is(':visible') && itemPanel.is(':visible')) {
+            itemPanel.stop(true, false).slideUp(280, 'swing', function () {
+                rizRow.hide();
+            });
+        } else {
+            rizRow.show();
+            itemPanel.stop(true, false).hide().slideDown(320, 'swing');
+        }
 
 
     });
