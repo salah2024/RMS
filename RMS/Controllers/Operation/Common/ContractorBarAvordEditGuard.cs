@@ -7,8 +7,8 @@ namespace RMS.Controllers.Operation.Common;
 
 public static class ContractorBarAvordEditGuard
 {
-    // صورت‌وضعیت فقط برای کاربری قابل ویرایش است که Assignment فعالِ
-    // مرحله جاری گردش را روی همان نسخه در اختیار دارد.
+    // صورت‌وضعیت پیش‌نویس تا پیش از شروع گردش برای پیمانکارِ مالک قابل ویرایش است.
+    // پس از شروع گردش، فقط دارنده Assignment فعالِ مرحله جاری حق ویرایش دارد.
     public static async Task<bool> IsReadOnlyAsync(
         ApplicationDbContext context,
         ClaimsPrincipal user,
@@ -21,19 +21,39 @@ public static class ContractorBarAvordEditGuard
         var entity = await context.BaravordUsers
             .AsNoTracking()
             .Where(x => x.ID == barAvordUserId && x.IsDeleted != true)
-            .Select(x => new { x.ID, x.Type, x.ParentId })
+            .Select(x => new { x.ID, x.Type, x.ParentId, x.UserId })
             .FirstOrDefaultAsync();
 
         if (entity == null)
             return true;
 
-        // برخلاف مالکیت رکورد، فقط وضعیت فعال گردش تعیین‌کننده حق ویرایش است.
-        // با ارجاع، Assignment شخص قبلی تکمیل و Assignment گیرنده فعال می‌شود.
+        bool isContractor = await (
+            from userRole in context.UserRoles
+            join role in context.Roles on userRole.RoleId equals role.Id
+            where userRole.UserId == userId &&
+                  (role.NormalizedName == "PEYMANKAR" ||
+                   role.Name == "peymankar" ||
+                   role.Name == "پیمانکار")
+            select userRole.UserId
+        ).AnyAsync();
+
         if (entity.Type == NoeBarAvord.SooratVaziat)
         {
-            if (!entity.ParentId.HasValue)
-                return true;
+            // صورت‌وضعیت تازه ایجادشده هنوز وارد گردش نشده است؛
+            // در این وضعیت مالک پیمانکار باید بتواند در فهرست بها و دستیار کار کند.
+            bool hasStartedWorkflow = await context.WorkflowInstances
+                .AsNoTracking()
+                .AnyAsync(w =>
+                    w.EntityId == entity.ID &&
+                    w.EntityType == nameof(clsBaravordUser) &&
+                    w.Workflow.proccesType == ProccesType.SooratVaziat &&
+                    w.IsDeleted != true);
 
+            if (!hasStartedWorkflow)
+                return !(isContractor && entity.UserId.ToString() == userId);
+
+            // پس از شروع گردش، مالکیت به‌تنهایی مجوز ویرایش نیست؛
+            // فقط کاربری که Assignment فعال مرحله جاری را دارد می‌تواند ویرایش کند.
             bool hasCurrentAssignment = await context.WorkflowAssignments
                 .AsNoTracking()
                 .AnyAsync(a =>
@@ -48,16 +68,6 @@ public static class ContractorBarAvordEditGuard
 
             return !hasCurrentAssignment;
         }
-
-        bool isContractor = await (
-            from userRole in context.UserRoles
-            join role in context.Roles on userRole.RoleId equals role.Id
-            where userRole.UserId == userId &&
-                  (role.NormalizedName == "PEYMANKAR" ||
-                   role.Name == "peymankar" ||
-                   role.Name == "پیمانکار")
-            select userRole.UserId
-        ).AnyAsync();
 
         if (!isContractor)
             return false;
