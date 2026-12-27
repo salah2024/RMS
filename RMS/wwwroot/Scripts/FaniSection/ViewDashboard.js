@@ -976,10 +976,20 @@ function ViewAssignedSooratVaziat() {
                 var amountText = Number(item.amount || 0).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
                 $("<td>").css("text-align", "right").text(amountText).appendTo($child);
                 $("<td>").css("text-align", "right").text(toPersianDigits(item.buYear || "")).appendTo($child);
-                $("<td>", { class: "action-cell" }).css("text-align", "right").html(
-                    '<div class="action-menu"><button class="action-btn" type="button"><i class="fa fa-cogs"></i></button>' +
-                    '<div class="action-dropdown">' + actions + '</div></div>'
-                ).appendTo($child);
+                var $actionCell = $("<td>", { class: "action-cell" }).css("text-align", "right");
+                if (item.canAct === false && item.currentHolderText) {
+                    // برای نسخه‌های ارسال‌شده، آیکن عملیات کاملاً حذف و فقط دارنده فعلی نمایش داده می‌شود.
+                    $("<span>", {
+                        class: "text-muted",
+                        title: "در حال حاضر صورت‌وضعیت نزد این شخص است"
+                    }).text(item.currentHolderText).appendTo($actionCell);
+                } else {
+                    $actionCell.html(
+                        '<div class="action-menu"><button class="action-btn" type="button"><i class="fa fa-cogs"></i></button>' +
+                        '<div class="action-dropdown">' + actions + '</div></div>'
+                    );
+                }
+                $actionCell.appendTo($child);
 
                 $child.css("cursor", "pointer").on("dblclick", function () {
                     $("#HDFID, #HDFBarAvordUserID").val(item.buId);
