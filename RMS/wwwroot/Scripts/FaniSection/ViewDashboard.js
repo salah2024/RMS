@@ -432,7 +432,7 @@ function SaveInTable(btn) {
 ////////////
 
 
-function showSooratVaziatCopySourceModal(onConfirm) {
+function showSooratVaziatCopySourceModal(onConfirm, lastReceiverText) {
     var modalId = "SooratVaziatCopySourceModal";
     $("#" + modalId).remove();
 
@@ -455,14 +455,14 @@ function showSooratVaziatCopySourceModal(onConfirm) {
                         <div class="form-check" style="padding-right:12px;">
                             <label class="form-check-label" style="line-height:1.9;">
                                 <input class="form-check-input" type="radio" name="SooratVaziatCopySource" value="workflow">
-                                آخرین نسخه تغییر‌یافته توسط کاربران تأییدکننده (نسخه فعلی گردش)
+                                آخرین نسخه تغییر‌یافته در اختیار ${lastReceiverText || "کاربر جاری گردش"}
                             </label>
                         </div>
                         <div class="text-danger small mt-2" id="SooratVaziatCopySourceError" style="display:none">لطفاً یکی از گزینه‌ها را انتخاب کنید.</div>
                     </div>
                     <div class="modal-footer" style="padding:14px 24px; gap:8px;">
-                        <button type="button" class="btn btn-primary" id="SooratVaziatCopySourceConfirm">تأیید و ادامه</button>
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">انصراف</button>
+                        <button type="button" class="btn btn-primary" id="SooratVaziatCopySourceConfirm" style="background-color:#064f9e;border-color:#064f9e;font-weight:600;">تأیید و ادامه</button>
+                        <button type="button" class="btn btn-secondary" id="SooratVaziatCopySourceCancel" data-dismiss="modal" style="background-color:#555f69;border-color:#555f69;color:#fff;font-weight:600;">انصراف</button>
                     </div>
                 </div>
             </div>
@@ -470,29 +470,37 @@ function showSooratVaziatCopySourceModal(onConfirm) {
     $("body").append(modalHtml);
 
     var $modal = $("#" + modalId);
-    $modal.modal("show");
+    var completed = false;
+
+    function finish(selectedSource) {
+        if (completed) return;
+        completed = true;
+        onConfirm(selectedSource);
+    }
+
     $modal.find("#SooratVaziatCopySourceConfirm").on("click", function () {
         var selectedSource = $modal.find('input[name="SooratVaziatCopySource"]:checked').val();
         if (!selectedSource) {
             $modal.find("#SooratVaziatCopySourceError").show();
             return;
         }
+        finish(selectedSource);
         $modal.modal("hide");
-        onConfirm(selectedSource);
     });
+
+    $modal.find("#SooratVaziatCopySourceCancel").on("click", function (e) {
+        e.preventDefault();
+        finish(null);
+        $modal.modal("hide");
+    });
+
     $modal.on("hidden.bs.modal", function () {
-        if (!$modal.data("confirmed")) {
-            onConfirm(null);
-        }
+        finish(null);
         $modal.remove();
     });
-    $modal.find("#SooratVaziatCopySourceConfirm").on("click", function () {
-        if ($modal.find('input[name="SooratVaziatCopySource"]:checked').val()) {
-            $modal.data("confirmed", true);
-        }
-    });
-}
 
+    $modal.modal({ backdrop: "static", keyboard: false, show: true });
+}
 function SaveInTableSooratVaziat(btn, buId, copySource) {
     var $button = $(btn);
     $button.prop('disabled', true);
@@ -531,7 +539,7 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
                     } else {
                         $button.prop('disabled', false);
                     }
-                });
+                }, response.lastReceiverText);
                 return;
             }
 
