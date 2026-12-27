@@ -1942,7 +1942,8 @@ function GetSooratVaziat(buId) {
             if (barAvord.length != 0) {
 
                 $.each(barAvord, function () {
-                    jameFaslKolInZarib = formatNumber($(this)[0].calculateBarAvord.jameFaslKolInZarib.toFixed(0));
+                    var statementAmount = Number($(this)[0].amount ?? $(this)[0].calculateBarAvord?.jameFaslKolInZarib ?? 0);
+                    jameFaslKolInZarib = formatNumber(statementAmount.toFixed(0));
 
                     if (parseInt(lastNum) < parseInt($(this)[0].buNum)) {
                         lastNum = parseInt($(this)[0].buNum);
