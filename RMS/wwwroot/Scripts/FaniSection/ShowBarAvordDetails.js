@@ -613,12 +613,22 @@ function endBarAvordButtonWait(button) {
 
 
     markRenderPerf('eventBinding');
-    const chapterAnimationStartedAt = window.performance.now();
-    // ردیف جدول باید table-row باقی بماند؛ فقط پنل داخلی ارتفاع‌گیری انیمیشنی دارد.
+    // انیمیشن ارتفاع (slideDown) هنگام درج جدول بزرگ باعث جابه‌جایی موقت اسکرول می‌شد.
+    // محتوا با ارتفاع نهایی و فقط با محوشدن کوتاه نمایش داده می‌شود.
     const $chapterRow = $(`#${ItemId}`);
     const $chapterPanel = $chapterRow.find('.chapter-detail-panel');
+    const chapterScrollTop = Number.isFinite(window.__showBarAvordScrollTop)
+        ? window.__showBarAvordScrollTop
+        : (window.pageYOffset || document.documentElement.scrollTop || 0);
+    const previousOverflowAnchor = document.documentElement.style.overflowAnchor;
+    document.documentElement.style.overflowAnchor = 'none';
     $chapterRow.show();
-    $chapterPanel.stop(true, false).hide().slideDown(320, 'swing');
+    $chapterPanel.stop(true, true).hide().fadeIn(180, function () {
+        // از تغییر موقعیت viewport بر اثر scroll anchoring مرورگر جلوگیری می‌شود.
+        window.scrollTo(window.pageXOffset || 0, chapterScrollTop);
+        document.documentElement.style.overflowAnchor = previousOverflowAnchor;
+        delete window.__showBarAvordScrollTop;
+    });
 
     $('.clickable-row').off('click').on('click', function (e) {
 
