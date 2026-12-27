@@ -87,6 +87,21 @@
     padding:11px 14px!important;
     border-top:3px solid #7f8e9b;
 }
+
+/* قانون نهایی رنگ مغایرت: فقط سلول‌های رکوردی که مقدار صورت‌وضعیتشان بیشتر است نارنجی شوند. */
+#itemsDefPage .comparison-table tbody > tr.item-row.exceeds > td,
+#itemsDefPage .comparison-table tbody > tr.riz-row.exceeds > td {
+    background-color: #ffe0b2 !important;
+    color: #704000 !important;
+}
+#itemsDefPage .comparison-table tbody > tr.item-row:not(.exceeds) > td {
+    background-color: #edf2f6;
+    color: #35495b;
+}
+#itemsDefPage .comparison-table tbody > tr.riz-row:not(.exceeds) > td {
+    background-color: #f8f9fa;
+    color: #4c5661;
+}
 </style>
 <div class="comparison-toolbar">
 <span id="itemsDefTitle">-</span>
