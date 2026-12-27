@@ -31,6 +31,7 @@ function endBarAvordButtonWait(button) {
     };
 
     const container = $(`#barAvordContainer-${ItemId}`);
+    const showInitialEstimateQuantity = $('#HDFBAType').val() === 'SooratVaziat';
     container.empty();
 
     markRenderPerf('containerReset');
@@ -52,6 +53,7 @@ function endBarAvordButtonWait(button) {
                       </span>      
                     </label>
                     </th>
+                    ${showInitialEstimateQuantity ? '<th style="width: 10%;text-align:center;color: #3a007a;font-size: 12px;">مقدار برآورد اولیه</th>' : ''}
                     <th style="width: 4%;text-align:center;color: #3a007a;font-size: 12px;">ضریب</th>
 					<th style="width: 10%;text-align:center;color: #3a007a;font-size: 12px;">بهای کل</th>
 					<th style="width: 3%;text-align:center;color: #3a007a;font-size: 12px;">عملیات</th>
@@ -133,6 +135,7 @@ function endBarAvordButtonWait(button) {
         <td style="text-align:center;width:8%">${item.vahed}</td>
         <td style="text-align:center;width:7%;padding:0px">${bahayeVahedInput}</td>
         <td style="text-align:center;width:10%"><span id="meghdarFasl_${item.itemFbShomareh}">${formatNumber(item.meghdar)}</span></td>
+        ${showInitialEstimateQuantity ? `<td style="text-align:center;width:10%"><span>${formatNumber(item.meghdarBaravordAvalieh ?? 0)}</span></td>` : ''}
         <td style="text-align:center;width:4%;padding:0px">${ItemZaribInput}</td>
         <td style="text-align:center;width:10%"><span id="bahayeKolFasl_${item.itemFbShomareh}">${formatNumber(BahayeKolFix)}</span></td>
         <td style="text-align:center;display:none"><span id="bahayeVahedFasl_${item.bahayeVahed}">${item.bahayeVahed}</span></td>
@@ -255,7 +258,7 @@ function endBarAvordButtonWait(button) {
 
         const detailRow = $(`
 			<tr id="${rizId}" class="riz-row" style="display: none;">
-				<td colspan="8">
+				<td colspan="${showInitialEstimateQuantity ? 9 : 8}">
 					<table class="table table-sm table-bordered mb-0">
 						<thead style="width:100%">
 							<tr style="background-color: #c1b9e7;">
