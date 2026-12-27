@@ -1164,6 +1164,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             ResultCalculateBarAvordDto culateBarAvordAll = await RizMetreCommon.fnCalculateBarAvord(calculateBarAvordAll, _context);
 
             item.CalculateBarAvord = culateBarAvordAll;
+            item.Amount = culateBarAvordAll?.JameFaslKolInZarib ?? 0m;
         }
 
         string PGhDate = "";
