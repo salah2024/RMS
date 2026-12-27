@@ -910,15 +910,36 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 })
                 .ToListAsync();
 
+            // نسخه‌ای که اکنون گردش فعال و ارجاع باز دارد، اولویت قطعی دارد.
+            var activeWorkflowVersionIds = await (
+                from assignment in _context.WorkflowAssignments.AsNoTracking()
+                join workflow in _context.WorkflowInstances.AsNoTracking()
+                    on assignment.WorkflowInstanceId equals workflow.ID
+                where !assignment.IsCompleted
+                    && assignment.WorkflowStepId == workflow.CurrentStepId
+                    && workflow.Status == WorkflowInstanceStatus.Running
+                    && workflow.IsDeleted != true
+                    && workflow.Workflow.proccesType == ProccesType.SooratVaziat
+                select workflow.EntityId
+            ).Distinct().ToListAsync();
+
             foreach (var item in items)
             {
-                var latestVersion = versions
+                var matchingVersions = versions
                     .Where(x => x.ParentId == item.contractId
                         && x.Num == item.buNum
                         && x.Name == item.buName)
+                    .ToList();
+
+                var latestVersion = matchingVersions
+                    .Where(x => activeWorkflowVersionIds.Contains(x.ID))
                     .OrderByDescending(x => x.VersionNo)
                     .ThenByDescending(x => x.InsertDateTime)
-                    .FirstOrDefault();
+                    .FirstOrDefault()
+                    ?? matchingVersions
+                        .OrderByDescending(x => x.VersionNo)
+                        .ThenByDescending(x => x.InsertDateTime)
+                        .FirstOrDefault();
 
                 calculationTargetIds[item.buId] = latestVersion?.ID ?? item.buId;
             }
