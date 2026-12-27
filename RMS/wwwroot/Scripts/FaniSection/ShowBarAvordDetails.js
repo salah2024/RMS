@@ -1944,7 +1944,7 @@ function GetCurrentRizMetreUsers(Shomareh, rizId, FBId, Code) {
 
             tbody.html(rizRowsHtml);
 
-            tbody.find('.riz-input-row #txtSharh').focus()
+            // فوکوس خودکار حذف شد تا هنگام بارگذاری ریزمتره‌ها اسکرول صفحه جابه‌جا نشود.
             //aaa= tbody.find('.riz-input-row');
             // دوباره Bind کردن دکمه حذف
             $('.btn-delete-riz').off('click').on('click', function () {
