@@ -11,6 +11,7 @@ namespace RMS.Controllers.BarAvordUser.Dto
         public string? BahayeVahed { get; set; }
         public long BahayeVahedNew { get; set; }
         public decimal Meghdar { get; set; }
+        public decimal MeghdarBaravordAvalieh { get; set; }
         public decimal BahayeKol { get; set; }
         public decimal? ItemZarib { get; set; }
         public decimal? SumRizMetre { get; set; }
