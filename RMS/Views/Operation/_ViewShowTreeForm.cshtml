@@ -730,7 +730,14 @@
         $('#HDFYear').val(item.year);
         var pageTitle = item.title || '';
         if (item.type === 'SooratVaziat' && window.contractorProjectTitle) {
-            pageTitle += ' - ' + window.contractorProjectTitle;
+            // response.title از GetViewBag به شکل «نام پروژه - نام صورت‌وضعیت» است.
+            // نام پروژه را جدا می‌کنیم تا عنوان تکراری نشود.
+            var projectName = window.contractorProjectTitle;
+            var statementSuffix = ' - ' + pageTitle;
+            if (projectName.endsWith(statementSuffix)) {
+                projectName = projectName.substring(0, projectName.length - statementSuffix.length);
+            }
+            pageTitle = projectName ? pageTitle + ' - ' + projectName : pageTitle;
         }
         $('#spanProjectTitle').text(pageTitle);
         window.contractorAssistantReadOnly = item.isEditable !== true;
