@@ -968,7 +968,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         Year = item.buYear
                     }, _context);
 
-                amount = calculation?.JameFaslKolInZarib ?? 0m;
+                amount = calculation == null ? 0m : (calculation.JameFaslKolInZarib != 0m ? calculation.JameFaslKolInZarib : calculation.JameFaslKol);
                 calculatedAmounts[targetId] = amount;
             }
 
@@ -1164,7 +1164,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             ResultCalculateBarAvordDto culateBarAvordAll = await RizMetreCommon.fnCalculateBarAvord(calculateBarAvordAll, _context);
 
             item.CalculateBarAvord = culateBarAvordAll;
-            item.Amount = culateBarAvordAll?.JameFaslKolInZarib ?? 0m;
+            item.Amount = culateBarAvordAll == null ? 0m : (culateBarAvordAll.JameFaslKolInZarib != 0m ? culateBarAvordAll.JameFaslKolInZarib : culateBarAvordAll.JameFaslKol);
         }
 
         string PGhDate = "";
