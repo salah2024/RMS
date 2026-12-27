@@ -53,7 +53,7 @@ function endBarAvordButtonWait(button) {
                       </span>      
                     </label>
                     </th>
-                    ${showInitialEstimateQuantity ? '<th style="width: 10%;text-align:center;color: #3a007a;font-size: 12px;">مقدار برآورد اولیه</th>' : ''}
+                    ${showInitialEstimateQuantity ? '<th style="width: 10%;text-align:center;color: #3a007a;font-size: 12px;">مقدار مصوب</th>' : ''}
                     <th style="width: 4%;text-align:center;color: #3a007a;font-size: 12px;">ضریب</th>
 					<th style="width: 10%;text-align:center;color: #3a007a;font-size: 12px;">بهای کل</th>
 					<th style="width: 3%;text-align:center;color: #3a007a;font-size: 12px;">عملیات</th>
@@ -72,6 +72,7 @@ function endBarAvordButtonWait(button) {
         if (!row) return;
         Array.from(row.cells).forEach(function (cell) {
             cell.style.setProperty('background-color', color, 'important');
+            cell.style.setProperty('color', '#663c00', 'important');
             cell.style.setProperty('box-shadow', 'none', 'important');
         });
     };
@@ -89,21 +90,12 @@ function endBarAvordButtonWait(button) {
 
         const rizId = `riz-${ItemId}-${index}`;
         const clickableClass = 'clickable-row table-active';
+        // مقدار خالی برآورد اولیه، صفر محسوب می‌شود؛ فقط افزایش مقدار صورت‌وضعیت رنگ می‌گیرد.
         const initialQuantity = Number(item.meghdarBaravordAvalieh ?? 0);
         const currentQuantity = Number(item.meghdar ?? 0);
         const hasQuantityDiscrepancy = showInitialEstimateQuantity &&
             Number.isFinite(initialQuantity) && Number.isFinite(currentQuantity) &&
-            Math.abs(currentQuantity - initialQuantity) > 0.0005;
-
-        if (hasQuantityDiscrepancy) {
-            // ردیف جزئیات فصل id دارد؛ ردیف اصلی بلافاصله قبل از آن است.
-            // از getElementById استفاده می‌کنیم تا شناسه‌های عددی/Guid نیز بدون مشکل پیدا شوند.
-            const chapterDetailRow = document.getElementById(String(ItemId));
-            applyDiscrepancyRowColor(
-                chapterDetailRow ? chapterDetailRow.previousElementSibling : null,
-                '#ffe0b2'
-            );
-        }
+            currentQuantity > initialQuantity;
         const BahayeKol = parseFloat(item.bahayeKol);
         const BahayeKolFix = BahayeKol.toFixed(0);
         BahayeVahedNew = item.bahayeVahedNew;
@@ -360,7 +352,7 @@ function endBarAvordButtonWait(button) {
 		`);
 
         if (hasQuantityDiscrepancy) {
-            applyDiscrepancyRowColor(mainRow[0], '#fff0d6');
+            applyDiscrepancyRowColor(mainRow[0], '#ffcc80');
         }
 
         tbody.append(mainRow);
