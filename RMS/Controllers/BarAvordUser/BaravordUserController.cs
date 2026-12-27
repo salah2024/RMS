@@ -1646,144 +1646,152 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             return new JsonResult("NOK_");
 
         var currentUser = await _userManager.GetUserAsync(User);
-        if (currentUser == null ||
-            !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
-        {
+        if (currentUser == null || !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
             return new JsonResult("NOK_");
-        }
 
         Guid currentUserId = Guid.Parse(currentUser.Id);
-
-        clsBaravordUser? contract = await _context.BaravordUsers
-            .FirstOrDefaultAsync(x =>
-                x.ID == request.buId &&
-                x.Type == NoeBarAvord.Gharardad &&
-                (x.IsDeleted == false || x.IsDeleted == null));
-
+        var contract = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
+            x.ID == request.buId && x.Type == NoeBarAvord.Gharardad &&
+            (x.IsDeleted == false || x.IsDeleted == null));
         if (contract == null)
             return new JsonResult("NOK_");
 
-        bool canAccessContract =
-            contract.UserId == currentUserId ||
+        bool canAccessContract = contract.UserId == currentUserId ||
             await _context.BaravordUserAccesses.AnyAsync(a =>
-                a.BaravordUserId == contract.ID &&
-                a.UserId == currentUser.Id &&
+                a.BaravordUserId == contract.ID && a.UserId == currentUser.Id &&
                 (a.IsDeleted == false || a.IsDeleted == null));
-
         if (!canAccessContract)
             return new JsonResult("NOK_");
 
-        var strategy = _context.Database.CreateExecutionStrategy();
+        var previous = await _context.BaravordUsers
+            .Where(x => x.UserId == currentUserId && x.Type == NoeBarAvord.SooratVaziat &&
+                        x.Year == contract.Year && x.ParentId == contract.ID && x.IsDeleted != true)
+            .OrderByDescending(x => x.Num).ThenByDescending(x => x.VersionNo)
+            .FirstOrDefaultAsync();
 
+        Guid? activeWorkflowSourceId = null;
+        if (previous != null)
+        {
+            long previousNum = previous.Num;
+            var previousVersionIds = _context.BaravordUsers
+                .Where(x => x.ParentId == contract.ID && x.Type == NoeBarAvord.SooratVaziat &&
+                            x.Num == previousNum && x.IsDeleted != true)
+                .Select(x => x.ID);
+
+            activeWorkflowSourceId = await _context.BarAvordProjectionWorkFlows
+                .Where(p => previousVersionIds.Contains(p.BarAvordUserId) &&
+                            p.proccesType == ProccesType.SooratVaziat &&
+                            !p.IsComplete && p.IsDeleted != true &&
+                            _context.WorkflowInstances.Any(w =>
+                                w.EntityId == p.BarAvordUserId &&
+                                w.EntityType == nameof(clsBaravordUser) &&
+                                w.Workflow.proccesType == ProccesType.SooratVaziat &&
+                                w.Status == WorkflowInstanceStatus.Running &&
+                                _context.WorkflowAssignments.Any(a =>
+                                    a.WorkflowInstanceId == w.ID && !a.IsCompleted)))
+                .OrderByDescending(p => p.InsertDateTime)
+                .Select(p => (Guid?)p.BarAvordUserId)
+                .FirstOrDefaultAsync();
+        }
+
+        if (activeWorkflowSourceId.HasValue && string.IsNullOrWhiteSpace(request.CopySource))
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                needCopySource = true,
+                message = "صورت‌وضعیت قبلی در گردش تأیید و ارجاع است. مبنای کپی را انتخاب کنید."
+            });
+        }
+
+        if (request.CopySource != null &&
+            request.CopySource != "contractor" && request.CopySource != "workflow")
+            return new JsonResult(new { success = false, message = "مبنای کپی نامعتبر است." });
+
+        if (request.CopySource == "workflow" && !activeWorkflowSourceId.HasValue)
+            return new JsonResult(new { success = false, message = "نسخه‌ای در گردش فعال برای کپی وجود ندارد." });
+
+        var strategy = _context.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
             try
             {
-                        long lastNum = await _context.BaravordUsers
-                            .Where(x =>
-                                x.UserId == currentUserId &&
-                                x.Type == NoeBarAvord.SooratVaziat &&
-                                x.Year == contract.Year &&
-                                x.ParentId == contract.ID)
-                            .MaxAsync(x => (long?)x.Num) ?? 0;
-            
-                        clsBaravordUser baravordUserNew = new clsBaravordUser
-                        {
-                            ID = Guid.NewGuid(),
-                            Num = lastNum + 1,
-                            VersionNo = 1,
-                            Name = request.Title.Trim(),
-                            Year = contract.Year,
-                            NoeFBs = contract.NoeFBs,
-                            UserId = currentUserId,
-                            Type = NoeBarAvord.SooratVaziat,
-                            InsertDateTime = DateTime.Now,
-                            ParentId = contract.ID,
-                            FromDate = request.FromDate,
-                            ToDate = request.ToDate
-                        };
-            
-                        _context.BaravordUsers.Add(baravordUserNew);
-            
-                        // کپی تمام آیتم‌های اصلی قرارداد به‌صورت Entity مستقل؛ ریزمتره‌ها کپی نمی‌شوند.
-                        List<clsFB> contractFBs = await _context.FBs
-                            .AsNoTracking()
-                            .Where(x => x.BarAvordId == contract.ID)
-                            .ToListAsync();
-            
-                        foreach (var item in contractFBs)
-                        {
-                            _context.FBs.Add(new clsFB
-                            {
-                                ID = Guid.NewGuid(),
-                                BarAvordId = baravordUserNew.ID,
-                                NoeFBId = item.NoeFBId,
-                                Shomareh = item.Shomareh,
-                                BahayeVahedZarib = item.BahayeVahedZarib,
-                                ItemZarib = null,
-                                BahayeVahedSharh = item.BahayeVahedSharh,
-                                BahayeVahedNew = item.BahayeVahedNew,
-                                SumRizMetre = null
-                            });
-                        }
-            
-                        // کپی آیتم‌های ستاره‌دار به‌صورت Entity مستقل؛ ریزمتره‌های ستاره‌دار کپی نمی‌شوند.
-                        List<clsItemFBStar> contractFBStars = await _context.ItemFBStars
-                            .AsNoTracking()
-                            .Where(x => x.BaravordId == contract.ID)
-                            .ToListAsync();
-            
-                        foreach (var item in contractFBStars)
-                        {
-                            _context.ItemFBStars.Add(new clsItemFBStar
-                            {
-                                ID = Guid.NewGuid(),
-                                BaravordId = baravordUserNew.ID,
-                                NoeFBId = item.NoeFBId,
-                                Shomareh = item.Shomareh,
-                                BahayeVahed = item.BahayeVahed,
-                                VahedId = item.VahedId,
-                                Sharh = item.Sharh,
-                                blnKharidTajhizat = item.blnKharidTajhizat,
-                                ItemZaribStar = null
-                            });
-                        }
-            
-                        // ضرایب قرارداد برای صورت‌وضعیت جدید نیز مقداردهی اولیه می‌شوند.
-                        clsBaravordZaribBalaSari? BA_ZBS = await _context.BaravordZaribBalaSaris
-                            .FirstOrDefaultAsync(x => x.BaravordId == contract.ID);
-            
-                        if (BA_ZBS != null)
-                        {
-                            _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
-                            {
-                                BaravordId = baravordUserNew.ID,
-                                Monaghese = BA_ZBS.Monaghese,
-                                Tarh = BA_ZBS.Tarh
-                            });
-                        }
-            
-                        clsBaravordZaribManteghe? BA_ZM = await _context.BaravordZaribManteghes
-                            .FirstOrDefaultAsync(x => x.BaravordId == contract.ID);
-            
-                        if (BA_ZM != null)
-                        {
-                            _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
-                            {
-                                BaravordId = baravordUserNew.ID,
-                                OstanId = BA_ZM.OstanId,
-                                ShahrId = BA_ZM.ShahrId,
-                                BakhshId = BA_ZM.BakhshId
-                            });
-                        }
-            
-                        await _context.SaveChangesAsync();
-                        await transaction.CommitAsync();
-            
-                        return new JsonResult(
-                    $"OK_{baravordUserNew.ID}_{(int)baravordUserNew.Type}");
+                long lastNum = await _context.BaravordUsers
+                    .Where(x => x.UserId == currentUserId && x.Type == NoeBarAvord.SooratVaziat &&
+                                x.Year == contract.Year && x.ParentId == contract.ID)
+                    .MaxAsync(x => (long?)x.Num) ?? 0;
+
+                Guid newId = Guid.NewGuid();
+                if (previous == null)
+                {
+                    // اولین صورت‌وضعیت کاملاً خالی ساخته می‌شود؛ حتی آیتم‌های قرارداد کپی نمی‌شوند.
+                    _context.BaravordUsers.Add(new clsBaravordUser
+                    {
+                        ID = newId,
+                        Num = lastNum + 1,
+                        VersionNo = 1,
+                        Name = request.Title.Trim(),
+                        Year = contract.Year,
+                        NoeFBs = contract.NoeFBs,
+                        UserId = currentUserId,
+                        Type = NoeBarAvord.SooratVaziat,
+                        InsertDateTime = DateTime.Now,
+                        ParentId = contract.ID,
+                        FromDate = request.FromDate,
+                        ToDate = request.ToDate,
+                        IsDeleted = false
+                    });
+                }
+                else
+                {
+                    Guid sourceId = request.CopySource == "workflow"
+                        ? activeWorkflowSourceId!.Value
+                        : previous.ID;
+
+                    if (request.CopySource == "workflow")
+                    {
+                        bool validWorkflowSource = await (
+                            from p in _context.BarAvordProjectionWorkFlows
+                            join source in _context.BaravordUsers on p.BarAvordUserId equals source.ID
+                            where source.ID == sourceId && source.ParentId == contract.ID &&
+                                  source.Type == NoeBarAvord.SooratVaziat &&
+                                  source.Num == previous.Num && source.IsDeleted != true &&
+                                  p.proccesType == ProccesType.SooratVaziat &&
+                                  !p.IsComplete && p.IsDeleted != true &&
+                                  _context.WorkflowInstances.Any(w =>
+                                      w.EntityId == source.ID &&
+                                      w.EntityType == nameof(clsBaravordUser) &&
+                                      w.Workflow.proccesType == ProccesType.SooratVaziat &&
+                                      w.Status == WorkflowInstanceStatus.Running &&
+                                      _context.WorkflowAssignments.Any(a =>
+                                          a.WorkflowInstanceId == w.ID && !a.IsCompleted))
+                            select source).AnyAsync();
+
+                        if (!validWorkflowSource)
+                            return new JsonResult(new { success = false, message = "نسخه فعال گردش برای کپی یافت نشد؛ صفحه را تازه‌سازی کنید." });
+                    }
+
+                    var copied = await _workflowRuntimeService.CreateSooratVaziatReceiverCopyAsync(
+                        sourceId, currentUser.Id, currentUser.Id);
+
+                    newId = copied.ID;
+                    copied.UserId = currentUserId;
+                    copied.Num = lastNum + 1;
+                    copied.VersionNo = 1;
+                    copied.Name = request.Title.Trim();
+                    copied.ParentId = contract.ID;
+                    copied.Year = contract.Year;
+                    copied.NoeFBs = contract.NoeFBs;
+                    copied.FromDate = request.FromDate;
+                    copied.ToDate = request.ToDate;
+                    copied.InsertDateTime = DateTime.Now;
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return new JsonResult($"OK_{newId}_{(int)NoeBarAvord.SooratVaziat}");
             }
             catch
             {
@@ -1792,7 +1800,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             }
         });
     }
-
 
     [HttpPost]
     public async Task<JsonResult> CreateNewBU([FromBody] CreateNewBUInputDto request)
