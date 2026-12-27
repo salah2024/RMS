@@ -219,9 +219,19 @@ public class ShowBarAvordCommon
         //decimal zaribManteghe = baravordZaribManteghe != null ? baravordZaribManteghe.ZaribManteghe != null ? baravordZaribManteghe.ZaribManteghe.Value : 1 : 1;
         //decimal zaribBalaSari = baravordZaribBalaSari != null ? baravordZaribBalaSari.ZaribBalasari != null ? baravordZaribBalaSari.ZaribBalasari.Value : 1 : 1;
 
+        // ضرایب عمومی صورت‌وضعیت باید از قرارداد مبنا خوانده شوند؛
+        // نسخه‌های ارجاعی صورت‌وضعیت معمولاً رکورد مستقل ضرایب عمومی ندارند.
+        Guid barAvordIdForCoefficients = BarAvordUserId;
+        if (NoeBAType != NoeBarAvord.BarAvord &&
+            BaravordUser?.ParentId is Guid parentBarAvordId &&
+            parentBarAvordId != Guid.Empty)
+        {
+            barAvordIdForCoefficients = parentBarAvordId;
+        }
+
         RequestGetZarayebDto requestGetZarayeb = new RequestGetZarayebDto
         {
-            BarAvordId = BarAvordUserId,
+            BarAvordId = barAvordIdForCoefficients,
             NoeFBId = NoeFBId,
             Year = Year
         };
