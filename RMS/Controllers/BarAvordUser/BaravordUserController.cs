@@ -1163,6 +1163,37 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             };
             ResultCalculateBarAvordDto culateBarAvordAll = await RizMetreCommon.fnCalculateBarAvord(calculateBarAvordAll, _context);
 
+            // اگر نسخه این صورت‌وضعیت در گردش فعال باشد، نام گیرنده فعلی را برای داشبورد پیمانکار برگردان.
+            var activeReceiver = activeVersion == null ? null : await _context.WorkflowAssignments
+                .Where(a =>
+                    a.WorkflowInstance.EntityId == activeVersion.ID &&
+                    a.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                    a.WorkflowInstance.Workflow.proccesType == ProccesType.SooratVaziat &&
+                    a.WorkflowInstance.Status == WorkflowInstanceStatus.Running &&
+                    a.WorkflowStepId == a.WorkflowInstance.CurrentStepId &&
+                    !a.IsCompleted)
+                .Include(a => a.User)
+                .OrderByDescending(a => a.AssignDate)
+                .FirstOrDefaultAsync();
+
+            if (activeReceiver?.User != null)
+            {
+                var receiverRoles = await _userManager.GetRolesAsync(activeReceiver.User);
+                var receiverRole = receiverRoles.FirstOrDefault();
+                var roleTitle = receiverRole?.ToLowerInvariant() switch
+                {
+                    "peymankar" => "پیمانکار",
+                    "karfarma" => "کارفرما",
+                    "moshaver" => "مشاور",
+                    "nazer" => "ناظر",
+                    "karshenasm" => "کارشناس میراث",
+                    _ => receiverRole
+                };
+                item.CurrentHolderText = string.IsNullOrWhiteSpace(roleTitle)
+                    ? activeReceiver.User.FullName
+                    : $"{activeReceiver.User.FullName} ({roleTitle})";
+            }
+
             item.CalculateBarAvord = culateBarAvordAll;
             item.Amount = culateBarAvordAll == null ? 0m : (culateBarAvordAll.JameFaslKolInZarib != 0m ? culateBarAvordAll.JameFaslKolInZarib : culateBarAvordAll.JameFaslKol);
         }
