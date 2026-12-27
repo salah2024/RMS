@@ -280,7 +280,8 @@
     //  $('#HDFYear').val($(this).find("Year").text());
     //  $('#HDFNoeFB').val($(this).find("NoeFB").text());
     // });
-    $('#spanProjectTitle').html(response.title);
+    window.contractorProjectTitle = response.title || '';
+    $('#spanProjectTitle').text(window.contractorProjectTitle);
     viewBag=response.viewBag;
     lstNoeFBs=  response.lstNoeFBs;
 
@@ -727,7 +728,11 @@
         $('#HDFBarAvordUserID').val(item.id);
         $('#HDFBAType').val(item.type);
         $('#HDFYear').val(item.year);
-        $('#spanProjectTitle').text(item.title);
+        var pageTitle = item.title || '';
+        if (item.type === 'SooratVaziat' && window.contractorProjectTitle) {
+            pageTitle += ' - ' + window.contractorProjectTitle;
+        }
+        $('#spanProjectTitle').text(pageTitle);
         window.contractorAssistantReadOnly = item.isEditable !== true;
         $('#jstree').toggleClass('contractor-assistant-readonly', window.contractorAssistantReadOnly);
         ShowTree();
