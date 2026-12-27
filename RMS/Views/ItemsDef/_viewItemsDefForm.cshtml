@@ -28,14 +28,13 @@
 #itemsDefPage .item-row:hover{background:#e3ebf1!important}
 #itemsDefPage .riz-row{background:#f8f9fa;color:#4c5661}
 #itemsDefPage .riz-row td:first-child{padding-right:48px}
-#itemsDefPage tr.changed{box-shadow:inset -4px 0 0 #9b7777}
-#itemsDefPage tr.chapter-row.changed{background:#e4dede!important}
-#itemsDefPage tr.item-row.changed{background:#eee4e4!important}
-#itemsDefPage tr.riz-row.changed{background:#f2eaea!important}
 #itemsDefPage .level-header td{font-weight:800;text-align:center}
 #itemsDefPage .item-level-header{background:#e2eaf1}
 #itemsDefPage .riz-level-header{background:#e8e4d8}
 #itemsDefPage .status-changed{color:#814d4d;font-weight:800}
+#itemsDefPage tr.item-row.exceeds{background:#ffe0b2!important;color:#704000!important;box-shadow:inset -4px 0 0 #ef8c00}
+#itemsDefPage tr.item-row.exceeds:hover{background:#ffd18a!important}
+#itemsDefPage tr.riz-row.exceeds{background:#ffe0b2!important;color:#704000!important;box-shadow:inset -4px 0 0 #ef8c00}
 #itemsDefPage .status-same{color:#59636d;font-weight:700}
 #itemsDefPage .muted{color:#89929b}
 #itemsDefPage .comparison-table tbody td.numeric{font-size:10px;text-align:center;white-space:nowrap;font-family:Vazirmatn,IRANSansX,Tahoma,sans-serif;font-weight:500;letter-spacing:0}
@@ -90,9 +89,8 @@
 <span id="itemsDefTitle">-</span>
 </div>
 <div class="status-legend">
-<span><i class="legend-box" style="background:#eee4e4"></i> دارای مغایرت</span>
-<span><i class="legend-box" style="background:#edf0f3"></i> بدون مغایرت</span>
-<span><i class="legend-box" style="background:#f2eaea"></i> ریزمتره تغییر یافته</span>
+<span><i class="legend-box" style="background:#ffe0b2;border-color:#ef8c00"></i> مقدار صورت وضعیت بیشتر از مقدار مصوب</span>
+<span><i class="legend-box" style="background:#edf0f3"></i> سایر موارد</span>
 </div>
 <div id="itemsDefMessage" class="text-center p-4">در حال دریافت اطلاعات...</div>
 <div class="table-wrap" id="itemsDefTableWrap" style="display:none">
@@ -123,7 +121,7 @@ let chapterIndex=0;
 html+='<tr class="fehrest-row"><td colspan="9">'+esc(fehrest.name)+'</td></tr>';
 (fehrest.chapters||[]).forEach((chapter)=>{
 const chapterId='ch-'+(chapterIndex++);
-html+='<tr class="chapter-row '+(chapter.changed?'changed':'same')+'" data-chapter-toggle="'+chapterId+'" data-open="true">'+
+html+='<tr class="chapter-row" data-chapter-toggle="'+chapterId+'" data-open="true">'+
 '<td><span class="toggle-mark">−</span>'+esc(chapter.code)+'</td><td><strong>فصل: '+esc(chapter.name)+'</strong></td><td class="numeric muted"></td>'+
 cell(chapter.estimateQuantity)+cell(chapter.sooratQuantity)+'<td class="numeric muted"></td>'+
 cell(chapter.estimateTotal)+cell(chapter.sooratTotal)+'<td>'+status(chapter.changed)+'</td></tr>';
@@ -131,7 +129,8 @@ html+='<tr class="level-header item-level-header" data-chapter="'+chapterId+'"><
 '<td>مقدار برآورد</td><td>مقدار صورت وضعیت</td><td>بهای واحد</td><td>بهای کل برآورد</td><td>بهای کل صورت وضعیت</td><td></td></tr>';
 (chapter.items||[]).forEach((item,itemIndex)=>{
 const itemId=chapterId+'-it-'+itemIndex;
-html+='<tr class="item-row '+(item.changed?'changed':'same')+'" data-chapter="'+chapterId+'" data-item-toggle="'+itemId+'" data-open="true">'+
+const itemExceeds=Number(item.sooratQuantity||0)>Number(item.estimateQuantity||0);
+html+='<tr class="item-row '+(itemExceeds?'exceeds':'')+'" data-chapter="'+chapterId+'" data-item-toggle="'+itemId+'" data-open="true">'+
 '<td><span class="toggle-mark">−</span>'+esc(item.number)+'</td><td>'+esc(item.description)+'</td><td class="numeric muted"></td>'+
 cell(item.estimateQuantity)+cell(item.sooratQuantity)+cell(item.sooratUnitPrice)+cell(item.estimateTotal)+cell(item.sooratTotal)+
 '<td>'+status(item.changed)+'</td></tr>';
@@ -141,11 +140,12 @@ html+='<tr class="level-header riz-level-header" data-chapter="'+chapterId+'" da
 }
 (item.rizMetres||[]).forEach(riz=>{
 const rowAttrs=' data-chapter="'+chapterId+'" data-item="'+itemId+'"';
-html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'>'+
+const rizExceeds=Number(riz.soorat||0)>Number(riz.estimate||0);
+html+='<tr class="riz-row"'+rowAttrs+'>'+
 '<td rowspan="2">'+esc(riz.number)+'</td><td rowspan="2">'+esc(riz.description)+'</td>'+
-'<td class="version-label">برآورد اولیه</td>'+cell(riz.estimate)+cell(riz.estimateTool)+cell(riz.estimateArz)+cell(riz.estimateErtefa)+cell(riz.estimateVazn)+
+'<td class="version-label">مقدار مصوب</td>'+cell(riz.estimate)+cell(riz.estimateTool)+cell(riz.estimateArz)+cell(riz.estimateErtefa)+cell(riz.estimateVazn)+
 '<td rowspan="2">'+status(riz.changed)+'</td></tr>';
-html+='<tr class="riz-row '+(riz.changed?'changed':'same')+'"'+rowAttrs+'>'+
+html+='<tr class="riz-row '+(rizExceeds?'exceeds':'')+'"'+rowAttrs+'>'+
 '<td class="version-label">صورت وضعیت</td>'+cell(riz.soorat)+cell(riz.sooratTool)+cell(riz.sooratArz)+cell(riz.sooratErtefa)+cell(riz.sooratVazn)+'</tr>';
 });
 });
