@@ -91,22 +91,24 @@ public class IncreaseDecreaseController(
             .Select(x => new { x.Code, x.Name, x.NoeFB, x.order })
             .ToListAsync();
 
-        // شرکت پیمانکار از ارتباط رسمی قرارداد با پیمانکار خوانده می‌شود؛
-        // UserId نسخه صورت‌وضعیت/قرارداد ممکن است کاربر ارجاع‌دهنده یا دریافت‌کننده باشد.
+        // شناسه شرکت پیمانکار انتخاب‌شده برای همین قرارداد از رابطه قرارداد/پیمانکار خوانده می‌شود.
+        // این شناسه همان CompanyId در جدول پیشنهاد قیمت است؛ UserId قرارداد مبنای تشخیص پیمانکار نیست.
         var contractorCompanyId = await _context.BarAvordPaymanKars.AsNoTracking()
-            .Where(x => x.BarAvordUserId == contract.ID)
+            .Where(x => x.BarAvordUserId == contract.ID &&
+                        (x.IsDeleted == false || x.IsDeleted == null))
             .Select(x => (Guid?)x.PayManKarId)
             .FirstOrDefaultAsync();
 
-        var proposalQuery = _context.ZaribPishnahadiPaymanKars.AsNoTracking()
-            .Where(x => x.BarAvordUserId == contract.ID && x.Year == soorat.Year);
-
-        if (contractorCompanyId.HasValue)
-            proposalQuery = proposalQuery.Where(x => x.CompanyId == contractorCompanyId.Value);
-
-        var proposalHeader = await proposalQuery
-            .OrderByDescending(x => x.InsertDateTime)
-            .FirstOrDefaultAsync();
+        // فقط پیشنهاد قیمت متعلق به پیمانکار انتخاب‌شده برای قرارداد معتبر است.
+        // در صورت نبود رابطه پیمانکار، نباید پیشنهاد شرکت دیگری به‌صورت تصادفی انتخاب شود.
+        var proposalHeader = contractorCompanyId.HasValue
+            ? await _context.ZaribPishnahadiPaymanKars.AsNoTracking()
+                .Where(x => x.BarAvordUserId == contract.ID &&
+                            x.Year == soorat.Year &&
+                            x.CompanyId == contractorCompanyId.Value)
+                .OrderByDescending(x => x.InsertDateTime)
+                .FirstOrDefaultAsync()
+            : null;
 
         var proposalByChapter = proposalHeader == null
             ? new Dictionary<(int NoeFB, string Code), decimal>()
