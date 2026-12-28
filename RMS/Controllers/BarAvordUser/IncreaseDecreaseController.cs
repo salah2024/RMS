@@ -64,12 +64,8 @@ public class IncreaseDecreaseController(
             .Select(x => new { x.ID, x.NoeFBId, x.Shomareh, x.BahayeVahedSharh, x.BahayeVahedNew, x.SumRizMetre })
             .ToListAsync();
 
-        // ریزمتره‌های برآورد اولیه و صورت‌وضعیت را یک‌جا دریافت می‌کنیم
-        // تا با باز شدن هر آیتم، جزئیات همان آیتم بدون درخواست جداگانه نمایش داده شود.
-        var fbIds = estimateItems.Select(x => x.ID)
-            .Concat(executedItems.Select(x => x.ID))
-            .Distinct()
-            .ToList();
+        // فقط ریزمتره‌های آیتم‌های صورت‌وضعیت برای نمایش سطح چهارم دریافت می‌شوند.
+        var fbIds = executedItems.Select(x => x.ID).Distinct().ToList();
 
         var rizMetreLookup = await _context.RizMetreUserses.AsNoTracking()
             .Where(x => fbIds.Contains(x.FBId) &&
@@ -227,28 +223,10 @@ public class IncreaseDecreaseController(
 
                     var rizMetreRows = new List<object>();
 
-                    if (before != null && rizMetreByFb.TryGetValue(before.ID, out var estimateRizMetres))
-                    {
-                        rizMetreRows.AddRange(estimateRizMetres.Select(rm => new
-                        {
-                            Source = "برآورد اولیه",
-                            rm.Shomareh,
-                            rm.Sharh,
-                            rm.Tedad,
-                            rm.Tool,
-                            rm.Arz,
-                            rm.Ertefa,
-                            rm.Vazn,
-                            rm.MeghdarJoz,
-                            rm.Des
-                        }));
-                    }
-
                     if (after != null && rizMetreByFb.TryGetValue(after.ID, out var executedRizMetres))
                     {
                         rizMetreRows.AddRange(executedRizMetres.Select(rm => new
                         {
-                            Source = "صورت‌وضعیت",
                             rm.Shomareh,
                             rm.Sharh,
                             rm.Tedad,
