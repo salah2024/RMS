@@ -105,6 +105,7 @@ public class IncreaseDecreaseController(
         foreach (var group in chapters.GroupBy(x => (int)x.NoeFB).OrderBy(x => x.Key))
         {
             var resultChapters = new List<object>();
+            decimal totalP = 0m, totalQ = 0m, totalR = 0m, totalL = 0m, totalY = 0m;
             foreach (var chapter in group.OrderBy(x => x.order))
             {
                 var beforeItems = estimateItems.Where(x => x.NoeFBId == chapter.NoeFB &&
@@ -162,6 +163,11 @@ public class IncreaseDecreaseController(
                 }
 
                 if (rows.Count == 0) continue;
+                totalP += h;
+                totalQ += i;
+                totalR += j;
+                totalL += l;
+                totalY += n;
                 decimal Percent(decimal amount) => h == 0m ? 0m : amount / h * 100m;
 
                 resultChapters.Add(new
@@ -185,6 +191,14 @@ public class IncreaseDecreaseController(
             {
                 NoeFB = group.Key,
                 Name = fehrestNames.TryGetValue(group.Key, out var name) ? name : $"فهرست بها ({group.Key})",
+                P = totalP,
+                Q = totalQ,
+                R = totalR,
+                S = totalP == 0m ? 0m : totalR / totalP * 100m,
+                W = totalL + totalR,
+                X = totalP == 0m ? 0m : (totalL + totalR) / totalP * 100m,
+                Y = totalY,
+                Z = totalP == 0m ? 0m : totalY / totalP * 100m,
                 Chapters = resultChapters
             });
         }
