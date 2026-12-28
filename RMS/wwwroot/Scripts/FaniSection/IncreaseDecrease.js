@@ -5,7 +5,7 @@
 
     const id = $("#HDFBarAvordUserID").val();
     const esc = value => $("<div/>").text(value == null ? "" : value).html();
-    const fmt = value => Number(value || 0).toLocaleString("fa-IR", { maximumFractionDigits: 4 });
+    const fmt = value => Number(value || 0).toLocaleString("fa-IR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     const money = value => Number(value || 0).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
     const faDigits = value => String(value == null ? "" : value).replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
     const td = value => '<td class="num">' + fmt(value) + '</td>';
