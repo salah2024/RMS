@@ -91,16 +91,29 @@ public class IncreaseDecreaseController(
             .Select(x => new { x.Code, x.Name, x.NoeFB, x.order })
             .ToListAsync();
 
-        // شناسه شرکت پیمانکار انتخاب‌شده برای همین قرارداد از رابطه قرارداد/پیمانکار خوانده می‌شود.
-        // این شناسه همان CompanyId در جدول پیشنهاد قیمت است؛ UserId قرارداد مبنای تشخیص پیمانکار نیست.
-        var contractorCompanyId = await _context.BarAvordPaymanKars.AsNoTracking()
-            .Where(x => x.BarAvordUserId == contract.ID &&
-                        (x.IsDeleted == false || x.IsDeleted == null))
-            .Select(x => (Guid?)x.PayManKarId)
+        // پیمانکار منتخب قرارداد از نتیجه مرحله انتخاب پیمانکار در گردش پیشنهاد قیمت مشخص می‌شود.
+        // در این مرحله، اولین پیمانکاری که پیشنهادش تأیید شده Result=Approved دارد؛ سایر انتخاب‌ها لغو شده‌اند.
+        var selectedContractorUserId = await _context.WorkflowAssignments.AsNoTracking()
+            .Where(x =>
+                x.WorkflowInstance.EntityId == contract.ID &&
+                x.WorkflowInstance.EntityType == nameof(clsBaravordUser) &&
+                x.WorkflowInstance.Workflow.proccesType == ProccesType.PishnahadGhaimat &&
+                x.WorkflowStep.NeedSelectReceiver &&
+                x.Result == WorkflowAssignmentResult.Approved)
+            .OrderByDescending(x => x.CompletedDate)
+            .Select(x => x.UserId)
             .FirstOrDefaultAsync();
 
-        // فقط پیشنهاد قیمت متعلق به پیمانکار انتخاب‌شده برای قرارداد معتبر است.
-        // در صورت نبود رابطه پیمانکار، نباید پیشنهاد شرکت دیگری به‌صورت تصادفی انتخاب شود.
+        // پیشنهاد قیمت با CompanyId ذخیره می‌شود، بنابراین شناسه کاربر منتخب
+        // را به شناسه شرکت او تبدیل می‌کنیم.
+        var contractorCompanyId = string.IsNullOrWhiteSpace(selectedContractorUserId)
+            ? null
+            : await _context.UserDetails.AsNoTracking()
+                .Where(x => x.UserId == selectedContractorUserId)
+                .Select(x => x.CompanyId)
+                .FirstOrDefaultAsync();
+
+        // فقط پیشنهاد همان پیمانکار تأییدشده برای همین قرارداد و سال خوانده می‌شود.
         var proposalHeader = contractorCompanyId.HasValue
             ? await _context.ZaribPishnahadiPaymanKars.AsNoTracking()
                 .Where(x => x.BarAvordUserId == contract.ID &&
