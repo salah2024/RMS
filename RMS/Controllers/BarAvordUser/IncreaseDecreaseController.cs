@@ -64,6 +64,36 @@ public class IncreaseDecreaseController(
             .Select(x => new { x.ID, x.NoeFBId, x.Shomareh, x.BahayeVahedSharh, x.BahayeVahedNew, x.SumRizMetre })
             .ToListAsync();
 
+        // ریزمتره‌های برآورد اولیه و صورت‌وضعیت را یک‌جا دریافت می‌کنیم
+        // تا با باز شدن هر آیتم، جزئیات همان آیتم بدون درخواست جداگانه نمایش داده شود.
+        var fbIds = estimateItems.Select(x => x.ID)
+            .Concat(executedItems.Select(x => x.ID))
+            .Distinct()
+            .ToList();
+
+        var rizMetreLookup = await _context.RizMetreUserses.AsNoTracking()
+            .Where(x => fbIds.Contains(x.FBId) &&
+                        (x.IsDeleted == false || x.IsDeleted == null))
+            .OrderBy(x => x.Shomareh)
+            .Select(x => new
+            {
+                x.FBId,
+                x.Shomareh,
+                x.Sharh,
+                x.Tedad,
+                x.Tool,
+                x.Arz,
+                x.Ertefa,
+                x.Vazn,
+                x.MeghdarJoz,
+                x.Des
+            })
+            .ToListAsync();
+
+        var rizMetreByFb = rizMetreLookup
+            .GroupBy(x => x.FBId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         var itemCodes = estimateItems.Concat(executedItems).Select(x => x.Shomareh).Distinct().ToList();
         var fbTypes = estimateItems.Concat(executedItems).Select(x => x.NoeFBId).Distinct().ToList();
         var fehrestRows = await _context.FehrestBahas.AsNoTracking()
@@ -195,13 +225,50 @@ public class IncreaseDecreaseController(
 
                     if (a == 0m && b == 0m) continue;
 
+                    var rizMetreRows = new List<object>();
+
+                    if (before != null && rizMetreByFb.TryGetValue(before.ID, out var estimateRizMetres))
+                    {
+                        rizMetreRows.AddRange(estimateRizMetres.Select(rm => new
+                        {
+                            Source = "برآورد اولیه",
+                            rm.Shomareh,
+                            rm.Sharh,
+                            rm.Tedad,
+                            rm.Tool,
+                            rm.Arz,
+                            rm.Ertefa,
+                            rm.Vazn,
+                            rm.MeghdarJoz,
+                            rm.Des
+                        }));
+                    }
+
+                    if (after != null && rizMetreByFb.TryGetValue(after.ID, out var executedRizMetres))
+                    {
+                        rizMetreRows.AddRange(executedRizMetres.Select(rm => new
+                        {
+                            Source = "صورت‌وضعیت",
+                            rm.Shomareh,
+                            rm.Sharh,
+                            rm.Tedad,
+                            rm.Tool,
+                            rm.Arz,
+                            rm.Ertefa,
+                            rm.Vazn,
+                            rm.MeghdarJoz,
+                            rm.Des
+                        }));
+                    }
+
                     rows.Add(new
                     {
                         Number = code,
                         Description = description,
                         Unit = unit,
                         A = a, B = b, C = c, D = d, E = e, F = f, G = g,
-                        IsStar = star
+                        IsStar = star,
+                        RizMetre = rizMetreRows
                     });
                 }
 
