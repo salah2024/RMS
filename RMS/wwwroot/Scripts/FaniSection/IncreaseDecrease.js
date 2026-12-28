@@ -84,11 +84,11 @@
                         html += '<tr class="rizmetre-row" data-rizmetre="' + itemKey + '" data-chapter="' + key + '" style="display:none"><td colspan="11">';
                         if (rizMetres.length) {
                             html += '<table class="rizmetre-detail-table"><thead><tr>' +
-                                '<th>المصدر</th><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th>' +
+                                '<th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th>' +
                                 '<th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' +
                                 '</tr></thead><tbody>';
                             rizMetres.forEach(function (rm) {
-                                html += '<tr><td>' + esc(rm.source) + '</td><td class="num">' + fmt(rm.shomareh) +
+                                html += '<tr><td class="num">' + fmt(rm.shomareh) +
                                     '</td><td>' + esc(rm.sharh) + '</td><td class="num">' + fmt(rm.tedad) +
                                     '</td><td class="num">' + fmt(rm.tool) + '</td><td class="num">' + fmt(rm.arz) +
                                     '</td><td class="num">' + fmt(rm.ertefa) + '</td><td class="num">' + fmt(rm.vazn) +
