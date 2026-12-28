@@ -31,21 +31,23 @@
                 (fehrest.chapters || []).forEach(function (chapter) {
                     const key = "id-chapter-" + chapterIndex++;
                     html += '<tr class="chapter-row" data-target="' + key + '">' +
-                        '<td colspan="4"><span class="toggle">−</span>' + esc(chapter.code) + '</td>' +
+                        '<td class="num"><span class="toggle">−</span>' + esc(chapter.code) + '</td>' +
+                        '<td>' + esc(chapter.name) + '</td>' +
                         '<td class="num">' + money(chapter.h) + '</td>' +
                         '<td class="num">' + money(chapter.i) + '</td>' +
                         '<td class="num">' + money(chapter.j) + '</td>' +
                         '<td class="num">' + fmt(chapter.k) + '%</td>' +
                         '<td class="num">' + money(chapter.l) + '</td>' +
                         '<td class="num">' + fmt(chapter.m) + '%</td>' +
-                        '<td class="num">' + money(chapter.n) + ' / ' + fmt(chapter.o) + '%</td>' +
-                        '</tr>';
-                    html += '<tr class="chapter-title" data-parent="' + key + '"><td colspan="11" style="background:#e8edf1;font-weight:800">' + esc(chapter.name) +
-                        '<span style="float:left;font-size:10px">H: جمع برآورد | I: اجرا شده | J: کارهای جدید | K: درصد جدید | L: افزایش | M: درصد افزایش | N: کاهش | O: درصد کاهش</span></td></tr>';
+                        '<td class="num">' + money(chapter.n) + '</td>' +
+                        '<td class="num">' + fmt(chapter.o) + '%</td>' +
+                        '<td class="muted"></td></tr>';
 
+                    let itemIndex = 0;
                     (chapter.items || []).forEach(function (item) {
+                        itemIndex++;
                         html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '" data-parent="' + key + '">' +
-                            '<td class="num">-</td><td>' + esc(item.description) + '</td><td class="num">' + esc(item.unit) + '</td>' +
+                            '<td class="num">' + fmt(itemIndex) + '</td><td>' + esc(item.description) + '</td><td class="num">' + esc(item.unit) + '</td>' +
                             '<td class="num">' + esc(item.number) + '</td>' +
                             td(item.a) + td(item.b) + td(item.c) + td(item.d) + '<td class="num">' + money(item.e) + '</td>' +
                             '<td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
