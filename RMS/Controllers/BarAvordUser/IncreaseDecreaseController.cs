@@ -1,0 +1,200 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using RMS.Models.Entity;
+using static RMS.Models.Common.EnumForEntity;
+
+namespace RMS.Controllers.BarAvordUser;
+
+[Authorize]
+public class IncreaseDecreaseController(
+    ApplicationDbContext context,
+    UserManager<ApplicationUser> userManager) : Controller
+{
+    private readonly ApplicationDbContext _context = context;
+    private readonly UserManager<ApplicationUser> _userManager = userManager;
+
+    public IActionResult Index()
+    {
+        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            return PartialView("_viewIncreaseDecreaseForm");
+        return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetData(Guid? barAvordUserId)
+    {
+        if (barAvordUserId == null || barAvordUserId == Guid.Empty)
+            return BadRequest(new { success = false, message = "ابتدا یک صورت‌وضعیت انتخاب کنید." });
+
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Unauthorized();
+
+        var soorat = await _context.BaravordUsers.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ID == barAvordUserId.Value &&
+                x.Type == NoeBarAvord.SooratVaziat &&
+                (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (soorat == null || soorat.ParentId == null)
+            return NotFound(new { success = false, message = "صورت‌وضعیت یا قرارداد منضم به آن یافت نشد." });
+
+        var hasAccess = soorat.UserId == Guid.Parse(user.Id) ||
+            await _context.BaravordUserAccesses.AnyAsync(x =>
+                x.BaravordUserId == soorat.ID && x.UserId == user.Id &&
+                (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (!hasAccess) return Forbid();
+
+        var contract = await _context.BaravordUsers.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ID == soorat.ParentId.Value &&
+                x.Type == NoeBarAvord.Gharardad &&
+                (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (contract == null)
+            return NotFound(new { success = false, message = "قرارداد منضم به پیمان یافت نشد." });
+
+        var estimateItems = await _context.FBs.AsNoTracking()
+            .Where(x => x.BarAvordId == contract.ID)
+            .Select(x => new { x.ID, x.NoeFBId, x.Shomareh, x.BahayeVahedSharh, x.BahayeVahedNew, x.SumRizMetre })
+            .ToListAsync();
+
+        var executedItems = await _context.FBs.AsNoTracking()
+            .Where(x => x.BarAvordId == soorat.ID)
+            .Select(x => new { x.ID, x.NoeFBId, x.Shomareh, x.BahayeVahedSharh, x.BahayeVahedNew, x.SumRizMetre })
+            .ToListAsync();
+
+        var itemCodes = estimateItems.Concat(executedItems).Select(x => x.Shomareh).Distinct().ToList();
+        var fbTypes = estimateItems.Concat(executedItems).Select(x => x.NoeFBId).Distinct().ToList();
+        var fehrestRows = await _context.FehrestBahas.AsNoTracking()
+            .Where(x => x.Sal == soorat.Year && x.NoeFB.HasValue &&
+                        fbTypes.Contains(x.NoeFB.Value) && itemCodes.Contains(x.Shomareh))
+            .ToListAsync();
+
+        var fehrestLookup = fehrestRows
+            .GroupBy(x => ((int)x.NoeFB!.Value, x.Shomareh))
+            .ToDictionary(g => g.Key, g => g.First());
+
+        decimal GetUnitPrice(dynamic item)
+        {
+            if (item == null) return 0m;
+            long custom = (long)item.BahayeVahedNew;
+            if (custom > 0) return custom;
+            var key = ((int)item.NoeFBId, (string)item.Shomareh);
+            if (!fehrestLookup.TryGetValue(key, out var row)) return 0m;
+            return decimal.TryParse(row.BahayeVahed, out var price) ? price : 0m;
+        }
+
+        var chapters = await _context.Fosouls.AsNoTracking()
+            .Where(x => x.Year == soorat.Year)
+            .OrderBy(x => x.order)
+            .Select(x => new { x.Code, x.Name, x.NoeFB, x.order })
+            .ToListAsync();
+
+        var fehrestNames = new Dictionary<int, string>
+        {
+            [22] = "فهرست بهای راهداری",
+            [11] = "فهرست بهای ابنیه",
+            [21] = "فهرست بهای راه و باند",
+            [13] = "فهرست بهای برقی",
+            [12] = "فهرست بهای مکانیکی",
+            [16] = "فهرست بهای مرمت"
+        };
+
+        var resultFehrests = new List<object>();
+        foreach (var group in chapters.GroupBy(x => (int)x.NoeFB).OrderBy(x => x.Key))
+        {
+            var resultChapters = new List<object>();
+            foreach (var chapter in group.OrderBy(x => x.order))
+            {
+                var beforeItems = estimateItems.Where(x => x.NoeFBId == chapter.NoeFB &&
+                    x.Shomareh.StartsWith(chapter.Code)).ToList();
+                var afterItems = executedItems.Where(x => x.NoeFBId == chapter.NoeFB &&
+                    x.Shomareh.StartsWith(chapter.Code)).ToList();
+
+                var codes = beforeItems.Select(x => x.Shomareh)
+                    .Concat(afterItems.Select(x => x.Shomareh))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(x => x).ToList();
+
+                var rows = new List<object>();
+                decimal h = 0, i = 0, j = 0, l = 0, n = 0;
+
+                foreach (var code in codes)
+                {
+                    var before = beforeItems.FirstOrDefault(x =>
+                        string.Equals(x.Shomareh, code, StringComparison.OrdinalIgnoreCase));
+                    var after = afterItems.FirstOrDefault(x =>
+                        string.Equals(x.Shomareh, code, StringComparison.OrdinalIgnoreCase));
+
+                    var a = before?.SumRizMetre ?? 0m;
+                    var b = after?.SumRizMetre ?? 0m;
+                    var c = Math.Max(b - a, 0m);
+                    var d = Math.Max(a - b, 0m);
+                    var priceItem = before ?? (object?)after;
+                    var e = priceItem == null ? 0m : GetUnitPrice((dynamic)priceItem);
+                    var f = c * e;
+                    var g = d * e;
+                    var star = before == null || (before?.BahayeVahedNew ?? 0) > 0;
+                    var fehrestKey = ((int)chapter.NoeFB, code);
+                    fehrestLookup.TryGetValue(fehrestKey, out var baseRow);
+
+                    var unit = baseRow?.Vahed ?? "";
+                    var description = (after?.BahayeVahedSharh ?? before?.BahayeVahedSharh);
+                    if (string.IsNullOrWhiteSpace(description)) description = baseRow?.Sharh ?? "";
+
+                    h += a * e;
+                    i += b * e;
+                    if (star) j += b * e;
+                    l += f;
+                    n += g;
+
+                    if (a == 0m && b == 0m) continue;
+
+                    rows.Add(new
+                    {
+                        Number = code,
+                        Description = description,
+                        Unit = unit,
+                        A = a, B = b, C = c, D = d, E = e, F = f, G = g,
+                        IsStar = star
+                    });
+                }
+
+                if (rows.Count == 0) continue;
+                decimal Percent(decimal amount) => h == 0m ? 0m : amount / h * 100m;
+
+                resultChapters.Add(new
+                {
+                    chapter.Code,
+                    chapter.Name,
+                    H = h,
+                    I = i,
+                    J = j,
+                    K = Percent(j),
+                    L = l,
+                    M = Percent(l),
+                    N = n,
+                    O = Percent(n),
+                    Items = rows
+                });
+            }
+
+            if (resultChapters.Count == 0) continue;
+            resultFehrests.Add(new
+            {
+                NoeFB = group.Key,
+                Name = fehrestNames.TryGetValue(group.Key, out var name) ? name : $"فهرست بها ({group.Key})",
+                Chapters = resultChapters
+            });
+        }
+
+        return Json(new
+        {
+            success = true,
+            sooratName = soorat.Name,
+            contractName = contract.Name,
+            fehrests = resultFehrests
+        });
+    }
+}
