@@ -52,7 +52,7 @@
                 (fehrest.chapters || []).forEach(function (chapter) {
                     const key = "id-chapter-" + chapterIndex++;
                     html += '<tr class="chapter-row" data-target="' + key + '">' +
-                        '<td class="num"><span class="toggle">−</span>' + esc(chapter.code) + '</td>' +
+                        '<td class="num">' + esc(chapter.code) + '</td>' +
                         '<td>' + esc(chapter.name) + '</td>' +
                         '<td class="num">' + money(chapter.h) + '</td>' +
                         '<td class="num">' + money(chapter.i) + '</td>' +
@@ -64,7 +64,7 @@
                         '<td class="num">' + fmt(chapter.o) + '%</td>' +
                         '<td class="muted"></td></tr>';
 
-                    html += '<tr class="item-header-row" data-parent="' + key + '">' +
+                    html += '<tr class="item-header-row" data-parent="' + key + '" style="display:none">' +
                         '<th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th>' +
                         '<th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار</th>' +
                         '<th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th>' +
@@ -73,7 +73,7 @@
                     let itemIndex = 0;
                     (chapter.items || []).forEach(function (item) {
                         itemIndex++;
-                        html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '" data-parent="' + key + '">' +
+                        html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '" data-parent="' + key + '" style="display:none">' +
                             '<td class="num">' + fmt(itemIndex) + '</td><td>' + esc(item.description) + '</td><td class="num">' + esc(item.unit) + '</td>' +
                             '<td class="num">' + esc(faDigits(item.number)) + '</td>' +
                             td(item.a) + td(item.b) + td(item.c) + td(item.d) + '<td class="num">' + money(item.e) + '</td>' +
@@ -93,9 +93,8 @@
 
             root.off("click.increaseDecrease", ".chapter-row").on("click.increaseDecrease", ".chapter-row", function () {
                 const key = $(this).data("target");
-                const opening = $(this).find(".toggle").text() === "+";
+                const opening = root.find('[data-parent="' + key + '"]:visible').length === 0;
                 root.find('[data-parent="' + key + '"]').toggle(opening);
-                $(this).find(".toggle").text(opening ? "−" : "+");
             });
         })
         .fail(function (xhr) {
