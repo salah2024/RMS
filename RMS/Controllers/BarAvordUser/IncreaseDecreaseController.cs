@@ -91,6 +91,27 @@ public class IncreaseDecreaseController(
             .Select(x => new { x.Code, x.Name, x.NoeFB, x.order })
             .ToListAsync();
 
+        // پیشنهاد قیمت پیمانکارِ طرف قرارداد؛ پیشنهادها برای همان رکورد قرارداد و شرکت پیمانکار ذخیره شده‌اند.
+        var contractorCompanyId = await _context.UserDetails.AsNoTracking()
+            .Where(x => x.UserId == soorat.UserId.ToString())
+            .Select(x => x.CompanyId)
+            .FirstOrDefaultAsync();
+
+        var proposalHeader = await _context.ZaribPishnahadiPaymanKars.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.BarAvordUserId == contract.ID &&
+                                      x.Year == soorat.Year &&
+                                      x.CompanyId == contractorCompanyId);
+
+        var proposalByChapter = proposalHeader == null
+            ? new Dictionary<(int NoeFB, string Code), decimal>()
+            : await _context.ZaribPishnahadiPaymanKarFosouls.AsNoTracking()
+                .Where(x => x.ZaribPishnahadiPaymanKarId == proposalHeader.ID)
+                .ToDictionaryAsync(
+                    x => ((int)x.NoeFBId, x.Code),
+                    x => x.Code == "99"
+                        ? (proposalHeader.PishnahadPaymanKarTajhiz ?? x.PishnahadPaymanKar ?? 0m)
+                        : (x.PishnahadPaymanKar ?? 0m));
+
         var fehrestNames = new Dictionary<int, string>
         {
             [22] = "فهرست بهای راهداری",
@@ -119,6 +140,7 @@ public class IncreaseDecreaseController(
                     .OrderBy(x => x).ToList();
 
                 var rows = new List<object>();
+                decimal estimateChapterTotal = 0m;
                 decimal h = 0, i = 0, j = 0, l = 0, n = 0;
 
                 foreach (var code in codes)
@@ -144,7 +166,7 @@ public class IncreaseDecreaseController(
                     var description = (after?.BahayeVahedSharh ?? before?.BahayeVahedSharh);
                     if (string.IsNullOrWhiteSpace(description)) description = baseRow?.Sharh ?? "";
 
-                    h += a * e;
+                    estimateChapterTotal += a * e;
                     i += b * e;
                     if (star) j += b * e;
                     l += f;
@@ -163,7 +185,10 @@ public class IncreaseDecreaseController(
                 }
 
                 if (rows.Count == 0) continue;
-                totalP += h;
+                h = proposalByChapter.TryGetValue(((int)chapter.NoeFB, chapter.Code), out var proposedAmount)
+                    ? proposedAmount
+                    : 0m;
+                totalP += estimateChapterTotal;
                 totalQ += i;
                 totalR += j;
                 totalL += l;
