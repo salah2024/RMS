@@ -131,8 +131,8 @@ public class IncreaseDecreaseController(
                     var b = after?.SumRizMetre ?? 0m;
                     var c = Math.Max(b - a, 0m);
                     var d = Math.Max(a - b, 0m);
-                    var priceItem = before ?? (object?)after;
-                    var e = priceItem == null ? 0m : GetUnitPrice((dynamic)priceItem);
+                    var e = before != null ? GetUnitPrice((dynamic)before) :
+                        after != null ? GetUnitPrice((dynamic)after) : 0m;
                     var f = c * e;
                     var g = d * e;
                     var star = before == null || (before?.BahayeVahedNew ?? 0) > 0;
