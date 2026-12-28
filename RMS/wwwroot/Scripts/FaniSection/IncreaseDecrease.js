@@ -30,6 +30,11 @@
                 html += '<tr class="fehrest-row"><td colspan="11">' + esc(fehrest.name) + '</td></tr>';
                 (fehrest.chapters || []).forEach(function (chapter) {
                     const key = "id-chapter-" + chapterIndex++;
+                    html += '<tr class="chapter-summary-head" data-parent="' + key + '">' +
+                        '<td>شماره فصل</td><td>عنوان فصل</td><td>جمع برآورد شده (H)</td>' +
+                        '<td>اجرا شده (I)</td><td>کارهای جدید (J)</td><td>% جدید (K)</td>' +
+                        '<td>افزایش یافته (L)</td><td>% افزایش (M)</td><td>جمع کاهش یافته (N)</td>' +
+                        '<td>% کاهش (O)</td><td></td></tr>';
                     html += '<tr class="chapter-row" data-target="' + key + '">' +
                         '<td class="num"><span class="toggle">−</span>' + esc(chapter.code) + '</td>' +
                         '<td>' + esc(chapter.name) + '</td>' +
