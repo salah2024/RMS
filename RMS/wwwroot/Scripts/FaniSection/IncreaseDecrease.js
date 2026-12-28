@@ -116,11 +116,14 @@
                 const key = $(this).data("target");
                 const opening = root.find('[data-parent="' + key + '"]:visible').length === 0;
                 root.find('[data-parent="' + key + '"]').toggle(opening);
-                if (!opening) root.find('[data-chapter="' + key + '"]').hide();
+                if (!opening) {
+                    root.find('[data-chapter="' + key + '"]').hide();
+                    root.find('[data-parent="' + key + '"].item-row').removeClass("item-expanded");
+                }
             });
 
             root.off("click.increaseDecrease", ".item-row").on("click.increaseDecrease", ".item-row", function () {
-                const itemKey = $(this).data("rizmetre-target");
+                const itemKey = $(this).attr("data-rizmetre-target");
                 const detailRow = root.find('[data-rizmetre="' + itemKey + '"]');
                 detailRow.toggle();
                 $(this).toggleClass("item-expanded", detailRow.is(":visible"));
