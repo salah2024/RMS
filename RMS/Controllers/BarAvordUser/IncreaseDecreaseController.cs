@@ -93,7 +93,7 @@ public class IncreaseDecreaseController(
 
         // پیشنهاد قیمت پیمانکارِ طرف قرارداد؛ پیشنهادها برای همان رکورد قرارداد و شرکت پیمانکار ذخیره شده‌اند.
         var contractorCompanyId = await _context.UserDetails.AsNoTracking()
-            .Where(x => x.UserId == soorat.UserId.ToString())
+            .Where(x => x.UserId == contract.UserId.ToString())
             .Select(x => x.CompanyId)
             .FirstOrDefaultAsync();
 
@@ -188,7 +188,7 @@ public class IncreaseDecreaseController(
                 h = proposalByChapter.TryGetValue(((int)chapter.NoeFB, chapter.Code), out var proposedAmount)
                     ? proposedAmount
                     : 0m;
-                totalP += estimateChapterTotal;
+                totalP += h;
                 totalQ += i;
                 totalR += j;
                 totalL += l;
