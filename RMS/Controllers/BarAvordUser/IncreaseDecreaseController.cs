@@ -91,16 +91,22 @@ public class IncreaseDecreaseController(
             .Select(x => new { x.Code, x.Name, x.NoeFB, x.order })
             .ToListAsync();
 
-        // پیشنهاد قیمت پیمانکارِ طرف قرارداد؛ پیشنهادها برای همان رکورد قرارداد و شرکت پیمانکار ذخیره شده‌اند.
-        var contractorCompanyId = await _context.UserDetails.AsNoTracking()
-            .Where(x => x.UserId == contract.UserId.ToString())
-            .Select(x => x.CompanyId)
+        // شرکت پیمانکار از ارتباط رسمی قرارداد با پیمانکار خوانده می‌شود؛
+        // UserId نسخه صورت‌وضعیت/قرارداد ممکن است کاربر ارجاع‌دهنده یا دریافت‌کننده باشد.
+        var contractorCompanyId = await _context.BarAvordPaymanKars.AsNoTracking()
+            .Where(x => x.BarAvordUserId == contract.ID)
+            .Select(x => (Guid?)x.PayManKarId)
             .FirstOrDefaultAsync();
 
-        var proposalHeader = await _context.ZaribPishnahadiPaymanKars.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.BarAvordUserId == contract.ID &&
-                                      x.Year == soorat.Year &&
-                                      x.CompanyId == contractorCompanyId);
+        var proposalQuery = _context.ZaribPishnahadiPaymanKars.AsNoTracking()
+            .Where(x => x.BarAvordUserId == contract.ID && x.Year == soorat.Year);
+
+        if (contractorCompanyId.HasValue)
+            proposalQuery = proposalQuery.Where(x => x.CompanyId == contractorCompanyId.Value);
+
+        var proposalHeader = await proposalQuery
+            .OrderByDescending(x => x.InsertDateTime)
+            .FirstOrDefaultAsync();
 
         var proposalByChapter = proposalHeader == null
             ? new Dictionary<(int NoeFB, string Code), decimal>()
