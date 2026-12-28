@@ -1,0 +1,76 @@
+(function ($) {
+    "use strict";
+    const root = $("#increaseDecreasePage");
+    if (!root.length) return;
+
+    const id = $("#HDFBarAvordUserID").val();
+    const esc = value => $("<div/>").text(value == null ? "" : value).html();
+    const fmt = value => Number(value || 0).toLocaleString("fa-IR", { maximumFractionDigits: 4 });
+    const money = value => Number(value || 0).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
+    const td = value => '<td class="num">' + fmt(value) + '</td>';
+
+    if (!id) {
+        $("#increaseDecreaseMessage").text("ابتدا صورت‌وضعیت موردنظر را انتخاب کنید.");
+        return;
+    }
+
+    $.get("/IncreaseDecrease/GetData", { barAvordUserId: id })
+        .done(function (result) {
+            if (!result || !result.success) {
+                $("#increaseDecreaseMessage").text(result && result.message ? result.message : "اطلاعاتی یافت نشد.");
+                return;
+            }
+
+            $("#increaseDecreaseTitle").text(result.sooratName || "افزایش کاهش");
+            $("#increaseDecreaseContract").text("قرارداد: " + (result.contractName || ""));
+            let html = "";
+            let chapterIndex = 0;
+
+            (result.fehrests || []).forEach(function (fehrest) {
+                html += '<tr class="fehrest-row"><td colspan="11">' + esc(fehrest.name) + '</td></tr>';
+                (fehrest.chapters || []).forEach(function (chapter) {
+                    const key = "id-chapter-" + chapterIndex++;
+                    html += '<tr class="chapter-row" data-target="' + key + '">' +
+                        '<td colspan="4"><span class="toggle">−</span>' + esc(chapter.code) + '</td>' +
+                        '<td class="num">' + money(chapter.h) + '</td>' +
+                        '<td class="num">' + money(chapter.i) + '</td>' +
+                        '<td class="num">' + money(chapter.j) + '</td>' +
+                        '<td class="num">' + fmt(chapter.k) + '%</td>' +
+                        '<td class="num">' + money(chapter.l) + '</td>' +
+                        '<td class="num">' + fmt(chapter.m) + '%</td>' +
+                        '<td class="num">' + money(chapter.n) + ' / ' + fmt(chapter.o) + '%</td>' +
+                        '</tr>';
+                    html += '<tr class="chapter-title" data-parent="' + key + '"><td colspan="11" style="background:#e8edf1;font-weight:800">' + esc(chapter.name) +
+                        '<span style="float:left;font-size:10px">H: جمع برآورد | I: اجرا شده | J: کارهای جدید | K: درصد جدید | L: افزایش | M: درصد افزایش | N: کاهش | O: درصد کاهش</span></td></tr>';
+
+                    (chapter.items || []).forEach(function (item) {
+                        html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '" data-parent="' + key + '">' +
+                            '<td class="num">-</td><td>' + esc(item.description) + '</td><td class="num">' + esc(item.unit) + '</td>' +
+                            '<td class="num">' + esc(item.number) + '</td>' +
+                            td(item.a) + td(item.b) + td(item.c) + td(item.d) + '<td class="num">' + money(item.e) + '</td>' +
+                            '<td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
+                    });
+                });
+            });
+
+            if (!html) {
+                $("#increaseDecreaseMessage").text("برای این صورت‌وضعیت اطلاعاتی جهت نمایش وجود ندارد.");
+                return;
+            }
+
+            $("#increaseDecreaseBody").html(html);
+            $("#increaseDecreaseMessage").hide();
+            $("#increaseDecreaseWrap").show();
+
+            root.off("click.increaseDecrease", ".chapter-row").on("click.increaseDecrease", ".chapter-row", function () {
+                const key = $(this).data("target");
+                const opening = $(this).find(".toggle").text() === "+";
+                root.find('[data-parent="' + key + '"]').toggle(opening);
+                $(this).find(".toggle").text(opening ? "−" : "+");
+            });
+        })
+        .fail(function (xhr) {
+            $("#increaseDecreaseMessage").text(xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message : "خطا در دریافت اطلاعات افزایش و کاهش.");
+        });
+})(jQuery);
