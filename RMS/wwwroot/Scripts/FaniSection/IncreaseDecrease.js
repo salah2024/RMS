@@ -27,8 +27,23 @@
             let html = "";
             let chapterIndex = 0;
 
-            (result.fehrests || []).forEach(function (fehrest) {
-                html += '<tr class="fehrest-row"><td colspan="11">' + esc(fehrest.name) + '</td></tr>';
+            (result.fehrests || []).forEach(function (fehrest, fehrestIndex) {
+                html += '<tr class="fehrest-summary-head">' +
+                    '<th>ردیف</th><th>نام دفترچه فهرست بها</th><th>مبلغ برآوردی</th>' +
+                    '<th>اجرا شده + تجهیز</th><th>قیمت جدید</th><th>درصد جدید</th>' +
+                    '<th>افزایش یافته + قیمت جدید</th><th>درصد افزایش</th>' +
+                    '<th>کاهش یافته</th><th>درصد کاهش</th><th></th></tr>';
+                html += '<tr class="fehrest-row">' +
+                    '<td class="num">' + faDigits(fehrestIndex + 1) + '</td>' +
+                    '<td>' + esc(fehrest.name) + '</td>' +
+                    '<td class="num">' + money(fehrest.p) + '</td>' +
+                    '<td class="num">' + money(fehrest.q) + '</td>' +
+                    '<td class="num">' + money(fehrest.r) + '</td>' +
+                    '<td class="num">' + fmt(fehrest.s) + '%</td>' +
+                    '<td class="num">' + money(fehrest.w) + '</td>' +
+                    '<td class="num">' + fmt(fehrest.x) + '%</td>' +
+                    '<td class="num">' + money(fehrest.y) + '</td>' +
+                    '<td class="num">' + fmt(fehrest.z) + '%</td><td></td></tr>';
                 html += '<tr class="chapter-summary-head">' +
                     '<th>شماره فصل</th><th>عنوان فصل</th><th>جمع برآورد شده</th>' +
                     '<th>اجرا شده</th><th>کارهای جدید</th><th>درصد جدید</th>' +
