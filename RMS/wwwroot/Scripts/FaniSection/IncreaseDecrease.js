@@ -5,8 +5,8 @@
 
     const id = $("#HDFBarAvordUserID").val();
     const esc = value => $("<div/>").text(value == null ? "" : value).html();
-    const fmt = value => Number(value || 0).toLocaleString("fa-IR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-    const money = value => Number(value || 0).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
+    const fmt = value => Number(value || 0) === 0 ? "" : Number(value).toLocaleString("fa-IR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const money = value => Number(value || 0) === 0 ? "" : Number(value).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
     const faDigits = value => String(value == null ? "" : value).replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
     const td = value => '<td class="num">' + fmt(value) + '</td>';
 
@@ -125,8 +125,14 @@
             root.off("click.increaseDecrease", ".item-row").on("click.increaseDecrease", ".item-row", function () {
                 const itemKey = $(this).attr("data-rizmetre-target");
                 const detailRow = root.find('[data-rizmetre="' + itemKey + '"]');
-                detailRow.toggle();
-                $(this).toggleClass("item-expanded", detailRow.is(":visible"));
+                const opening = !detailRow.is(":visible");
+
+                // در هر لحظه فقط ریزمتره‌های یک آیتم باز باشند.
+                root.find(".rizmetre-row").not(detailRow).hide();
+                root.find(".item-row").not(this).removeClass("item-expanded");
+
+                detailRow.toggle(opening);
+                $(this).toggleClass("item-expanded", opening);
             });
         })
         .fail(function (xhr) {
