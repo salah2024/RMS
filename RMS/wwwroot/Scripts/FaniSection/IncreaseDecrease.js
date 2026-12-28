@@ -73,11 +73,32 @@
                     let itemIndex = 0;
                     (chapter.items || []).forEach(function (item) {
                         itemIndex++;
-                        html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '" data-parent="' + key + '" style="display:none">' +
+                        const itemKey = key + "-item-" + itemIndex;
+                        html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '" data-parent="' + key + '" data-rizmetre-target="' + itemKey + '" style="display:none">' +
                             '<td class="num">' + fmt(itemIndex) + '</td><td>' + esc(item.description) + '</td><td class="num">' + esc(item.unit) + '</td>' +
                             '<td class="num">' + esc(faDigits(item.number)) + '</td>' +
                             td(item.a) + td(item.b) + td(item.c) + td(item.d) + '<td class="num">' + money(item.e) + '</td>' +
                             '<td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
+
+                        const rizMetres = item.rizMetre || [];
+                        html += '<tr class="rizmetre-row" data-rizmetre="' + itemKey + '" data-chapter="' + key + '" style="display:none"><td colspan="11">';
+                        if (rizMetres.length) {
+                            html += '<table class="rizmetre-detail-table"><thead><tr>' +
+                                '<th>المصدر</th><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th>' +
+                                '<th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' +
+                                '</tr></thead><tbody>';
+                            rizMetres.forEach(function (rm) {
+                                html += '<tr><td>' + esc(rm.source) + '</td><td class="num">' + fmt(rm.shomareh) +
+                                    '</td><td>' + esc(rm.sharh) + '</td><td class="num">' + fmt(rm.tedad) +
+                                    '</td><td class="num">' + fmt(rm.tool) + '</td><td class="num">' + fmt(rm.arz) +
+                                    '</td><td class="num">' + fmt(rm.ertefa) + '</td><td class="num">' + fmt(rm.vazn) +
+                                    '</td><td class="num">' + fmt(rm.meghdarJoz) + '</td><td>' + esc(rm.des) + '</td></tr>';
+                            });
+                            html += '</tbody></table>';
+                        } else {
+                            html += '<div class="rizmetre-empty">برای این آیتم ریزمتره‌ای ثبت نشده است.</div>';
+                        }
+                        html += '</td></tr>';
                     });
                 });
             });
@@ -95,6 +116,14 @@
                 const key = $(this).data("target");
                 const opening = root.find('[data-parent="' + key + '"]:visible').length === 0;
                 root.find('[data-parent="' + key + '"]').toggle(opening);
+                if (!opening) root.find('[data-chapter="' + key + '"]').hide();
+            });
+
+            root.off("click.increaseDecrease", ".item-row").on("click.increaseDecrease", ".item-row", function () {
+                const itemKey = $(this).data("rizmetre-target");
+                const detailRow = root.find('[data-rizmetre="' + itemKey + '"]');
+                detailRow.toggle();
+                $(this).toggleClass("item-expanded", detailRow.is(":visible"));
             });
         })
         .fail(function (xhr) {
