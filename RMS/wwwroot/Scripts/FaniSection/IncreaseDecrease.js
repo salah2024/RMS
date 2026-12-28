@@ -30,11 +30,6 @@
                 html += '<tr class="fehrest-row"><td colspan="11">' + esc(fehrest.name) + '</td></tr>';
                 (fehrest.chapters || []).forEach(function (chapter) {
                     const key = "id-chapter-" + chapterIndex++;
-                    html += '<tr class="chapter-summary-head" data-parent="' + key + '">' +
-                        '<td>شماره فصل</td><td>عنوان فصل</td><td>جمع برآورد شده (H)</td>' +
-                        '<td>اجرا شده (I)</td><td>کارهای جدید (J)</td><td>% جدید (K)</td>' +
-                        '<td>افزایش یافته (L)</td><td>% افزایش (M)</td><td>جمع کاهش یافته (N)</td>' +
-                        '<td>% کاهش (O)</td><td></td></tr>';
                     html += '<tr class="chapter-row" data-target="' + key + '">' +
                         '<td class="num"><span class="toggle">−</span>' + esc(chapter.code) + '</td>' +
                         '<td>' + esc(chapter.name) + '</td>' +
@@ -47,6 +42,12 @@
                         '<td class="num">' + money(chapter.n) + '</td>' +
                         '<td class="num">' + fmt(chapter.o) + '%</td>' +
                         '<td class="muted"></td></tr>';
+
+                    html += '<tr class="item-header-row" data-parent="' + key + '">' +
+                        '<th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th>' +
+                        '<th>مقدار اولیه منضم به پیمان (A)</th><th>مقدار محاسبه شده تا پایان کار (B)</th>' +
+                        '<th>مقادیر افزایش یافته (C)</th><th>مقادیر کاهش یافته (D)</th>' +
+                        '<th>قیمت واحد پایه منضم به پیمان (E)</th><th>مبلغ افزایش یافته (F)</th><th>مبلغ کاهش یافته (G)</th></tr>';
 
                     let itemIndex = 0;
                     (chapter.items || []).forEach(function (item) {
