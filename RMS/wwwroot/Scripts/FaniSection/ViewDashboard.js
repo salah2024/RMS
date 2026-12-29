@@ -952,8 +952,9 @@ function ViewAssignedSooratVaziat() {
                     $container.data("assigned-table-created", true);
                 }
 
-                var discrepancyAction =
-                    '<a href="javascript:void(0)" onclick="OpenItemsDefComparison(\'' + item.buId + '\')"><i class="fa fa-exchange-alt text-warning"></i> مغایرت</a>';
+                var discrepancyAction = Number(item.buType || 4) === 4
+                    ? '<a href="javascript:void(0)" onclick="OpenItemsDefComparison(\'' + item.buId + '\')"><i class="fa fa-exchange-alt text-warning"></i> مغایرت</a>'
+                    : '';
 
                 var actions;
                 if (item.canAct === false) {
