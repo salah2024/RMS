@@ -1080,6 +1080,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
         var calculatedAmounts = new Dictionary<Guid, decimal>();
         var amounts = new Dictionary<Guid, decimal>();
+        var sooratVaziatCalculator = new ShowBarAvordCommon();
         foreach (var item in items)
         {
             var targetId = item.buType == NoeBarAvord.AfzayeshKahesh
@@ -1092,14 +1093,24 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             if (!calculatedAmounts.TryGetValue(targetId, out var amount))
             {
-                var calculation = await RizMetreCommon.fnCalculateBarAvord(
-                    new CalculateBarAvordDto
-                    {
-                        BarAvordId = targetId,
-                        Year = item.buYear
-                    }, _context);
+                if (item.buType == NoeBarAvord.SooratVaziat || item.buType == NoeBarAvord.AfzayeshKahesh)
+                {
+                    // صورت‌وضعیت و افزایش/کاهش دقیقاً از منطق محاسبه صفحه فهرست بها استفاده می‌کنند.
+                    amount = await sooratVaziatCalculator.CalculateTotalSooratVaziatAsync(targetId, _context) ?? 0m;
+                }
+                else
+                {
+                    // برآورد اولیه و سایر انواع همچنان با محاسبه اختصاصی برآورد محاسبه می‌شوند.
+                    var calculation = await RizMetreCommon.fnCalculateBarAvord(
+                        new CalculateBarAvordDto
+                        {
+                            BarAvordId = targetId,
+                            Year = item.buYear
+                        }, _context);
 
-                amount = calculation == null ? 0m : (calculation.JameFaslKolInZarib);
+                    amount = calculation == null ? 0m : calculation.JameFaslKolInZarib;
+                }
+
                 calculatedAmounts[targetId] = amount;
             }
 
