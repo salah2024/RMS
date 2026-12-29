@@ -631,7 +631,7 @@ function ViewBarAvordClick() {
                 // نسخه صورت‌وضعیت ارجاع‌شده ممکن است از مسیر دسترسی عمومی هم
                 // در List برگردد؛ نمایش آن فقط از endpoint اختصاصی انجام می‌شود
                 // تا عنوان قرارداد والد دوبار/بدون نام قرارداد درج نشود.
-                if (Number($(this)[0].buType) === 4) {
+                if ([4, 5].includes(Number($(this)[0].buType))) {
                     return;
                 }
 
@@ -793,7 +793,7 @@ function ViewBarAvordClick() {
                     $(this)[0].buType == 1 ? "برآورد" :
                     $(this)[0].buType == 2 ? "پیشنهاد قیمت" :
                     $(this)[0].buType == 3 ? "قرارداد" :
-                    $(this)[0].buType == 4 ? "صورت وضعیت" : "نامشخص"
+                    $(this)[0].buType == 4 ? "صورت وضعیت" : $(this)[0].buType == 5 ? "افزایش/کاهش" : "نامشخص"
                 );
                 row.find("td:nth-child(7)").html(toPersianDigits($(this)[0].buYear));
 
@@ -831,7 +831,7 @@ function OpenSubmittedSooratVaziat(link) {
     var buName = $row.attr("data-bu-name") || "صورت وضعیت";
 
     $("#HDFID, #HDFBarAvordUserID").val(buId);
-    $("#HDFBAType").val(4);
+    $("#HDFBAType").val(Number($row.attr("data-bu-type")) || 4);
     $("#HDFYear").val(buYear);
     $("#HDFNoeFB").val(buNoeFBs);
 
@@ -944,7 +944,7 @@ function ViewAssignedSooratVaziat() {
                     $container.empty().append(
                         '<table class="table table-sm assigned-soorat-table" style="width:100%;margin-bottom:5px;">' +
                         '<thead><tr style="background:#d9c4e8;text-align:right;">' +
-                        '<th style="text-align:right;">شماره</th><th style="text-align:right;">عنوان صورت‌وضعیت</th>' +
+                        '<th style="text-align:right;">شماره</th><th style="text-align:right;">عنوان سند</th>' +
                         '<th style="text-align:right;">فهرست بها</th><th style="text-align:right;">از تاریخ</th><th style="text-align:right;">تا تاریخ</th>' +
                         '<th style="text-align:right;">مبلغ (ریال)</th><th style="text-align:right;">سال</th><th style="text-align:right;">عملیات</th></tr></thead><tbody></tbody></table>'
                     );
@@ -981,6 +981,7 @@ function ViewAssignedSooratVaziat() {
                 var $child = $("<tr>", {
                     class: "assigned-soorat-vaziat-row",
                     "data-bu-id": item.buId,
+                    "data-bu-type": item.buType || 4,
                     "data-bu-year": item.buYear,
                     "data-bu-noefbs": item.buNoeFBs || "",
                     "data-bu-name": item.buName || "",
@@ -1028,7 +1029,7 @@ function ViewAssignedSooratVaziat() {
 
                 $child.css("cursor", "pointer").on("dblclick", function () {
                     $("#HDFID, #HDFBarAvordUserID").val(item.buId);
-                    $("#HDFBAType").val(4);
+                    $("#HDFBAType").val(item.buType || 4);
                     $("#HDFYear").val(item.buYear);
                     $("#HDFNoeFB").val(item.buNoeFBs || "");
                     goToBarAvord(item.buName || "صورت وضعیت");
