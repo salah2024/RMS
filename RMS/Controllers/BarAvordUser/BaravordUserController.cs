@@ -979,7 +979,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         foreach (var item in activeItems.Concat(historyItems))
         {
             var holder = activeHolderRows
-                .Where(x => x.ParentId == item.contractId
+                .Where(x => x.Type == item.buType
+                    && x.ParentId == item.contractId
                     && x.Num == item.buNum
                     && x.Name == item.buName
                     && x.Year == item.buYear
@@ -1027,6 +1028,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 .Select(x => new
                 {
                     x.ID,
+                    x.Type,
                     x.ParentId,
                     x.Num,
                     x.Name,
