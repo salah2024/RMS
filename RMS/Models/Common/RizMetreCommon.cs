@@ -1578,7 +1578,7 @@ public class RizMetreCommon
                     };
                     ResultGetZarayebDto result1 = RizMetreCommon.GetZarayeb(requestGetZarayeb, _context);
                     decimal zaribBalaSari = result1.zaribBalaSari.GetValueOrDefault();
-                    decimal zaribManteghe = result1.zaribManteghe;
+                    decimal zaribManteghe = result1.zaribManteghe.GetValueOrDefault();
 
                     // در نبود ضریب ثبت‌شده، ضریب پیش‌فرض یک است تا جمع با ضرایب صفر نشود.
                     if (zaribBalaSari == 0m) zaribBalaSari = 1m;
