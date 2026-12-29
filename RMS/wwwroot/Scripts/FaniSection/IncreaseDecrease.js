@@ -59,7 +59,7 @@
             '<td class="num">' + fmt(riz.arz) + '</td><td class="num">' + fmt(riz.ertefa) + '</td>' +
             '<td class="num">' + fmt(riz.vazn) + '</td><td class="num">' + fmt(riz.meghdarJoz) + '</td>' +
             '<td>' + esc(riz.des) + '</td>' +
-            (currentResult.canEdit ? '<td class="num"><button type="button" class="btn btn-sm btn-outline-danger id-delete-riz">حذف</button></td>' : '') +
+            (currentResult.canEdit ? '<td class="num"><button type="button" class="btn btn-sm btn-outline-danger id-delete-riz" title="حذف ریزمتره" aria-label="حذف ریزمتره"><i class="fa fa-trash" aria-hidden="true"></i></button></td>' : '') +
             '</tr>';
     }
 
@@ -293,7 +293,7 @@
         const vals = fields.map(i => cells.eq(i).text().trim());
         const names = ["sharh", "tedad", "tool", "arz", "ertefa", "vazn", "des"];
         fields.forEach((cellIndex, i) => cells.eq(cellIndex).html('<input autocomplete="off" class="form-control form-control-sm id-edit-' + names[i] + '" value="' + esc(vals[i]) + '">'));
-        const $delete = $('<button type="button" class="btn btn-sm btn-outline-danger id-delete-riz">حذف</button>');
+        const $delete = $('<button type="button" class="btn btn-sm btn-outline-danger id-delete-riz" title="حذف ریزمتره" aria-label="حذف ریزمتره"><i class="fa fa-trash" aria-hidden="true"></i></button>');
         cells.last().empty().append($delete);
         $tr.find(".id-edit-tajmie").trigger("focus");
     }
