@@ -37,7 +37,7 @@ public static class ContractorBarAvordEditGuard
             select userRole.UserId
         ).AnyAsync();
 
-        if (entity.Type == NoeBarAvord.SooratVaziat)
+        if ((entity.Type == NoeBarAvord.SooratVaziat || entity.Type == NoeBarAvord.AfzayeshKahesh))
         {
             // صورت‌وضعیت تازه ایجادشده هنوز وارد گردش نشده است؛
             // در این وضعیت مالک پیمانکار باید بتواند در فهرست بها و دستیار کار کند.
