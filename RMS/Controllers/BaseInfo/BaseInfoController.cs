@@ -342,6 +342,8 @@ public class BaseInfoController(ApplicationDbContext context) : Controller
     [HttpPost]
     public async Task<JsonResult> GetSumAllFBForSooratVaziat([FromBody] GetFosoulForBAAndSVInputDto request)
     {
+        // این endpoint جمع کل فهرست‌بها را از همان موتور مشترکی می‌گیرد
+        // که ListSooratVaziat و داشبورد استفاده می‌کنند؛ منطق محاسبه جداگانه‌ای نداریم.
         var showBarAvord = new ShowBarAvordCommon();
         var totalAmount = await showBarAvord.CalculateTotalSooratVaziatAsync(request.BarAvordUserId, _context);
         return new JsonResult(totalAmount);
