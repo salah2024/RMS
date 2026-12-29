@@ -17,6 +17,8 @@
     const faDigits = value => String(value == null ? "" : value).replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
     let currentResult = null;
     let vahedCache = {};
+    let focusNewRizmetre = false;
+    const savingRows = new WeakSet();
 
     if (!id) {
         $("#increaseDecreaseMessage").text("ابتدا صورت‌وضعیت موردنظر را انتخاب کنید.");
@@ -32,7 +34,8 @@
         });
     }
 
-    function reloadData(openItemCode) {
+    function reloadData(openItemCode, focusNew, afterRender) {
+        focusNewRizmetre = !!focusNew;
         $.get("/IncreaseDecrease/GetData", { barAvordUserId: id }).done(function (result) {
             if (!result || !result.success) {
                 $("#increaseDecreaseMessage").text(result?.message || "اطلاعاتی یافت نشد.");
@@ -40,6 +43,7 @@
             }
             currentResult = result;
             render(result, openItemCode);
+            if (typeof afterRender === "function") afterRender();
         }).fail(function (xhr) {
             $("#increaseDecreaseMessage").text(xhr.responseJSON?.message || "خطا در دریافت اطلاعات افزایش و کاهش.");
         });
@@ -55,7 +59,7 @@
             '<td class="num">' + fmt(riz.arz) + '</td><td class="num">' + fmt(riz.ertefa) + '</td>' +
             '<td class="num">' + fmt(riz.vazn) + '</td><td class="num">' + fmt(riz.meghdarJoz) + '</td>' +
             '<td>' + esc(riz.des) + '</td>' +
-            (currentResult.canEdit ? '<td class="num"><button type="button" class="btn btn-sm btn-outline-primary id-edit-riz">ویرایش</button> <button type="button" class="btn btn-sm btn-outline-danger id-delete-riz">حذف</button></td>' : '') +
+            (currentResult.canEdit ? '<td class="num"><button type="button" class="btn btn-sm btn-outline-danger id-delete-riz">حذف</button></td>' : '') +
             '</tr>';
     }
 
@@ -139,6 +143,11 @@
                 const chapterKey = $item.data("parent");
                 root.find('.chapter-row[data-target="' + chapterKey + '"]').trigger("click");
                 $item.trigger("click");
+                if (focusNewRizmetre) {
+                    const itemKey = $item.data("item-key");
+                    root.find('[data-rizmetre="' + itemKey + '"] .riz-input-row .id-riz-tajmie').trigger("focus");
+                    focusNewRizmetre = false;
+                }
             }
         }
     }
@@ -223,7 +232,7 @@
                 ...values, Shomareh: String($item.data("number")), Year: year,
                 BarAvordUserId: id, NoeFBId: noeFB
             }, function (response) {
-                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number"))); }
+                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number")), true); }
                 else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ثبت ریزمتره انجام نشد.");
             });
         } else {
@@ -231,7 +240,7 @@
                 ...values, Shomareh: String($item.data("number")), Year: year,
                 BarAvordUserId: id, NoeFBId: noeFB
             }, function (response) {
-                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number"))); }
+                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number")), true); }
                 else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ثبت ریزمتره انجام نشد.");
             });
         }
@@ -255,43 +264,134 @@
         });
     });
 
-    root.on("click", ".id-edit-riz", function () {
-        const $tr = $(this).closest("tr");
-        if ($tr.hasClass("editing")) return;
-        $tr.addClass("editing");
-        const cells = $tr.children("td");
-        const fields = [1,2,3,4,5,6,7,9];
-        const vals = fields.map(i => cells.eq(i).text().trim());
-        const names = ["tajmie","sharh","tedad","tool","arz","ertefa","vazn","des"];
-        fields.forEach((cellIndex, i) => cells.eq(cellIndex).html('<input class="form-control form-control-sm id-edit-' + names[i] + '" value="' + esc(vals[i]) + '">'));
-        cells.last().html('<button type="button" class="btn btn-sm btn-success id-update-riz">ذخیره</button>');
-    });
-
-    root.on("click", ".id-update-riz", function () {
-        const $tr = $(this).closest("tr");
-        const $detail = $(this).closest(".rizmetre-row");
+    function buildUpdatePayload($tr) {
+        const $detail = $tr.closest(".rizmetre-row");
         const $item = root.find('.item-row[data-item-key="' + $detail.data("rizmetre") + '"]');
         const star = String($tr.data("star")) === "true";
         const read = name => $tr.find(".id-edit-" + name).val() || "";
-        const number = name => {
-            const raw = read(name).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/,/g, "").replace(/٬/g, "").replace("٫", ".");
-            return raw.trim() === "" ? null : Number(raw);
+        const number = name => parseNumber(read(name));
+        return {
+            url: star ? "/ItemFBStar/UpdateRizMetreItemStarFrmShowBarAvord" : "/RizMetreUserFromShowBarAvord/UpdateRizMetreUsersFrmShowBarAvord",
+            itemCode: String($item.data("number")),
+            payload: {
+                Id: $tr.data("riz-id"), Year: year,
+                NoeFB: parseInt($item.data("noe-fb"), 10),
+                NoeFBId: parseInt($item.data("noe-fb"), 10),
+                TajmieItem: read("tajmie"), Sharh: read("sharh"),
+                Tedad: number("tedad"), Tool: number("tool"), Arz: number("arz"),
+                Ertefa: number("ertefa"), Vazn: number("vazn"), Des: read("des"),
+                Code: String($item.data("number")).substring(0, 2),
+                BarAvordUserId: id, LevelNumber: 1, FBId: $item.data("fb-id")
+            }
         };
-        const payload = {
-            Id: $tr.data("riz-id"), Year: year,
-            NoeFB: parseInt($item.data("noe-fb"), 10),
-            NoeFBId: parseInt($item.data("noe-fb"), 10),
-            TajmieItem: read("tajmie"), Sharh: read("sharh"),
-            Tedad: number("tedad"), Tool: number("tool"), Arz: number("arz"),
-            Ertefa: number("ertefa"), Vazn: number("vazn"), Des: read("des"),
-            Code: String($item.data("number")).substring(0, 2),
-            BarAvordUserId: id, LevelNumber: 1, FBId: $item.data("fb-id")
-        };
-        const url = star ? "/ItemFBStar/UpdateRizMetreItemStarFrmShowBarAvord" : "/RizMetreUserFromShowBarAvord/UpdateRizMetreUsersFrmShowBarAvord";
-        request(url, payload, function (response) {
-            if (String(response).startsWith("OK")) { toastr.success("ریزمتره ویرایش شد."); reloadData(String($item.data("number"))); }
-            else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ویرایش ریزمتره انجام نشد.");
+    }
+
+    function startEditRizmetre($tr) {
+        if (!currentResult.canEdit || $tr.hasClass("editing")) return;
+        $tr.addClass("editing");
+        const cells = $tr.children("td");
+        const fields = [1, 2, 3, 4, 5, 6, 7, 9];
+        const vals = fields.map(i => cells.eq(i).text().trim());
+        const names = ["tajmie", "sharh", "tedad", "tool", "arz", "ertefa", "vazn", "des"];
+        fields.forEach((cellIndex, i) => cells.eq(cellIndex).html('<input autocomplete="off" class="form-control form-control-sm id-edit-' + names[i] + '" value="' + esc(vals[i]) + '">'));
+        const $delete = $('<button type="button" class="btn btn-sm btn-outline-danger id-delete-riz">حذف</button>');
+        cells.last().empty().append($delete);
+        $tr.find(".id-edit-tajmie").trigger("focus");
+    }
+
+    function saveEditRizmetre($tr, afterSave) {
+        if (!$tr || !$tr.length || !$tr.hasClass("editing") || savingRows.has($tr[0])) {
+            if (typeof afterSave === "function") afterSave(false);
+            return;
+        }
+        const data = buildUpdatePayload($tr);
+        if (!String(data.payload.Sharh).trim()) {
+            toastr.warning("شرح ریزمتره را وارد کنید.");
+            $tr.find(".id-edit-sharh").trigger("focus");
+            if (typeof afterSave === "function") afterSave(false);
+            return;
+        }
+        savingRows.add($tr[0]);
+        request(data.url, data.payload, function (response) {
+            savingRows.delete($tr[0]);
+            if (String(response).startsWith("OK")) {
+                reloadData(data.itemCode, false, function () {
+                    if (typeof afterSave === "function") afterSave(true);
+                });
+            } else {
+                toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ذخیره ریزمتره انجام نشد.");
+                if (typeof afterSave === "function") afterSave(false);
+            }
         });
+    }
+
+    root.on("click", ".riz-detail-row", function (e) {
+        if ($(e.target).closest("button").length) return;
+        const $target = $(this);
+        const $active = root.find(".riz-detail-row.editing").not($target).first();
+        if ($active.length) {
+            const targetId = $target.data("riz-id");
+            const $detail = $target.closest(".rizmetre-row");
+            const $item = root.find('.item-row[data-item-key="' + $detail.data("rizmetre") + '"]');
+            const itemCode = String($item.data("number"));
+            saveEditRizmetre($active, function (saved) {
+                if (saved && targetId) {
+                    reloadData(itemCode, false, function () {
+                        const $fresh = root.find('.riz-detail-row[data-riz-id="' + targetId + '"]');
+                        if ($fresh.length) $fresh.trigger("click");
+                    });
+                }
+            });
+            return;
+        }
+        startEditRizmetre($target);
+    });
+
+    root.on("focusout", ".riz-detail-row.editing input", function (e) {
+        if ($(e.relatedTarget).closest(".id-delete-riz").length) return;
+        const $tr = $(this).closest(".riz-detail-row");
+        setTimeout(function () {
+            if ($tr.length && $tr.hasClass("editing") && !$tr[0].contains(document.activeElement) && !savingRows.has($tr[0])) {
+                saveEditRizmetre($tr);
+            }
+        }, 0);
+    });
+
+    root.on("keydown", ".riz-detail-row.editing input", function (e) {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        const $tr = $(this).closest(".riz-detail-row");
+        const $inputs = $tr.find("input:visible");
+        const index = $inputs.index(this);
+        if (index >= 0 && index < $inputs.length - 1) {
+            $inputs.eq(index + 1).trigger("focus").select();
+            return;
+        }
+        saveEditRizmetre($tr);
+    });
+
+    root.on("focusout", ".riz-input-row input", function (e) {
+        const $row = $(this).closest(".riz-input-row");
+        if ($(e.relatedTarget).closest(".riz-input-row").length) return;
+        if ($(e.relatedTarget).closest(".id-save-riz").length) return;
+        setTimeout(function () {
+            if (!$row.length || $row.find(".id-riz-sharh").val()?.trim() === "") return;
+            if ($row[0].contains(document.activeElement)) return;
+            $row.find(".id-save-riz").trigger("click");
+        }, 0);
+    });
+
+    root.on("keydown", ".riz-input-row input", function (e) {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        const $row = $(this).closest(".riz-input-row");
+        const $inputs = $row.find("input:visible");
+        const index = $inputs.index(this);
+        if (index >= 0 && index < $inputs.length - 1) {
+            $inputs.eq(index + 1).trigger("focus").select();
+            return;
+        }
+        $row.find(".id-save-riz").trigger("click");
     });
 
     reloadData();
