@@ -164,7 +164,7 @@ public class BaseInfoController(ApplicationDbContext context) : Controller
                                 {
 
                                 }
-                                else if (baravordUser.Type == NoeBarAvord.Gharardad || baravordUser.Type == NoeBarAvord.SooratVaziat)
+                                else if (baravordUser.Type == NoeBarAvord.Gharardad || baravordUser.Type == NoeBarAvord.SooratVaziat || baravordUser.Type == NoeBarAvord.AfzayeshKahesh)
                                 {
                                     clsBaravordUser? ParentBaravordUser = _context.BaravordUsers.FirstOrDefault(x => x.ID == baravordUser.ParentId);
 
