@@ -1099,7 +1099,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         Year = item.buYear
                     }, _context);
 
-                amount = calculation == null ? 0m : (calculation.JameFaslKolInZarib != 0m ? calculation.JameFaslKolInZarib : calculation.JameFaslKol);
+                amount = calculation == null ? 0m : (calculation.JameFaslKolInZarib);
                 calculatedAmounts[targetId] = amount;
             }
 
@@ -1355,7 +1355,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             }
 
             item.CalculateBarAvord = culateBarAvordAll;
-            item.Amount = culateBarAvordAll == null ? 0m : (culateBarAvordAll.JameFaslKolInZarib != 0m ? culateBarAvordAll.JameFaslKolInZarib : culateBarAvordAll.JameFaslKol);
+            item.Amount = culateBarAvordAll == null ? 0m : (culateBarAvordAll.JameFaslKolInZarib);
         }
 
         // مبلغ افزایش/کاهش باید دقیقاً با مبلغی برابر باشد که برای آخرین صورت‌وضعیت
