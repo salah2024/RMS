@@ -940,7 +940,8 @@ function ViewAssignedSooratVaziat() {
                     $container = $("#divSooratVaziat_" + contractId);
                 }
 
-                if (!$container.data("assigned-table-created")) {
+                if (!$container.data("assigned-table-created") || !$container.find(".assigned-soorat-table").length) {
+                    $container.find(".assigned-soorat-table").remove();
                     $container.empty().append(
                         '<table class="table table-sm assigned-soorat-table" style="width:100%;margin-bottom:5px;">' +
                         '<thead><tr style="background:#d9c4e8;text-align:right;">' +
@@ -2094,6 +2095,9 @@ function GetSooratVaziat(buId) {
                 `;
 
             $('#divSooratVaziat_' + buId).html(str);
+
+            // پس از بارگذاری ردیف‌های صورت‌وضعیت، اسناد ارجاع‌شده و افزایش/کاهش را نیز زیر قرارداد درج کن.
+            ViewAssignedSooratVaziat();
 
             // ================================
             // تا تاریخ
