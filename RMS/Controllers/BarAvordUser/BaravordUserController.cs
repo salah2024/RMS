@@ -1247,6 +1247,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
         List<ResultCalculateBarAvordDto> lstCalBA = new List<ResultCalculateBarAvordDto>();
 
+        // نمونه مشترک موتور محاسبات صفحه فهرست بها برای تمام ردیف‌های این پاسخ.
+        var showBarAvordCalculator = new ShowBarAvordCommon();
+
         foreach (var item in barAvord)
         {
             string[] NoeFBs = item.BUNoeFBs.Split(",");
@@ -1298,19 +1301,18 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 item.BUInsertDateSolar = SolarDate.ConvertMiladiToPersion(item.BUInsertDate.Value);
             }
 
-            // نسخه فعال گردش فقط برای نمایش گیرنده فعلی استفاده می‌شود؛
-            // محاسبه مبلغ هر صورت‌وضعیت باید روی همان رکوردی انجام شود که در این لیست نمایش داده شده است.
-            // در غیر این صورت، کپی ارجاع‌شده به گیرنده می‌تواند مبلغ ردیف پیمانکار را تغییر دهد.
+            // نسخه فعال گردش برای نمایش گیرنده و محاسبه مبلغ نسخه جاری گردش استفاده می‌شود؛
+            // این انتخاب مانند رفتار قبلی متد حفظ شده است.
             var activeVersion = activeWorkflowVersions
                 .Where(x => x.Type == item.BUType && x.Num == item.BUNum && x.Name == item.BUName)
                 .OrderByDescending(x => x.VersionNo)
                 .ThenByDescending(x => x.InsertDateTime)
                 .FirstOrDefault();
 
-            // افزایش/کاهش بر مبنای آخرین صورت‌وضعیت قرارداد محاسبه می‌شود؛
-            // صورت‌وضعیت عادی با شناسه و سال خود همان ردیف محاسبه خواهد شد.
-            var calculationSourceId = item.BUId;
-            var calculationSourceYear = item.BUYear;
+            // منبع محاسبه صورت‌وضعیت را به حالت قبلی برمی‌گردانیم؛
+            // موتور مشترک، محاسبات صفحه فهرست بها را روی همین شناسه اجرا می‌کند.
+            var calculationSourceId = activeVersion?.ID ?? item.BUId;
+            var calculationSourceYear = activeVersion?.Year ?? item.BUYear;
             if (item.BUType == NoeBarAvord.AfzayeshKahesh)
             {
                 var latestSooratVaziat = await _context.BaravordUsers.AsNoTracking()
@@ -1330,12 +1332,16 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 }
             }
 
-            CalculateBarAvordDto calculateBarAvordAll = new CalculateBarAvordDto
+            // محاسبه مبلغ صورت‌وضعیت و افزایش/کاهش باید دقیقاً از موتور مشترک صفحه فهرست بها عبور کند؛
+            // این موتور از fnGetFosoulForSooratVaziat استفاده می‌کند و جمع همه فهرست‌بهاها
+            // را مطابق GetSumAllFBForSooratVaziat در ShowBarAvordScript.js برمی‌گرداند.
+            var calculatedTotal = await showBarAvordCalculator.CalculateTotalSooratVaziatAsync(
+                calculationSourceId, _context);
+
+            ResultCalculateBarAvordDto culateBarAvordAll = new ResultCalculateBarAvordDto
             {
-                BarAvordId = calculationSourceId,
-                Year = calculationSourceYear
+                JameFaslKolInZarib = calculatedTotal ?? 0m
             };
-            ResultCalculateBarAvordDto culateBarAvordAll = await RizMetreCommon.fnCalculateBarAvord(calculateBarAvordAll, _context);
 
             // اگر نسخه این صورت‌وضعیت در گردش فعال باشد، نام گیرنده فعلی را برای داشبورد پیمانکار برگردان.
             var activeReceiver = activeVersion == null ? null : await _context.WorkflowAssignments
