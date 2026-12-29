@@ -99,10 +99,17 @@
 
                 if (result.canEdit) {
                     html += '<tr class="id-new-star-row" data-parent="' + key + '" data-noe-fb="' + esc(fehrest.noeFB) + '" data-code="' + esc(chapter.code) + '" style="display:none">' +
-                        '<td>+</td><td><input class="form-control form-control-sm id-star-number" placeholder="شماره آیتم (۶ رقم)"><input class="form-control form-control-sm mt-1 id-star-title" placeholder="شرح آیتم"><label class="mt-1"><input type="checkbox" class="id-star-equipment"> خرید تجهیزات</label></td>' +
-                        '<td><select class="form-control form-control-sm id-star-unit"><option value="">در حال دریافت واحدها...</option></select></td>' +
-                        '<td><input class="form-control form-control-sm id-star-price" placeholder="بهای واحد"></td><td colspan="6"><input class="form-control form-control-sm id-star-coef" placeholder="ضریب آیتم (اختیاری)"></td>' +
-                        '<td><button type="button" class="btn btn-sm btn-success id-save-star">ثبت آیتم ستاره‌دار</button></td></tr>';
+                        '<td>+</td>' +
+                        '<td><input class="form-control form-control-sm id-star-title" placeholder="شرح آیتم"></td>' +
+                        '<td><select class="form-control form-control-sm id-star-unit"><option value="">انتخاب واحد</option></select></td>' +
+                        '<td><input class="form-control form-control-sm id-star-number" placeholder="شماره آیتم" maxlength="6" inputmode="numeric"></td>' +
+                        '<td colspan="6"></td>' +
+                        '<td><div class="id-star-last-column">' +
+                        '<label><input type="checkbox" class="id-star-equipment"> خرید تجهیزات</label>' +
+                        '<input class="form-control form-control-sm id-star-price" placeholder="بهای واحد">' +
+                        '<input class="form-control form-control-sm id-star-coef" placeholder="ضریب آیتم (اختیاری)">' +
+                        '<button type="button" class="btn btn-sm btn-success id-save-star">ثبت آیتم ستاره‌دار</button>' +
+                        '</div></td></tr>';
                 }
             });
         });
