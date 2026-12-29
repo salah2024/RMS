@@ -74,6 +74,16 @@
                 widths.push($(this).outerWidth());
             });
             if (widths.length !== 10 || widths.some(width => !width || !Number.isFinite(width))) return;
+            // Give the description column the width released by the five
+            // measurement columns (count, length, width, height and weight).
+            let releasedWidth = 0;
+            [2, 3, 4, 5, 6].forEach(index => {
+                const reducedWidth = widths[index] / 2;
+                releasedWidth += widths[index] - reducedWidth;
+                widths[index] = reducedWidth;
+            });
+            widths[1] += releasedWidth;
+
             $nested.css({ "table-layout": "fixed", "width": "100%" });
             $nested.find("colgroup col").each(function (index) {
                 $(this).css("width", widths[index] + "px");
