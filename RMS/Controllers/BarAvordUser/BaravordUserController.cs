@@ -1358,6 +1358,26 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             item.Amount = culateBarAvordAll == null ? 0m : (culateBarAvordAll.JameFaslKolInZarib != 0m ? culateBarAvordAll.JameFaslKolInZarib : culateBarAvordAll.JameFaslKol);
         }
 
+        // مبلغ افزایش/کاهش باید دقیقاً با مبلغی برابر باشد که برای آخرین صورت‌وضعیت
+        // همین قرارداد در همین پاسخ داشبورد محاسبه و نمایش داده شده است.
+        // استفاده مستقیم از نتیجه محاسبه‌شده صورت‌وضعیت، اختلاف شناسه نسخه/گیرنده
+        // و صفر شدن اشتباهی مبلغ در ردیف افزایش/کاهش را برطرف می‌کند.
+        var latestStatementForDashboard = barAvord
+            .Where(x => x.BUType == NoeBarAvord.SooratVaziat)
+            .OrderByDescending(x => x.BUNum)
+            .ThenByDescending(x => x.BUInsertDate)
+            .FirstOrDefault();
+
+        if (latestStatementForDashboard != null)
+        {
+            foreach (var increaseDecreaseItem in barAvord
+                .Where(x => x.BUType == NoeBarAvord.AfzayeshKahesh))
+            {
+                increaseDecreaseItem.Amount = latestStatementForDashboard.Amount;
+                increaseDecreaseItem.CalculateBarAvord = latestStatementForDashboard.CalculateBarAvord;
+            }
+        }
+
         string PGhDate = "";
         clsZaribPishnahadiPaymanKar? zaribPishnahadiPaymanKar = _context.ZaribPishnahadiPaymanKars.FirstOrDefault(x => x.BarAvordUserId == BaravordId && x.CompanyId == CompanyId && x.Year == Year);
         if (zaribPishnahadiPaymanKar != null)
