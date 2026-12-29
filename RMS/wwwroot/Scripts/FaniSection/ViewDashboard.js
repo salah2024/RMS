@@ -506,45 +506,12 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
         return;
     }
 
-    if (selectedKind === "4") {
-        $.ajax({
-            type: "POST",
-            url: "/BaravordUser/CreateNewAfzayeshKahesh",
-            data: JSON.stringify({ buId: buId, Title: Title }),
-            contentType: "application/json; charset=utf-8",
-            dataType: "json",
-            success: function (response) {
-                if (typeof response === "string" && response.indexOf("OK_") === 0) {
-                    var info = response.split("_");
-                    $("#HDFID, #HDFBarAvordUserID").val(info[1]);
-                    $("#HDFBAType").val(info[2]);
-                    $("#HDFYear").val($('#HDFYear').val());
-                    $("#spanProjectTitle").text(Title);
-                    $("#content-body").html('<div class="text-center p-5">در حال بارگذاری فرم افزایش/کاهش...</div>');
-                    $("#content-body").load("/IncreaseDecrease/Index", function (_, status) {
-                        if (status === "error") {
-                            toastr.error("سند ایجاد شد، اما بارگذاری فرم افزایش/کاهش انجام نشد.");
-                        }
-                    });
-                    toastr.success("سند افزایش/کاهش با شماره مستقل ایجاد شد.");
-                } else {
-                    toastr.error(response === "NOK_" ? "دسترسی نامعتبر" : "ایجاد سند افزایش/کاهش انجام نشد.");
-                    $button.prop('disabled', false);
-                }
-            },
-            error: function () {
-                toastr.error("خطا در ایجاد سند افزایش/کاهش.");
-                $button.prop('disabled', false);
-            }
-        });
-        return;
-    }
 
     var vardata = {
         buId: buId,
         Title: Title,
         Year: $('#HDFYear').val(),
-        Type: 4,
+        Type: selectedKind === "4" ? 5 : 4,
         FromDate: convertPersianToEnglish(FromDate),
         ToDate: convertPersianToEnglish(ToDate),
         CopySource: copySource || null
@@ -571,11 +538,20 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
             if (typeof response === "string") {
                 var info = response.split("_");
                 if (info[0] === "OK") {
-                    toastr.success("صورت‌وضعیت جدید با موفقیت ایجاد شد.");
-                    $("#HDFID").val(info[1]);
+                    $("#HDFID, #HDFBarAvordUserID").val(info[1]);
                     $("#HDFBAType").val(info[2]);
                     $row.find("input").val("");
-                    goToBarAvord(Title);
+                    if (Number(info[2]) === 5) {
+                        $("#spanProjectTitle").text("افزایش/کاهش");
+                        $("#content-body").html('<div class="text-center p-5">در حال بارگذاری فرم افزایش/کاهش...</div>');
+                        $("#content-body").load("/IncreaseDecrease/Index", function (_, status) {
+                            if (status === "error") toastr.error("سند ایجاد شد، اما فرم افزایش/کاهش بارگذاری نشد.");
+                        });
+                        toastr.success("افزایش/کاهش با موفقیت ایجاد شد.");
+                    } else {
+                        toastr.success("صورت‌وضعیت جدید با موفقیت ایجاد شد.");
+                        goToBarAvord(Title);
+                    }
                 } else {
                     toastr.error(info[0] === "NOK" ? "دسترسی نامعتبر" : "خطا در ایجاد صورت‌وضعیت");
                     $button.prop('disabled', false);
@@ -940,12 +916,11 @@ function ViewAssignedSooratVaziat() {
                     $container = $("#divSooratVaziat_" + contractId);
                 }
 
-                if (!$container.data("assigned-table-created") || !$container.find(".assigned-soorat-table").length) {
-                    $container.find(".assigned-soorat-table").remove();
+                if (!$container.data("assigned-table-created")) {
                     $container.empty().append(
                         '<table class="table table-sm assigned-soorat-table" style="width:100%;margin-bottom:5px;">' +
                         '<thead><tr style="background:#d9c4e8;text-align:right;">' +
-                        '<th style="text-align:right;">شماره</th><th style="text-align:right;">عنوان سند</th>' +
+                        '<th style="text-align:right;">شماره</th><th style="text-align:right;">عنوان صورت‌وضعیت</th>' +
                         '<th style="text-align:right;">فهرست بها</th><th style="text-align:right;">از تاریخ</th><th style="text-align:right;">تا تاریخ</th>' +
                         '<th style="text-align:right;">مبلغ (ریال)</th><th style="text-align:right;">سال</th><th style="text-align:right;">عملیات</th></tr></thead><tbody></tbody></table>'
                     );
@@ -1007,7 +982,10 @@ function ViewAssignedSooratVaziat() {
                 var toDateSolar = toPersianDate(item.toDate);
 
                 $("<td>").css("text-align", "right").text(toPersianDigits(item.buNum)).appendTo($child);
-                $("<td>").css("text-align", "right").text(item.buName || "").appendTo($child);
+                var documentTitle = Number(item.buType || 4) === 5
+                    ? "افزایش/کاهش " + toPersianDigits(item.buNum)
+                    : (item.buName || "صورت وضعیت");
+                $("<td>").css("text-align", "right").text(documentTitle).appendTo($child);
                 $("<td>").css("text-align", "right").text(noeFBText).appendTo($child);
                 $("<td>").css("text-align", "right").text(fromDateSolar).appendTo($child);
                 $("<td>").css("text-align", "right").text(toDateSolar).appendTo($child);
@@ -2096,9 +2074,6 @@ function GetSooratVaziat(buId) {
                 `;
 
             $('#divSooratVaziat_' + buId).html(str);
-
-            // پس از بارگذاری ردیف‌های صورت‌وضعیت، اسناد ارجاع‌شده و افزایش/کاهش را نیز زیر قرارداد درج کن.
-            ViewAssignedSooratVaziat();
 
             // ================================
             // تا تاریخ
