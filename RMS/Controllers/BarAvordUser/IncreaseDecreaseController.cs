@@ -305,6 +305,7 @@ public class IncreaseDecreaseController(
                         Unit = starItem != null && starVaheds.TryGetValue(starItem.VahedId, out var starUnit) ? starUnit : unit,
                         A = a, B = b, C = c, D = d, E = e, F = f, G = g,
                         IsStar = star,
+                        FbId = after?.ID,
                         IsUserStar = starItem != null,
                         StarId = starItem?.ID,
                         StarUnitPrice = starItem?.BahayeVahed ?? 0m,
