@@ -342,34 +342,9 @@ public class BaseInfoController(ApplicationDbContext context) : Controller
     [HttpPost]
     public async Task<JsonResult> GetSumAllFBForSooratVaziat([FromBody] GetFosoulForBAAndSVInputDto request)
     {
-        Guid BarAvordUserId = request.BarAvordUserId;
-        //NoeFehrestBaha NoeFBId = request.NoeFBId;
-        int Year = request.Year;
-
-        ShowBarAvordCommon showBarAvord = new ShowBarAvordCommon();
-
-        clsBaravordUser? BaravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == BarAvordUserId);
-        if (BaravordUser == null)
-        {
-            return new JsonResult(null);
-        }
-        else
-        {
-            string[] NoeFBs = BaravordUser.NoeFBs.Split(",");
-
-            decimal dJamAllFB = 0;
-            foreach (var NoeFB in NoeFBs)
-            {
-                NoeFehrestBaha NoeFBId = (NoeFehrestBaha)int.Parse(NoeFB);
-                request.NoeFBId = NoeFBId;
-                ResultGetFosoulForSooratVaziatDto Result = await showBarAvord.fnGetFosoulForSooratVaziat(request, BaravordUser, _context);
-
-                dJamAllFB += Result.SumFosoulForSooratVaziat.dJameFaslWithTajhizWithZarib;
-            }
-
-
-            return new JsonResult(dJamAllFB);
-        }
+        var showBarAvord = new ShowBarAvordCommon();
+        var totalAmount = await showBarAvord.CalculateTotalSooratVaziatAsync(request.BarAvordUserId, _context);
+        return new JsonResult(totalAmount);
     }
 
     [HttpPost]
