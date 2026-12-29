@@ -60,7 +60,7 @@
             '<td class="num">' + fmt(riz.vazn) + '</td><td class="num">' + fmt(riz.meghdarJoz) + '</td>' +
             '<td>' + esc(riz.des) + '</td>' +
             (currentResult.canEdit ? '<td class="num"><button type="button" class="btn btn-sm btn-outline-danger id-delete-riz" title="حذف ریزمتره" aria-label="حذف ریزمتره"><i class="fa fa-trash" aria-hidden="true"></i></button></td>' : '') +
-            '</tr>';
+            '<td class="rizmetre-alignment-spacer"></td></tr>';
     }
 
     function syncRizmetreColumnWidths() {
@@ -71,10 +71,10 @@
             if (!$itemHeader.length) return;
 
             const widths = [];
-            $itemHeader.children("th").slice(0, 10).each(function () {
+            $itemHeader.children("th").slice(0, 11).each(function () {
                 widths.push($(this).outerWidth());
             });
-            if (widths.length !== 10 || widths.some(width => !width || !Number.isFinite(width))) return;
+            if (widths.length !== 11 || widths.some(width => !width || !Number.isFinite(width))) return;
 
             const total = widths.reduce((sum, width) => sum + width, 0);
             $nested.css("table-layout", "fixed");
@@ -110,7 +110,7 @@
                         '<td class="num">' + fmt(item.a) + '</td><td class="num">' + fmt(item.b) + '</td><td class="num">' + fmt(item.c) + '</td><td class="num">' + fmt(item.d) + '</td><td class="num">' + money(item.e) + '</td><td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
 
                     const riz = item.rizMetre || [];
-                    html += '<tr class="rizmetre-row" data-chapter="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><colgroup><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '') + '</tr></thead><tbody>';
+                    html += '<tr class="rizmetre-row" data-chapter="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><colgroup><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '') + '<th class="rizmetre-alignment-spacer"></th></tr></thead><tbody>';
                     riz.forEach(rm => { html += renderRizmetre(rm, item, fehrest, chapter.code); });
                     if (result.canEdit) {
                         html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td></tr>';
@@ -324,7 +324,7 @@
         const $save = $('<button type="button" class="btn btn-sm btn-success id-update-riz" title="ذخیره ویرایش" aria-label="ذخیره ویرایش"><i class="fa fa-save" aria-hidden="true"></i></button>');
         const $delete = $('<button type="button" class="btn btn-sm btn-outline-danger id-delete-riz" title="حذف ریزمتره" aria-label="حذف ریزمتره"><i class="fa fa-trash" aria-hidden="true"></i></button>');
         $actions.append($save, $delete);
-        cells.last().empty().append($actions);
+        cells.eq(9).empty().append($actions);
         $tr.find(".id-edit-sharh").trigger("focus");
     }
 
