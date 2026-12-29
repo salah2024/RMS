@@ -64,33 +64,31 @@
     }
 
     function syncRizmetreColumnWidths() {
-        root.find(".rizmetre-detail-table:visible").each(function () {
+        root.find(".rizmetre-detail-table").each(function () {
             const $nested = $(this);
-            // Each detail table belongs to the item row immediately before its detail row.
-            // Read the rendered cells from that exact item, not a chapter's shared header.
             const $detailRow = $nested.closest("tr.rizmetre-row");
-            const $itemRow = $detailRow.prev("tr.item-row");
+            const itemKey = String($detailRow.data("rizmetre"));
+            // Measure the exact item row belonging to this detail table, not a shared header.
+            const $itemRow = root.find(".item-row").filter(function () {
+                return String($(this).data("item-key")) === itemKey;
+            }).first();
             if (!$itemRow.length) return;
 
             const itemWidths = [];
             $itemRow.children("td").each(function () {
                 itemWidths.push($(this).outerWidth());
             });
-            if (itemWidths.length < 2 || itemWidths[0] <= 0 || itemWidths[1] <= 0) return;
+            if (itemWidths.length < 2 || itemWidths.some(width => !width || !Number.isFinite(width))) return;
 
             const availableWidth = $nested.parent().innerWidth();
             if (!availableWidth || !Number.isFinite(availableWidth)) return;
 
-            // Match the number and description columns to this item's first two columns.
             const numberWidth = itemWidths[0];
             const descriptionWidth = itemWidths[1];
             const measureIndexes = [2, 3, 4, 5, 6, 7];
-            const validMeasureWidths = measureIndexes
-                .map(index => itemWidths[index])
-                .filter(width => width > 0 && Number.isFinite(width));
-            const measureSource = validMeasureWidths.length
-                ? validMeasureWidths.reduce((sum, width) => sum + width, 0) / validMeasureWidths.length
-                : 50;
+            const validMeasureWidths = measureIndexes.map(index => itemWidths[index]).filter(width => width > 0);
+            if (!validMeasureWidths.length) return;
+            const measureSource = validMeasureWidths.reduce((sum, width) => sum + width, 0) / validMeasureWidths.length;
             const measureWidth = Math.max(50, measureSource * 1.06);
             const operationWidth = 72;
             const explanationWidth = Math.max(90, availableWidth - numberWidth - descriptionWidth -
