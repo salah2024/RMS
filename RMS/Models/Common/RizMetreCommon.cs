@@ -1850,6 +1850,21 @@ public class RizMetreCommon
         Guid BarAvordId = request.BarAvordId;
         int Year = request.Year;
         NoeFehrestBaha NoeFBId = request.NoeFBId;
+
+        // ضرایب در قرارداد ذخیره می‌شوند، نه در رکورد صورت‌وضعیت یا افزایش/کاهش.
+        // در صورت دریافت شناسه یکی از این دو نوع، شناسه قراردادِ والد مبنای جستجوی ضرایب است.
+        clsBaravordUser? requestedBarAvord = _context.BaravordUsers
+            .AsNoTracking()
+            .FirstOrDefault(x => x.ID == BarAvordId);
+
+        if (requestedBarAvord != null &&
+            (requestedBarAvord.Type == NoeBarAvord.SooratVaziat ||
+             requestedBarAvord.Type == NoeBarAvord.AfzayeshKahesh) &&
+            requestedBarAvord.ParentId.HasValue)
+        {
+            BarAvordId = requestedBarAvord.ParentId.Value;
+        }
+
         clsBaravordZaribBalaSari? baravordZaribBalaSari = _context.BaravordZaribBalaSaris.FirstOrDefault(x => x.BaravordId == BarAvordId);
         clsBaravordZaribManteghe? baravordZaribManteghe = _context.BaravordZaribManteghes.FirstOrDefault(x => x.BaravordId == BarAvordId);
 
