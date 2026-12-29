@@ -70,7 +70,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             var barAvord = await (from BU in _context.BaravordUsers
                                   where ((BU.IsDeleted == false || BU.IsDeleted == null)
-                                            && BU.Type != NoeBarAvord.SooratVaziat && BU.UserId == UserId
+                                            && BU.Type != NoeBarAvord.SooratVaziat && BU.Type != NoeBarAvord.AfzayeshKahesh && BU.UserId == UserId
                                             ||
                                             _context.BaravordUserAccesses.Any(a =>
                                              a.BaravordUserId == BU.ID
@@ -439,7 +439,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
         var sooratVaziat = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
             x.ID == request.Id &&
-            x.Type == NoeBarAvord.SooratVaziat &&
+            (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
             (x.IsDeleted == false || x.IsDeleted == null));
 
         if (sooratVaziat == null || !sooratVaziat.ParentId.HasValue)
@@ -521,7 +521,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             .FirstOrDefaultAsync(x =>
                 x.ID == id &&
                 x.UserId == currentUserId &&
-                x.Type == NoeBarAvord.SooratVaziat &&
+                (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
                 (x.IsDeleted == false || x.IsDeleted == null));
 
         if (sooratVaziat == null || !sooratVaziat.ParentId.HasValue)
