@@ -136,7 +136,7 @@ public class ZaribBalaSariController(ApplicationDbContext context) : Controller
 
         if (currentBarAvordUser != null)
         {
-            if (currentBarAvordUser.Type == NoeBarAvord.SooratVaziat)
+            if (currentBarAvordUser.Type == NoeBarAvord.SooratVaziat || currentBarAvordUser.Type == NoeBarAvord.AfzayeshKahesh)
             {
                 BaravordId = currentBarAvordUser.ParentId != null ? currentBarAvordUser.ParentId.Value : currentBarAvordUser.ID;
             }
