@@ -85,7 +85,7 @@
                         '<td class="num">' + fmt(item.a) + '</td><td class="num">' + fmt(item.b) + '</td><td class="num">' + fmt(item.c) + '</td><td class="num">' + fmt(item.d) + '</td><td class="num">' + money(item.e) + '</td><td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
 
                     const riz = item.rizMetre || [];
-                    html += '<tr class="rizmetre-row" data-parent="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><thead><tr><th>شماره</th><th>کد فعالیت</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '') + '</tr></thead><tbody>';
+                    html += '<tr class="rizmetre-row" data-chapter="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><thead><tr><th>شماره</th><th>کد فعالیت</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '') + '</tr></thead><tbody>';
                     riz.forEach(rm => { html += renderRizmetre(rm, item, fehrest, chapter.code); });
                     if (result.canEdit) {
                         html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-tajmie" placeholder="کد فعالیت"></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td></tr>';
@@ -115,7 +115,10 @@
             const key = $(this).data("target");
             const opening = root.find('[data-parent="' + key + '"]:visible').length === 0;
             root.find('[data-parent="' + key + '"]').toggle(opening);
-            if (!opening) root.find('[data-parent="' + key + '"].item-row').removeClass("item-expanded");
+            if (!opening) {
+                root.find('[data-parent="' + key + '"].item-row').removeClass("item-expanded");
+                root.find('[data-chapter="' + key + '"]').hide();
+            }
             if (opening) loadUnitsForChapter(key);
         });
 
