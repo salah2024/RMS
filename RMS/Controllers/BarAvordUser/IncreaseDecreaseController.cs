@@ -126,7 +126,8 @@ public class IncreaseDecreaseController(
 
         var itemCodes = estimateItems.Concat(executedItems).Select(x => x.Shomareh)
             .Concat(starItems.Select(x => x.Shomareh)).Distinct().ToList();
-        var fbTypes = estimateItems.Concat(executedItems).Select(x => x.NoeFBId).Distinct().ToList();
+        var fbTypes = estimateItems.Concat(executedItems).Select(x => x.NoeFBId)
+            .Concat(starItems.Select(x => x.NoeFBId)).Distinct().ToList();
         var fehrestRows = await _context.FehrestBahas.AsNoTracking()
             .Where(x => x.Sal == soorat.Year && x.NoeFB.HasValue &&
                         fbTypes.Contains(x.NoeFB.Value) && itemCodes.Contains(x.Shomareh))
