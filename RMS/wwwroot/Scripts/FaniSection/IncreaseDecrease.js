@@ -79,14 +79,14 @@
             if (!availableWidth || !Number.isFinite(availableWidth)) return;
 
             // Keep the detail description exactly as wide as the item's full-description column.
-            const descriptionWidth = itemWidths[1];
-            // The six quantity/dimension columns share one slightly wider width.
+            const descriptionWidth = Math.max(100, itemWidths[1] * 0.94);
+            // Keep the six quantity/dimension columns equal, but slightly narrower.
             const measureIndexes = [2, 3, 4, 5, 6, 7];
             const measureSource = measureIndexes.reduce((sum, index) => sum + (itemWidths[index] || 0), 0) /
                 measureIndexes.filter(index => itemWidths[index] > 0).length;
-            const measureWidth = Math.max(54, measureSource * 1.12);
+            const measureWidth = Math.max(50, measureSource * 1.06);
             const numberWidth = Math.max(42, itemWidths[0]);
-            const operationWidth = 64;
+            const operationWidth = 72;
             const explanationWidth = Math.max(90, availableWidth - numberWidth - descriptionWidth -
                 (measureWidth * 6) - operationWidth);
             const widths = [numberWidth, descriptionWidth, measureWidth, measureWidth,
