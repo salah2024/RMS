@@ -293,9 +293,12 @@
         const vals = fields.map(i => cells.eq(i).text().trim());
         const names = ["sharh", "tedad", "tool", "arz", "ertefa", "vazn", "des"];
         fields.forEach((cellIndex, i) => cells.eq(cellIndex).html('<input autocomplete="off" class="form-control form-control-sm id-edit-' + names[i] + '" value="' + esc(vals[i]) + '">'));
+        const $actions = $('<div class="rizmetre-edit-actions"></div>');
+        const $save = $('<button type="button" class="btn btn-sm btn-success id-update-riz" title="ذخیره ویرایش" aria-label="ذخیره ویرایش"><i class="fa fa-save" aria-hidden="true"></i></button>');
         const $delete = $('<button type="button" class="btn btn-sm btn-outline-danger id-delete-riz" title="حذف ریزمتره" aria-label="حذف ریزمتره"><i class="fa fa-trash" aria-hidden="true"></i></button>');
-        cells.last().empty().append($delete);
-        $tr.find(".id-edit-tajmie").trigger("focus");
+        $actions.append($save, $delete);
+        cells.last().empty().append($actions);
+        $tr.find(".id-edit-sharh").trigger("focus");
     }
 
     function saveEditRizmetre($tr, afterSave) {
@@ -324,6 +327,12 @@
         });
     }
 
+    root.on("click", ".id-update-riz", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        saveEditRizmetre($(this).closest(".riz-detail-row"));
+    });
+
     root.on("click", ".riz-detail-row", function (e) {
         if ($(e.target).closest("button").length) return;
         const $target = $(this);
@@ -347,7 +356,7 @@
     });
 
     root.on("focusout", ".riz-detail-row.editing input", function (e) {
-        if ($(e.relatedTarget).closest(".id-delete-riz").length) return;
+        if ($(e.relatedTarget).closest(".id-delete-riz, .id-update-riz").length) return;
         const $tr = $(this).closest(".riz-detail-row");
         setTimeout(function () {
             if ($tr.length && $tr.hasClass("editing") && !$tr[0].contains(document.activeElement) && !savingRows.has($tr[0])) {
