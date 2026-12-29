@@ -69,15 +69,15 @@ public class OperationController(ApplicationDbContext context) : Controller
         // نسخه‌ای که هنگام ارجاع برای گیرنده ساخته شده، مالکیتش به همان گیرنده منتقل شده است.
         // فقط دارنده Assignment فعال می‌تواند این نسخه را در دستیار/فهرست بها باز کند.
         bool isAssignedReceiverCopy =
-            currentEntity.Type == NoeBarAvord.SooratVaziat &&
+            (currentEntity.Type == NoeBarAvord.SooratVaziat || currentEntity.Type == NoeBarAvord.AfzayeshKahesh) &&
             currentEntity.UserId == userId &&
             currentEntity.UserInserter.HasValue &&
             hasActiveAssignment;
 
         // ارسال‌کننده پس از ارجاع Assignment فعال ندارد، اما باید تاریخچه کامل را ببیند.
-        bool isWorkflowSender = currentEntity.Type == NoeBarAvord.SooratVaziat &&
+        bool isWorkflowSender = (currentEntity.Type == NoeBarAvord.SooratVaziat || currentEntity.Type == NoeBarAvord.AfzayeshKahesh) &&
             await _context.BaravordUsers.AsNoTracking().AnyAsync(x =>
-                x.Type == NoeBarAvord.SooratVaziat &&
+                x.Type == currentEntity.Type &&
                 x.ParentId == currentEntity.ParentId &&
                 x.Num == currentEntity.Num &&
                 x.Name == currentEntity.Name &&
@@ -195,7 +195,7 @@ public class OperationController(ApplicationDbContext context) : Controller
             return (displayName, string.Join("، ", roleTitles), owner?.CompanyName ?? "");
         }
 
-        if (currentEntity.Type == NoeBarAvord.SooratVaziat && contract != null)
+        if ((currentEntity.Type == NoeBarAvord.SooratVaziat || currentEntity.Type == NoeBarAvord.AfzayeshKahesh) && contract != null)
         {
             // برای یک صورت‌وضعیت فقط نسخه‌های همان صورت‌وضعیت نمایش داده می‌شوند.
             // UserInserter هر نسخه، مالک نسخه قبلی را مشخص می‌کند.
@@ -206,7 +206,7 @@ public class OperationController(ApplicationDbContext context) : Controller
             var versions = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contract.ID &&
-                            x.Type == NoeBarAvord.SooratVaziat &&
+                            x.Type == currentEntity.Type &&
                             x.Num == currentEntity.Num &&
                             x.Name == currentEntity.Name &&
                             x.Year == currentEntity.Year &&
@@ -262,7 +262,7 @@ public class OperationController(ApplicationDbContext context) : Controller
             var statements = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contract.ID &&
-                            x.Type == NoeBarAvord.SooratVaziat &&
+                            x.Type == currentEntity.Type &&
                             x.UserId == userId &&
                             x.IsDeleted != true)
                 .OrderBy(x => x.Num)
