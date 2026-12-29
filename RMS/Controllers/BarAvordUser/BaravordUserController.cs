@@ -815,37 +815,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
         var currentUserGuid = Guid.Parse(currentUser.Id);
 
-        // اسناد افزایش/کاهشِ ایجادشده توسط پیمانکار نیز باید در جزئیات همان قرارداد دیده شوند،
-        // حتی اگر هنوز در گردش کار به شخص دیگری ارجاع نشده باشند.
-        var ownedAfzayeshKaheshItems = await (
-            from bu in _context.BaravordUsers.AsNoTracking()
-            where bu.UserId == currentUserGuid
-                && bu.Type == NoeBarAvord.AfzayeshKahesh
-                && bu.IsDeleted != true
-                && bu.ParentId.HasValue
-            orderby bu.InsertDateTime descending
-            select new
-            {
-                buId = bu.ID,
-                buType = bu.Type,
-                buNum = bu.Num,
-                buName = bu.Name,
-                buYear = bu.Year,
-                buNoeFBs = bu.NoeFBs,
-                buInsertDate = bu.InsertDateTime,
-                fromDate = bu.FromDate,
-                toDate = bu.ToDate,
-                contractId = bu.ParentId,
-                contractName = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.Name).FirstOrDefault(),
-                contractNum = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.Num).FirstOrDefault(),
-                contractYear = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.Year).FirstOrDefault(),
-                contractNoeFBs = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.NoeFBs).FirstOrDefault(),
-                contractInsertDate = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.InsertDateTime).FirstOrDefault(),
-                workflowStepTitle = "ایجادشده توسط پیمانکار",
-                canAct = false,
-                isHistory = false
-            }).ToListAsync();
-
         // نسخه‌های ارسال‌شده توسط همین کاربر: در GoNextStep نسخه قبلی فقط‌خواندنی می‌شود
         // و دسترسی View آن در tblBaravordUserAccess ثبت می‌شود. این نسخه‌ها باید در
         // داشبورد فرستنده باقی بمانند، اما هیچ اقدام گردش کاری روی آن‌ها مجاز نیست.
@@ -1002,9 +971,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         var activeIds = activeItems.Select(x => x.buId).ToHashSet();
         var items = activeItems
             .Concat(historyItems.Where(x => !activeIds.Contains(x.buId)))
-            .Concat(ownedAfzayeshKaheshItems)
-            .GroupBy(x => x.buId)
-            .Select(g => g.First())
             .OrderByDescending(x => x.buInsertDate)
             .ToList();
 
@@ -1169,7 +1135,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         }
 
         var barAvord = await (from BU in _context.BaravordUsers
-                              where ((BU.IsDeleted == false || BU.IsDeleted == null) && BU.ParentId == BaravordId && BU.Type == NoeBarAvord.SooratVaziat && BU.UserId == currentUserId)
+                              where ((BU.IsDeleted == false || BU.IsDeleted == null) && BU.ParentId == BaravordId && (BU.Type == NoeBarAvord.SooratVaziat || BU.Type == NoeBarAvord.AfzayeshKahesh) && BU.UserId == currentUserId)
                               select new SVToShowDto
                               {
                                   BUId = BU.ID,
@@ -1185,7 +1151,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                       _context.BaravordUsers
                                           .Where(x =>
                                               x.ParentId == BU.ParentId &&
-                                              x.Type == NoeBarAvord.SooratVaziat &&
+                                              x.Type == BU.Type &&
                                               x.IsDeleted != true)
                                           .OrderByDescending(x => x.Num)
                                           .ThenByDescending(x => x.InsertDateTime)
@@ -1217,6 +1183,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             select new
             {
                 version.ID,
+                version.Type,
                 version.Num,
                 version.Name,
                 version.Year,
@@ -1281,7 +1248,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             // پیمانکار مبلغ را از نسخه‌ای می‌گیرد که هم‌اکنون در گردش به آن ارجاع شده است.
             // اگر گردش فعالی وجود نداشته باشد، نسخه متعلق به خود پیمانکار مبنا خواهد بود.
             var activeVersion = activeWorkflowVersions
-                .Where(x => x.Num == item.BUNum && x.Name == item.BUName)
+                .Where(x => x.Type == item.BUType && x.Num == item.BUNum && x.Name == item.BUName)
                 .OrderByDescending(x => x.VersionNo)
                 .ThenByDescending(x => x.InsertDateTime)
                 .FirstOrDefault();
@@ -1920,6 +1887,10 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (request == null || request.buId == Guid.Empty || string.IsNullOrWhiteSpace(request.Title))
             return new JsonResult("NOK_");
 
+        var documentType = request.Type == NoeBarAvord.AfzayeshKahesh
+            ? NoeBarAvord.AfzayeshKahesh
+            : NoeBarAvord.SooratVaziat;
+
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser == null || !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
             return new JsonResult("NOK_");
@@ -1939,7 +1910,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             return new JsonResult("NOK_");
 
         var previous = await _context.BaravordUsers
-            .Where(x => x.UserId == currentUserId && (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
+            .Where(x => x.UserId == currentUserId && x.Type == documentType &&
                         x.Year == contract.Year && x.ParentId == contract.ID && x.IsDeleted != true)
             .OrderByDescending(x => x.Num).ThenByDescending(x => x.VersionNo)
             .FirstOrDefaultAsync();
@@ -1949,7 +1920,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         {
             long previousNum = previous.Num;
             var previousVersionIds = _context.BaravordUsers
-                .Where(x => x.ParentId == contract.ID && (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
+                .Where(x => x.ParentId == contract.ID && x.Type == documentType &&
                             x.Num == previousNum && x.IsDeleted != true)
                 .Select(x => x.ID);
 
@@ -2006,7 +1977,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 success = false,
                 needCopySource = true,
                 lastReceiverText,
-                message = "صورت‌وضعیت قبلی در گردش تأیید و ارجاع است. مبنای کپی را انتخاب کنید."
+                message = "سند قبلی در گردش تأیید و ارجاع است. مبنای کپی را انتخاب کنید."
             });
         }
 
@@ -2025,7 +1996,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             try
             {
                 long lastNum = await _context.BaravordUsers
-                    .Where(x => x.UserId == currentUserId && (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
+                    .Where(x => x.UserId == currentUserId && x.Type == documentType &&
                                 x.Year == contract.Year && x.ParentId == contract.ID)
                     .MaxAsync(x => (long?)x.Num) ?? 0;
 
@@ -2042,7 +2013,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         Year = contract.Year,
                         NoeFBs = contract.NoeFBs,
                         UserId = currentUserId,
-                        Type = NoeBarAvord.SooratVaziat,
+                        Type = documentType,
                         InsertDateTime = DateTime.Now,
                         ParentId = contract.ID,
                         FromDate = request.FromDate,
@@ -2062,7 +2033,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                             from p in _context.BarAvordProjectionWorkFlows
                             join source in _context.BaravordUsers on p.BarAvordUserId equals source.ID
                             where source.ID == sourceId && source.ParentId == contract.ID &&
-                                  source.Type == NoeBarAvord.SooratVaziat &&
+                                  source.Type == documentType &&
                                   source.Num == previous.Num && source.IsDeleted != true &&
                                   p.proccesType == ProccesType.SooratVaziat &&
                                   !p.IsComplete && p.IsDeleted != true &&
@@ -2084,6 +2055,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
                     newId = copied.ID;
                     copied.UserId = currentUserId;
+                    copied.Type = documentType;
                     copied.Num = lastNum + 1;
                     copied.VersionNo = 1;
                     copied.Name = request.Title.Trim();
@@ -2097,103 +2069,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
-                return new JsonResult($"OK_{newId}_{(int)NoeBarAvord.SooratVaziat}");
-            }
-            catch
-            {
-                await transaction.RollbackAsync();
-                throw;
-            }
-        });
-    }
-
-    [HttpPost]
-    public async Task<JsonResult> CreateNewAfzayeshKahesh([FromBody] CreateNewSooratVaziatDto request)
-    {
-        if (request == null || request.buId == Guid.Empty || string.IsNullOrWhiteSpace(request.Title))
-            return new JsonResult("NOK_");
-
-        var currentUser = await _userManager.GetUserAsync(User);
-        if (currentUser == null || !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
-            return new JsonResult("NOK_");
-
-        Guid userId = Guid.Parse(currentUser.Id);
-        var contract = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
-            x.ID == request.buId && x.Type == NoeBarAvord.Gharardad &&
-            x.IsDeleted != true);
-        if (contract == null)
-            return new JsonResult("NOK_");
-
-        bool canAccess = contract.UserId == userId ||
-            await _context.BaravordUserAccesses.AnyAsync(a =>
-                a.BaravordUserId == contract.ID && a.UserId == currentUser.Id &&
-                a.IsDeleted != true);
-        if (!canAccess)
-            return new JsonResult("NOK_");
-
-        var strategy = _context.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(async () =>
-        {
-            await using var transaction = await _context.Database.BeginTransactionAsync(
-                System.Data.IsolationLevel.Serializable);
-            try
-            {
-                long lastNum = await _context.BaravordUsers
-                    .Where(x => x.UserId == userId &&
-                                x.Type == NoeBarAvord.AfzayeshKahesh &&
-                                x.Year == contract.Year &&
-                                x.ParentId == contract.ID &&
-                                x.IsDeleted != true)
-                    .MaxAsync(x => (long?)x.Num) ?? 0;
-
-                var document = new clsBaravordUser
-                {
-                    ID = Guid.NewGuid(),
-                    UserId = userId,
-                    Num = lastNum + 1,
-                    Name = request.Title.Trim(),
-                    Type = NoeBarAvord.AfzayeshKahesh,
-                    Year = contract.Year,
-                    NoeFBs = contract.NoeFBs,
-                    ParentId = contract.ID,
-                    InsertDateTime = DateTime.Now,
-                    VersionNo = 1
-                };
-                _context.BaravordUsers.Add(document);
-
-                _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
-                {
-                    BaravordId = document.ID, Monaghese = 3, Tarh = 1
-                });
-                _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
-                {
-                    BaravordId = document.ID, OstanId = 20, ShahrId = 2001, BakhshId = 1034
-                });
-                _context.BaravordUserAccesses.Add(new clsBaravordUserAccess
-                {
-                    ID = Guid.NewGuid(),
-                    BaravordUserId = document.ID,
-                    UserId = currentUser.Id,
-                    AccessType = ProjectAccessType.Owner,
-                    InsertDateTime = DateTime.Now
-                });
-
-                var workflow = await _context.Workflows
-                    .Where(x => x.proccesType == ProccesType.SooratVaziat &&
-                                x.IsActive && x.IsDeleted != true)
-                    .OrderByDescending(x => x.IsDefault)
-                    .ThenByDescending(x => x.InsertDateTime)
-                    .FirstOrDefaultAsync();
-
-                if (workflow != null && (workflow.Auto ?? true))
-                {
-                    await _workflowRuntimeService.StartWorkflowAsync(
-                        workflow.ID, document.ID, nameof(clsBaravordUser), userId);
-                }
-
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-                return new JsonResult($"OK_{document.ID}_{(int)NoeBarAvord.AfzayeshKahesh}");
+                return new JsonResult($"OK_{newId}_{(int)documentType}");
             }
             catch
             {
