@@ -1163,7 +1163,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                           .OrderByDescending(p => p.InsertDateTime)
                                           .Select(p => p.IsComplete)
                                           .FirstOrDefault()
-                              }).OrderBy(x => x.BUNum).ToListAsync();
+                              }).OrderBy(x => x.BUType).ThenBy(x => x.BUNum).ToListAsync();
 
         // آخرین نسخه‌ای که واقعاً در گردش فعال قرار دارد؛ این نسخه ممکن است متعلق به گیرنده باشد.
         var activeWorkflowVersions = await (
@@ -2003,7 +2003,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 Guid newId = Guid.NewGuid();
                 if (previous == null)
                 {
-                    // اولین صورت‌وضعیت کاملاً خالی ساخته می‌شود؛ حتی آیتم‌های قرارداد کپی نمی‌شوند.
+                    // اولین سند از نوع انتخاب‌شده کاملاً خالی ساخته می‌شود؛ حتی آیتم‌های قرارداد کپی نمی‌شوند.
                     _context.BaravordUsers.Add(new clsBaravordUser
                     {
                         ID = newId,
