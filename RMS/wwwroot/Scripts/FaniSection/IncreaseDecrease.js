@@ -50,7 +50,7 @@
         const idValue = riz.id || "";
         return '<tr class="riz-detail-row" data-riz-id="' + esc(idValue) + '" data-star="' + isStar + '">' +
             '<td class="num">' + esc(faDigits(riz.shomareh ?? "")) + '</td>' +
-            '<td>' + esc(riz.sharh) + '</td>' +
+            '<td class="num">' + esc(riz.tajmieItem || "") + '</td><td>' + esc(riz.sharh) + '</td>' +
             '<td class="num">' + fmt(riz.tedad) + '</td><td class="num">' + fmt(riz.tool) + '</td>' +
             '<td class="num">' + fmt(riz.arz) + '</td><td class="num">' + fmt(riz.ertefa) + '</td>' +
             '<td class="num">' + fmt(riz.vazn) + '</td><td class="num">' + fmt(riz.meghdarJoz) + '</td>' +
@@ -88,7 +88,7 @@
                     html += '<tr class="rizmetre-row" data-parent="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><thead><tr><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '') + '</tr></thead><tbody>';
                     riz.forEach(rm => { html += renderRizmetre(rm, item, fehrest, chapter.code); });
                     if (result.canEdit) {
-                        html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td></tr>';
+                        html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-tajmie" placeholder="کد فعالیت"></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td></tr>';
                     }
                     html += '</tbody></table></div></td></tr>';
                 });
@@ -167,7 +167,7 @@
         };
         return {
             Sharh: $row.find(".id-riz-sharh").val() || "",
-            TajmieItem: "",
+            TajmieItem: $row.find(".id-riz-tajmie").val() || "",
             Tedad: value(".id-riz-tedad"), Tool: value(".id-riz-tool"),
             Arz: value(".id-riz-arz"), Ertefa: value(".id-riz-ertefa"),
             Vazn: value(".id-riz-vazn"), Des: $row.find(".id-riz-des").val() || ""
@@ -253,9 +253,9 @@
         if ($tr.hasClass("editing")) return;
         $tr.addClass("editing");
         const cells = $tr.children("td");
-        const fields = [1,2,3,4,5,6,8];
+        const fields = [1,2,3,4,5,6,7,9];
         const vals = fields.map(i => cells.eq(i).text().trim());
-        const names = ["sharh","tedad","tool","arz","ertefa","vazn","des"];
+        const names = ["tajmie","sharh","tedad","tool","arz","ertefa","vazn","des"];
         fields.forEach((cellIndex, i) => cells.eq(cellIndex).html('<input class="form-control form-control-sm id-edit-' + names[i] + '" value="' + esc(vals[i]) + '">'));
         cells.last().html('<button type="button" class="btn btn-sm btn-success id-update-riz">ذخیره</button>');
     });
@@ -274,7 +274,7 @@
             Id: $tr.data("riz-id"), Year: year,
             NoeFB: parseInt($item.data("noe-fb"), 10),
             NoeFBId: parseInt($item.data("noe-fb"), 10),
-            TajmieItem: "", Sharh: read("sharh"),
+            TajmieItem: read("tajmie"), Sharh: read("sharh"),
             Tedad: number("tedad"), Tool: number("tool"), Arz: number("arz"),
             Ertefa: number("ertefa"), Vazn: number("vazn"), Des: read("des"),
             Code: String($item.data("number")).substring(0, 2),
