@@ -13,6 +13,7 @@ public class ItemFBStarForShowBaravordDto
     public string VahedName { get; set; }
     public string Sharh { get; set; }
     public decimal Meghdar { get; set; }
+    public decimal MeghdarBaravordAvalieh { get; set; }
     public decimal BahayeKol { get; set; }
     public bool? blnKharidTajhizat { get; set; }
     public decimal? ItemZaribStar { get; set; }
