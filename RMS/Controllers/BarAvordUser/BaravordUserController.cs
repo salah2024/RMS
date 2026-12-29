@@ -1083,13 +1083,18 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         var sooratVaziatCalculator = new ShowBarAvordCommon();
         foreach (var item in items)
         {
+            // مبلغ هر ردیف صورت‌وضعیت باید از همان نسخه‌ای محاسبه شود که صفحه فهرست بها باز می‌کند.
+            // انتخاب آخرین نسخه زنجیره برای صورت‌وضعیت باعث اختلاف مبلغ داشبورد با صفحه فهرست بها می‌شد.
+            // فقط افزایش/کاهش از صورت‌وضعیت مبنای قرارداد استفاده می‌کند.
             var targetId = item.buType == NoeBarAvord.AfzayeshKahesh
                 && item.contractId.HasValue
                 && increaseDecreaseSourceIds.TryGetValue(item.contractId.Value, out var sourceId)
                     ? sourceId
-                    : calculationTargetIds.TryGetValue(item.buId, out var selectedId)
-                        ? selectedId
-                        : item.buId;
+                    : item.buType == NoeBarAvord.SooratVaziat
+                        ? item.buId
+                        : calculationTargetIds.TryGetValue(item.buId, out var selectedId)
+                            ? selectedId
+                            : item.buId;
 
             if (!calculatedAmounts.TryGetValue(targetId, out var amount))
             {
