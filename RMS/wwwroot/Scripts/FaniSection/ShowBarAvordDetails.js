@@ -393,7 +393,7 @@ function endBarAvordButtonWait(button) {
         </span>
         </td>
         <td style="text-align:center;width:7%">${toPersianDigits(item.shomareh)}</td>
-        <td style="word-break: break-word; white-space: normal;text-align:right;width:46%">
+        <td style="word-break: break-word; white-space: normal;text-align:right;width:${showInitialEstimateQuantity ? '36%' : '46%'}">
             <div class="row">
              <div class="col-10">
                 ${item.sharh}
@@ -407,6 +407,7 @@ function endBarAvordButtonWait(button) {
         <td style="text-align:center;width:8%">${item.vahedName}</td>
         <td style="text-align:center;width:7%" id="bahayeVahedFaslStar_${item.shomareh}">${toPersianDigits(item.bahayeVahed)}</td>
         <td style="text-align:center;width:10%" id="meghdarFaslStar_${item.shomareh}">${toPersianDigits(formatNumber(item.meghdar))}</td>
+        ${showInitialEstimateQuantity ? `<td style="text-align:center;width:10%"><span>${formatNumber(item.meghdarBaravordAvalieh ?? 0)}</span></td>` : ''}
         <td style="width:4%">${ItemZaribStarInput}</td>
         <td style="text-align:center;width:10%" id="bahayeKolFaslStar_${item.shomareh}">${formatNumber(item.bahayeKol)}</td>
         <td>
