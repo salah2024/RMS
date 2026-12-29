@@ -1010,7 +1010,7 @@ namespace RMS.Controllers.Report.RizMetre
 
             var selected = await _context.BaravordUsers.AsNoTracking()
                 .FirstOrDefaultAsync(x => x.ID == selectedId &&
-                    x.Type == NoeBarAvord.SooratVaziat && x.ParentId.HasValue);
+                    (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) && x.ParentId.HasValue);
 
             if (selected == null)
                 return NotFound("صورت‌وضعیت یافت نشد.");
