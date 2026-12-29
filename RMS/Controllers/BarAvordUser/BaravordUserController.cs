@@ -2067,6 +2067,102 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
     }
 
     [HttpPost]
+    public async Task<JsonResult> CreateNewAfzayeshKahesh([FromBody] CreateNewSooratVaziatDto request)
+    {
+        if (request == null || request.buId == Guid.Empty || string.IsNullOrWhiteSpace(request.Title))
+            return new JsonResult("NOK_");
+
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null || !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
+            return new JsonResult("NOK_");
+
+        Guid userId = Guid.Parse(currentUser.Id);
+        var contract = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
+            x.ID == request.buId && x.Type == NoeBarAvord.Gharardad &&
+            x.IsDeleted != true);
+        if (contract == null)
+            return new JsonResult("NOK_");
+
+        bool canAccess = contract.UserId == userId ||
+            await _context.BaravordUserAccesses.AnyAsync(a =>
+                a.BaravordUserId == contract.ID && a.UserId == currentUser.Id &&
+                a.IsDeleted != true);
+        if (!canAccess)
+            return new JsonResult("NOK_");
+
+        var strategy = _context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+            try
+            {
+                long lastNum = await _context.BaravordUsers
+                    .Where(x => x.UserId == userId &&
+                                x.Type == NoeBarAvord.AfzayeshKahesh &&
+                                x.Year == contract.Year &&
+                                x.ParentId == contract.ID &&
+                                x.IsDeleted != true)
+                    .MaxAsync(x => (long?)x.Num) ?? 0;
+
+                var document = new clsBaravordUser
+                {
+                    ID = Guid.NewGuid(),
+                    UserId = userId,
+                    Num = lastNum + 1,
+                    Name = request.Title.Trim(),
+                    Type = NoeBarAvord.AfzayeshKahesh,
+                    Year = contract.Year,
+                    NoeFBs = contract.NoeFBs,
+                    ParentId = contract.ID,
+                    InsertDateTime = DateTime.Now,
+                    VersionNo = 1
+                };
+                _context.BaravordUsers.Add(document);
+
+                _context.BaravordZaribBalaSaris.Add(new clsBaravordZaribBalaSari
+                {
+                    BaravordId = document.ID, Monaghese = 3, Tarh = 1
+                });
+                _context.BaravordZaribManteghes.Add(new clsBaravordZaribManteghe
+                {
+                    BaravordId = document.ID, OstanId = 20, ShahrId = 2001, BakhshId = 1034
+                });
+                _context.BaravordUserAccesses.Add(new clsBaravordUserAccess
+                {
+                    ID = Guid.NewGuid(),
+                    BaravordUserId = document.ID,
+                    UserId = currentUser.Id,
+                    AccessType = ProjectAccessType.Owner,
+                    InsertDateTime = DateTime.Now
+                });
+
+                var workflow = await _context.Workflows
+                    .Where(x => x.proccesType == ProccesType.SooratVaziat &&
+                                x.IsActive && x.IsDeleted != true)
+                    .OrderByDescending(x => x.IsDefault)
+                    .ThenByDescending(x => x.InsertDateTime)
+                    .FirstOrDefaultAsync();
+
+                if (workflow != null && (workflow.Auto ?? true))
+                {
+                    await _workflowRuntimeService.StartWorkflowAsync(
+                        workflow.ID, document.ID, nameof(clsBaravordUser), userId);
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return new JsonResult($"OK_{document.ID}_{(int)NoeBarAvord.AfzayeshKahesh}");
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
+    }
+
+    [HttpPost]
     public async Task<JsonResult> CreateNewBU([FromBody] CreateNewBUInputDto request)
     {
         string userId = _userManager.GetUserId(User)!;
@@ -2227,7 +2323,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             ProccesType processType = project.Type switch
             {
-                NoeBarAvord.SooratVaziat => ProccesType.SooratVaziat,
+                NoeBarAvord.SooratVaziat or NoeBarAvord.AfzayeshKahesh => ProccesType.SooratVaziat,
                 _ => ProccesType.BarAvordAvalieh
             };
 
