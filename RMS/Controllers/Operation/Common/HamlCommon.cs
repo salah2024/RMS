@@ -70,7 +70,7 @@ public static class HamlCommon
 
         // برای صورت‌وضعیت، مقادیر حمل از برآورد پایه خوانده می‌شوند.
         Dictionary<string, clsBarAvordHaml> baseHamlByItem = new();
-        if (baravordUser?.Type == NoeBarAvord.SooratVaziat
+        if ((baravordUser?.Type == NoeBarAvord.SooratVaziat || baravordUser?.Type == NoeBarAvord.AfzayeshKahesh)
             && baravordUser.ParentId.HasValue)
         {
             List<clsBarAvordHaml> baseHamls = await _context.BarAvordHamls
