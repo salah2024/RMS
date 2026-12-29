@@ -808,7 +808,7 @@ function OpenContractDocument(buId, buType, title, buYear, noeFBs) {
     if (noeFBs !== undefined) $("#HDFNoeFB").val(noeFBs || "");
 
     if (Number(buType) === 5) {
-        $("#spanProjectTitle").text("افزایش/کاهش " + (title || ""));
+        $("#spanProjectTitle").text(title || "افزایش/کاهش");
         $("#content-body").html('<div class="text-center p-5">در حال بارگذاری فرم افزایش/کاهش...</div>');
         $("#content-body").load("/IncreaseDecrease/Index");
         return;
