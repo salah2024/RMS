@@ -69,24 +69,38 @@
             const $detailRow = $nested.closest("tr.rizmetre-row");
             const $itemHeader = $detailRow.prevAll("tr").has("th").first();
             if (!$itemHeader.length) return;
-            const widths = [];
-            $itemHeader.children("th").slice(0, 10).each(function () {
-                widths.push($(this).outerWidth());
+            const itemWidths = [];
+            $itemHeader.children("th").each(function () {
+                itemWidths.push($(this).outerWidth());
             });
-            if (widths.length !== 10 || widths.some(width => !width || !Number.isFinite(width))) return;
-            // Give the description column the width released by the five
-            // measurement columns (count, length, width, height and weight).
-            let releasedWidth = 0;
-            [2, 3, 4, 5, 6].forEach(index => {
-                const reducedWidth = widths[index] / 2;
-                releasedWidth += widths[index] - reducedWidth;
-                widths[index] = reducedWidth;
-            });
-            widths[1] += releasedWidth;
+            if (itemWidths.length < 2 || itemWidths.some(width => !width || !Number.isFinite(width))) return;
 
-            $nested.css({ "table-layout": "fixed", "width": "100%" });
+            const availableWidth = $nested.parent().innerWidth();
+            if (!availableWidth || !Number.isFinite(availableWidth)) return;
+
+            // Keep the detail description exactly as wide as the item's full-description column.
+            const descriptionWidth = itemWidths[1];
+            // The six quantity/dimension columns share one slightly wider width.
+            const measureIndexes = [2, 3, 4, 5, 6, 7];
+            const measureSource = measureIndexes.reduce((sum, index) => sum + (itemWidths[index] || 0), 0) /
+                measureIndexes.filter(index => itemWidths[index] > 0).length;
+            const measureWidth = Math.max(54, measureSource * 1.12);
+            const numberWidth = Math.max(42, itemWidths[0]);
+            const operationWidth = 38;
+            const explanationWidth = Math.max(90, availableWidth - numberWidth - descriptionWidth -
+                (measureWidth * 6) - operationWidth);
+            const widths = [numberWidth, descriptionWidth, measureWidth, measureWidth,
+                measureWidth, measureWidth, measureWidth, measureWidth, explanationWidth, operationWidth];
+
+            // If the fixed description/measurement columns need more room, let the table
+            // expand horizontally rather than compressing those columns or leaving a spare cell.
+            const totalWidth = widths.reduce((sum, width) => sum + width, 0);
+            $nested.css({
+                "table-layout": "fixed",
+                "width": Math.max(availableWidth, totalWidth) + "px"
+            });
             $nested.find("colgroup col").each(function (index) {
-                $(this).css("width", widths[index] + "px");
+                if (widths[index] != null) $(this).css("width", widths[index] + "px");
             });
         });
     }
@@ -120,7 +134,7 @@
                     html += '<tr class="rizmetre-row" data-chapter="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><colgroup><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '<th></th>') + '</tr></thead><tbody>';
                     riz.forEach(rm => { html += renderRizmetre(rm, item, fehrest, chapter.code); });
                     if (result.canEdit) {
-                        html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td><td class="rizmetre-alignment-spacer"></td></tr>';
+                        html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td></tr>';
                     }
                     html += '</tbody></table></div></td></tr>';
                 });
