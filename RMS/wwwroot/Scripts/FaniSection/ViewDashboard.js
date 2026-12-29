@@ -1999,7 +1999,7 @@ function GetSooratVaziat(buId) {
                     }
 
                     str += `
-                    <tr ondblclick="OpenContractDocument('${$(this)[0].buId}',${$(this)[0].buType},'${$(this)[0].buName}','${$(this)[0].buYear}','${$(this)[0].buNoeFBs}')">
+                    <tr ondblclick="OpenContractDocument('${$(this)[0].buId}',${$(this)[0].buType},'${Number($(this)[0].buType) === 5 ? "افزایش/کاهش " + toPersianDigits($(this)[0].buNum) : $(this)[0].buName}','${$(this)[0].buYear}','${$(this)[0].buNoeFBs}')">
                     <td>${$(this)[0].buNum}
                     </td>
                     <td> ${Number($(this)[0].buType) === 5 ? "افزایش/کاهش " + toPersianDigits($(this)[0].buNum) : $(this)[0].buName}
