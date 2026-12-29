@@ -240,7 +240,7 @@
                 ...values, Shomareh: String($item.data("number")), Year: year,
                 BarAvordUserId: id, NoeFBId: noeFB
             }, function (response) {
-                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number"))); }
+                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number")), true); }
                 else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ثبت ریزمتره انجام نشد.");
             });
         }
@@ -368,6 +368,17 @@
             return;
         }
         saveEditRizmetre($tr);
+    });
+
+    root.on("focusout", ".riz-input-row input", function (e) {
+        const $row = $(this).closest(".riz-input-row");
+        if ($(e.relatedTarget).closest(".riz-input-row").length) return;
+        if ($(e.relatedTarget).closest(".id-save-riz").length) return;
+        setTimeout(function () {
+            if (!$row.length || $row.find(".id-riz-sharh").val()?.trim() === "") return;
+            if ($row[0].contains(document.activeElement)) return;
+            $row.find(".id-save-riz").trigger("click");
+        }, 0);
     });
 
     root.on("keydown", ".riz-input-row input", function (e) {
