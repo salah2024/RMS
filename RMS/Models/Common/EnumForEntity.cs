@@ -88,8 +88,7 @@ public class EnumForEntity
     {
         BarAvordAvalieh = 1,
         SooratVaziat = 2,
-        PishnahadGhaimat = 3,
-        AfzayeshKahesh = 4
+        PishnahadGhaimat = 3
     }
 
     /// <summary>
