@@ -137,9 +137,11 @@ public class ShowBarAvordCommon
     }
 
     /// <summary>
-    /// محاسبه مبلغ کل صورت‌وضعیت با همان منطق صفحه فهرست بها.
-    /// این متد تنها مرجع جمع فهرست‌بهاهای یک صورت‌وضعیت است و در داشبورد
-    /// و endpoint جمع کل صفحه فهرست بها به‌صورت مشترک استفاده می‌شود.
+    /// موتور مشترک محاسبه مبلغ صورت‌وضعیت بر اساس منطق صفحه فهرست بها.
+    /// صفحه ShowBarAvordScript.js برای هر فهرست‌بها endpoint فصول را فراخوانی می‌کند
+    /// و مبلغ نهایی را از SumFosoulForSooratVaziat.dJameFaslWithTajhizWithZarib می‌گیرد.
+    /// این متد دقیقاً همان fnGetFosoulForSooratVaziat را برای تمام فهرست‌بهاهای رکورد اجرا
+    /// و همان جمع نهایی را تولید می‌کند؛ بنابراین داشبورد و endpoint جمع کل از یک موتور استفاده می‌کنند.
     /// </summary>
     public async Task<decimal?> CalculateTotalSooratVaziatAsync(Guid barAvordUserId, ApplicationDbContext context)
     {
