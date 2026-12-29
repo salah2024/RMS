@@ -508,6 +508,23 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
         return;
     }
 
+    // تاریخ‌های افزایش/کاهش باید مانند صورت‌وضعیت توسط کاربر وارد شوند.
+    if (selectedKind === "4") {
+        FromDate = (FromDate || "").trim();
+        ToDate = (ToDate || "").trim();
+
+        if (!FromDate || !ToDate) {
+            toastr.warning("برای ایجاد سند افزایش/کاهش، وارد کردن هر دو تاریخ «از تاریخ» و «تا تاریخ» الزامی است.");
+            $button.prop('disabled', false);
+            return;
+        }
+
+        if (ToDate <= FromDate) {
+            toastr.warning("تاریخ پایان باید بعد از تاریخ شروع باشد.");
+            $button.prop('disabled', false);
+            return;
+        }
+    }
 
     var vardata = {
         buId: buId,
