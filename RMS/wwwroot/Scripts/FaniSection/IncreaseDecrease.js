@@ -67,7 +67,7 @@
         root.find(".rizmetre-detail-table").each(function () {
             const $nested = $(this);
             const $detailRow = $nested.closest("tr.rizmetre-row");
-            const $itemHeader = $detailRow.prevAll("tr.item-header-row").first();
+            const $itemHeader = $detailRow.prevAll("tr").has("th").first();
             if (!$itemHeader.length) return;
             const widths = [];
             $itemHeader.children("th").slice(0, 10).each(function () {
@@ -145,7 +145,6 @@
             return;
         }
         $("#increaseDecreaseBody").html(html);
-        syncRizmetreColumnWidths();
         $("#increaseDecreaseMessage").hide();
         $("#increaseDecreaseWrap").show();
 
@@ -169,6 +168,13 @@
             root.find(".item-row").not(this).removeClass("item-expanded");
             detailRow.toggle(opening);
             $(this).toggleClass("item-expanded", opening);
+            if (opening) {
+                // Wait until the detail row is visible and the browser has calculated
+                // the parent table layout before measuring and applying column widths.
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(syncRizmetreColumnWidths);
+                });
+            }
         });
 
         if (openItemCode) {
