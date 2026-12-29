@@ -1045,13 +1045,50 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         }
 
         // هر نسخه هدف فقط یک بار محاسبه می‌شود؛ مبلغ همان نسخه برای ردیف قابل‌نمایش استفاده می‌شود.
+        // افزایش/کاهش مانند صورت‌وضعیت از همان تابع محاسبه مبلغ استفاده می‌کند؛
+        // مبنای محاسبه آن آخرین صورت‌وضعیت ثبت‌شده برای قرارداد مربوط است.
+        var increaseDecreaseSourceIds = new Dictionary<Guid, Guid>();
+        var increaseDecreaseContractIds = items
+            .Where(x => x.buType == NoeBarAvord.AfzayeshKahesh && x.contractId.HasValue)
+            .Select(x => x.contractId!.Value)
+            .Distinct()
+            .ToList();
+
+        if (increaseDecreaseContractIds.Count > 0)
+        {
+            var sourceStatements = await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.Type == NoeBarAvord.SooratVaziat
+                    && x.IsDeleted != true
+                    && x.ParentId.HasValue
+                    && increaseDecreaseContractIds.Contains(x.ParentId.Value))
+                .Select(x => new { x.ID, x.ParentId, x.Num, x.VersionNo, x.InsertDateTime })
+                .ToListAsync();
+
+            foreach (var contractId in increaseDecreaseContractIds)
+            {
+                var source = sourceStatements
+                    .Where(x => x.ParentId == contractId)
+                    .OrderByDescending(x => x.Num)
+                    .ThenByDescending(x => x.VersionNo)
+                    .ThenByDescending(x => x.InsertDateTime)
+                    .FirstOrDefault();
+
+                if (source != null)
+                    increaseDecreaseSourceIds[contractId] = source.ID;
+            }
+        }
+
         var calculatedAmounts = new Dictionary<Guid, decimal>();
         var amounts = new Dictionary<Guid, decimal>();
         foreach (var item in items)
         {
-            var targetId = calculationTargetIds.TryGetValue(item.buId, out var selectedId)
-                ? selectedId
-                : item.buId;
+            var targetId = item.buType == NoeBarAvord.AfzayeshKahesh
+                && item.contractId.HasValue
+                && increaseDecreaseSourceIds.TryGetValue(item.contractId.Value, out var sourceId)
+                    ? sourceId
+                    : calculationTargetIds.TryGetValue(item.buId, out var selectedId)
+                        ? selectedId
+                        : item.buId;
 
             if (!calculatedAmounts.TryGetValue(targetId, out var amount))
             {
@@ -1253,10 +1290,36 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 .ThenByDescending(x => x.InsertDateTime)
                 .FirstOrDefault();
 
+            // برای سند افزایش/کاهش نیز همان محاسبه مبلغ صورت‌وضعیت اجرا می‌شود؛
+            // چون ردیف‌های مالی آن بر مبنای آخرین صورت‌وضعیت قرارداد محاسبه می‌شوند،
+            // شناسه آخرین صورت‌وضعیت مبنای تابع محاسبه قرار می‌گیرد.
+            var calculationSourceId = item.BUId;
+            var calculationSourceYear = activeVersion?.Year ?? item.BUYear;
+            if (item.BUType == NoeBarAvord.AfzayeshKahesh)
+            {
+                var latestSooratVaziat = await _context.BaravordUsers.AsNoTracking()
+                    .Where(x => x.ParentId == BaravordId
+                        && x.Type == NoeBarAvord.SooratVaziat
+                        && x.IsDeleted != true)
+                    .OrderByDescending(x => x.Num)
+                    .ThenByDescending(x => x.VersionNo)
+                    .ThenByDescending(x => x.InsertDateTime)
+                    .Select(x => new { x.ID, x.Year })
+                    .FirstOrDefaultAsync();
+
+                if (latestSooratVaziat != null)
+                {
+                    calculationSourceId = latestSooratVaziat.ID;
+                    calculationSourceYear = latestSooratVaziat.Year;
+                }
+            }
+
             CalculateBarAvordDto calculateBarAvordAll = new CalculateBarAvordDto
             {
-                BarAvordId = activeVersion?.ID ?? item.BUId,
-                Year = activeVersion?.Year ?? item.BUYear
+                BarAvordId = item.BUType == NoeBarAvord.AfzayeshKahesh
+                    ? calculationSourceId
+                    : activeVersion?.ID ?? item.BUId,
+                Year = calculationSourceYear
             };
             ResultCalculateBarAvordDto culateBarAvordAll = await RizMetreCommon.fnCalculateBarAvord(calculateBarAvordAll, _context);
 
