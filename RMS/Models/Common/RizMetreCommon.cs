@@ -1577,8 +1577,12 @@ public class RizMetreCommon
                         Year = Year
                     };
                     ResultGetZarayebDto result1 = RizMetreCommon.GetZarayeb(requestGetZarayeb, _context);
-                    decimal zaribBalaSari = result1.zaribBalaSari != null ? result1.zaribBalaSari.Value : 1;
-                    decimal zaribManteghe = result1.zaribManteghe != null ? result1.zaribManteghe.Value : 1;
+                    decimal zaribBalaSari = result1.zaribBalaSari.GetValueOrDefault();
+                    decimal zaribManteghe = result1.zaribManteghe;
+
+                    // در نبود ضریب ثبت‌شده، ضریب پیش‌فرض یک است تا جمع با ضرایب صفر نشود.
+                    if (zaribBalaSari == 0m) zaribBalaSari = 1m;
+                    if (zaribManteghe == 0m) zaribManteghe = 1m;
 
                     decimal AllZarib = zaribManteghe * zaribBalaSari;
 
