@@ -496,7 +496,9 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
     $button.prop('disabled', true);
     var $row = $button.closest("tr");
     var selectedKind = $('#drdSooratVaziatTitle-' + buId).val();
-    var Title = $('#drdSooratVaziatTitle-' + buId + ' option:selected').text();
+    var Title = selectedKind === "4"
+        ? "افزایش/کاهش"
+        : $('#drdSooratVaziatTitle-' + buId + ' option:selected').text();
     var FromDate = $('#SooratVaziatFromDate-' + buId).val();
     var ToDate = $('#SooratVaziatToDate-' + buId).val();
 
@@ -1918,6 +1920,7 @@ function GetSooratVaziat(buId) {
                 `;
 
             lastNum = 0;
+            lastAfzayeshKaheshNum = 0;
             lastDate = '';
 
             str += `
@@ -1975,7 +1978,9 @@ function GetSooratVaziat(buId) {
                     var statementAmount = Number($(this)[0].amount ?? $(this)[0].calculateBarAvord?.jameFaslKolInZarib ?? 0);
                     jameFaslKolInZarib = formatNumber(statementAmount.toFixed(0));
 
-                    if (parseInt(lastNum) < parseInt($(this)[0].buNum)) {
+                    if (Number($(this)[0].buType) === 5) {
+                        lastAfzayeshKaheshNum = Math.max(lastAfzayeshKaheshNum, parseInt($(this)[0].buNum) || 0);
+                    } else if (parseInt(lastNum) < parseInt($(this)[0].buNum)) {
                         lastNum = parseInt($(this)[0].buNum);
                         lastDate = $(this)[0].toDate;
                     }
@@ -1984,7 +1989,7 @@ function GetSooratVaziat(buId) {
                     <tr ondblclick="goToBarAvordSV('${$(this)[0].buId}',${$(this)[0].buType},'${$(this)[0].buName}')">
                     <td>${$(this)[0].buNum}
                     </td>
-                    <td> ${$(this)[0].buName}
+                    <td> ${Number($(this)[0].buType) === 5 ? "افزایش/کاهش " + toPersianDigits($(this)[0].buNum) : $(this)[0].buName}
                     </td>
                     <td>${toPersianDigits($(this)[0].fromDate)}
                     </td>
@@ -2052,7 +2057,7 @@ function GetSooratVaziat(buId) {
                         <option value="1">صورت وضعیت موقت شماره ${lastNum}</option>
                         <option value="2">صورت وضعیت ماقبل قطعی</option>
                         <option value="3">صورت وضعیت قطعی</option>
-                        <option value="4">افزایش/کاهش</option>
+                        <option value="4">افزایش/کاهش شماره ${toPersianDigits(lastAfzayeshKaheshNum + 1)}</option>
                     </select>
                     </td>
                     <td style="width:10%">
