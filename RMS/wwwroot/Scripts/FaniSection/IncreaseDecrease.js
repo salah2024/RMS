@@ -34,7 +34,7 @@
         });
     }
 
-    function reloadData(openItemCode, focusNew) {
+    function reloadData(openItemCode, focusNew, afterRender) {
         focusNewRizmetre = !!focusNew;
         $.get("/IncreaseDecrease/GetData", { barAvordUserId: id }).done(function (result) {
             if (!result || !result.success) {
@@ -43,6 +43,7 @@
             }
             currentResult = result;
             render(result, openItemCode);
+            if (typeof afterRender === "function") afterRender();
         }).fail(function (xhr) {
             $("#increaseDecreaseMessage").text(xhr.responseJSON?.message || "خطا در دریافت اطلاعات افزایش و کاهش.");
         });
@@ -231,7 +232,7 @@
                 ...values, Shomareh: String($item.data("number")), Year: year,
                 BarAvordUserId: id, NoeFBId: noeFB
             }, function (response) {
-                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number"))); }
+                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number")), true); }
                 else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ثبت ریزمتره انجام نشد.");
             });
         } else {
@@ -314,8 +315,9 @@
         request(data.url, data.payload, function (response) {
             savingRows.delete($tr[0]);
             if (String(response).startsWith("OK")) {
-                reloadData(data.itemCode);
-                if (typeof afterSave === "function") afterSave(true);
+                reloadData(data.itemCode, false, function () {
+                    if (typeof afterSave === "function") afterSave(true);
+                });
             } else {
                 toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ذخیره ریزمتره انجام نشد.");
                 if (typeof afterSave === "function") afterSave(false);
@@ -334,11 +336,10 @@
             const itemCode = String($item.data("number"));
             saveEditRizmetre($active, function (saved) {
                 if (saved && targetId) {
-                    reloadData(itemCode);
-                    setTimeout(function () {
+                    reloadData(itemCode, false, function () {
                         const $fresh = root.find('.riz-detail-row[data-riz-id="' + targetId + '"]');
                         if ($fresh.length) $fresh.trigger("click");
-                    }, 350);
+                    });
                 }
             });
             return;
@@ -346,7 +347,8 @@
         startEditRizmetre($target);
     });
 
-    root.on("focusout", ".riz-detail-row.editing input", function () {
+    root.on("focusout", ".riz-detail-row.editing input", function (e) {
+        if ($(e.relatedTarget).closest(".id-delete-riz").length) return;
         const $tr = $(this).closest(".riz-detail-row");
         setTimeout(function () {
             if ($tr.length && $tr.hasClass("editing") && !$tr[0].contains(document.activeElement) && !savingRows.has($tr[0])) {
