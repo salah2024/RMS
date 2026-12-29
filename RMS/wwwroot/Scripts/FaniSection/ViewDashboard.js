@@ -555,7 +555,7 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
                         goToBarAvord(Title);
                     }
                 } else {
-                    toastr.error(info[0] === "NOK" ? "دسترسی نامعتبر" : "خطا در ایجاد صورت‌وضعیت");
+                    toastr.error(info[0] === "NOK" ? "دسترسی نامعتبر" : "خطا در ایجاد سند");
                     $button.prop('disabled', false);
                 }
             } else {
