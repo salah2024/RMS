@@ -389,6 +389,40 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         perfStages["starItemsQuery"] = perfWatch.ElapsedMilliseconds;
         perfWatch.Restart();
 
+        // مقدار مصوب ردیف ستاره‌دار از ستاره هم‌شناسه در برآورد اولیه (قرارداد والد) خوانده می‌شود.
+        if (selectedBarAvordUser?.ParentId is Guid initialEstimateBarAvordId && lstItemFBStars.Count > 0)
+        {
+            var currentStarIds = lstItemFBStars.Select(x => x.Id).ToList();
+            var initialEstimateStarIds = await _context.ItemFBStars
+                .AsNoTracking()
+                .Where(x => x.BaravordId == initialEstimateBarAvordId &&
+                    x.NoeFBId == NoeFBId &&
+                    currentStarIds.Contains(x.ID))
+                .Select(x => x.ID)
+                .ToListAsync();
+
+            var initialStarQuantityById = initialEstimateStarIds.Count == 0
+                ? new Dictionary<Guid, decimal>()
+                : await _context.RizMetreStars
+                    .AsNoTracking()
+                    .Where(x => initialEstimateStarIds.Contains(x.ItemFBStarId))
+                    .GroupBy(x => x.ItemFBStarId)
+                    .Select(g => new
+                    {
+                        ItemFBStarId = g.Key,
+                        Quantity = g.Sum(x => x.MeghdarJoz ?? 0m)
+                    })
+                    .ToDictionaryAsync(x => x.ItemFBStarId, x => x.Quantity);
+
+            foreach (var star in lstItemFBStars)
+            {
+                star.MeghdarBaravordAvalieh =
+                    initialStarQuantityById.TryGetValue(star.Id, out var approvedQuantity)
+                        ? approvedQuantity
+                        : 0m;
+            }
+        }
+
         List<Guid> lstItemFBStarIds = lstItemFBStars.Select(x => x.Id).ToList();
 
         var RizMetreStar = await _context.RizMetreStars.AsNoTracking().Where(x => lstItemFBStarIds.Contains(x.ItemFBStarId))
