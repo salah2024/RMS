@@ -136,6 +136,45 @@ public class ShowBarAvordCommon
 
     }
 
+    /// <summary>
+    /// محاسبه مبلغ کل صورت‌وضعیت با همان منطق صفحه فهرست بها.
+    /// این متد تنها مرجع جمع فهرست‌بهاهای یک صورت‌وضعیت است و در داشبورد
+    /// و endpoint جمع کل صفحه فهرست بها به‌صورت مشترک استفاده می‌شود.
+    /// </summary>
+    public async Task<decimal?> CalculateTotalSooratVaziatAsync(Guid barAvordUserId, ApplicationDbContext context)
+    {
+        var baravordUser = await context.BaravordUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ID == barAvordUserId);
+
+        if (baravordUser == null)
+            return null;
+
+        if (string.IsNullOrWhiteSpace(baravordUser.NoeFBs))
+            return 0m;
+
+        decimal totalAmount = 0m;
+        var noeFBIds = baravordUser.NoeFBs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        foreach (var noeFBText in noeFBIds)
+        {
+            if (!int.TryParse(noeFBText, out var noeFBValue))
+                continue;
+
+            var request = new GetFosoulForBAAndSVInputDto
+            {
+                BarAvordUserId = barAvordUserId,
+                NoeFBId = (NoeFehrestBaha)noeFBValue,
+                Year = baravordUser.Year
+            };
+
+            var result = await fnGetFosoulForSooratVaziat(request, baravordUser, context);
+            totalAmount += result.SumFosoulForSooratVaziat?.dJameFaslWithTajhizWithZarib ?? 0m;
+        }
+
+        return totalAmount;
+    }
+
     public async Task<List<GetFosoulOutputDto>> AllFosoulBarAvord(GetFosoulForBAAndSVInputDto request, clsBaravordUser? BaravordUser, ApplicationDbContext _context)
     {
         Guid BarAvordUserId = request.BarAvordUserId;
