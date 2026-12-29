@@ -97,7 +97,30 @@ public class IncreaseDecreaseController(
             .GroupBy(x => x.FBId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        var itemCodes = estimateItems.Concat(executedItems).Select(x => x.Shomareh).Distinct().ToList();
+        var starItems = await _context.ItemFBStars.AsNoTracking()
+            .Where(x => x.BaravordId == soorat.ID && x.NoeFBId != null)
+            .Select(x => new
+            {
+                x.ID, x.Shomareh, x.Sharh, x.BahayeVahed, x.VahedId,
+                x.NoeFBId, x.ItemZaribStar, x.blnKharidTajhizat
+            }).ToListAsync();
+
+        var starIds = starItems.Select(x => x.ID).ToList();
+        var starRizMetres = await _context.RizMetreStars.AsNoTracking()
+            .Where(x => starIds.Contains(x.ItemFBStarId))
+            .OrderBy(x => x.Shomareh)
+            .Select(x => new
+            {
+                x.ID, x.ItemFBStarId, x.Shomareh, x.ShomarehNew, x.Sharh,
+                x.TajmieItem, x.Tedad, x.Tool, x.Arz, x.Ertefa, x.Vazn,
+                x.MeghdarJoz, x.Des
+            }).ToListAsync();
+
+        var starRizByItem = starRizMetres.GroupBy(x => x.ItemFBStarId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var itemCodes = estimateItems.Concat(executedItems).Select(x => x.Shomareh)
+            .Concat(starItems.Select(x => x.Shomareh)).Distinct().ToList();
         var fbTypes = estimateItems.Concat(executedItems).Select(x => x.NoeFBId).Distinct().ToList();
         var fehrestRows = await _context.FehrestBahas.AsNoTracking()
             .Where(x => x.Sal == soorat.Year && x.NoeFB.HasValue &&
@@ -188,8 +211,12 @@ public class IncreaseDecreaseController(
                 var afterItems = executedItems.Where(x => x.NoeFBId == chapter.NoeFB &&
                     x.Shomareh.StartsWith(chapter.Code)).ToList();
 
+                var chapterStars = starItems.Where(x => x.NoeFBId == chapter.NoeFB &&
+                    x.Shomareh.StartsWith(chapter.Code)).ToList();
+
                 var codes = beforeItems.Select(x => x.Shomareh)
                     .Concat(afterItems.Select(x => x.Shomareh))
+                    .Concat(chapterStars.Select(x => x.Shomareh))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(x => x).ToList();
 
@@ -203,16 +230,25 @@ public class IncreaseDecreaseController(
                         string.Equals(x.Shomareh, code, StringComparison.OrdinalIgnoreCase));
                     var after = afterItems.FirstOrDefault(x =>
                         string.Equals(x.Shomareh, code, StringComparison.OrdinalIgnoreCase));
+                    var starItem = chapterStars.FirstOrDefault(x =>
+                        string.Equals(x.Shomareh, code, StringComparison.OrdinalIgnoreCase));
+
+                    var starRiz = starItem != null && starRizByItem.TryGetValue(starItem.ID, out var starRows)
+                        ? starRows : new List<dynamic>();
+                    var starQuantity = starItem == null ? 0m :
+                        starRiz.Sum(x => x.MeghdarJoz ?? 0m);
 
                     var a = before?.SumRizMetre ?? 0m;
-                    var b = after?.SumRizMetre ?? 0m;
+                    var b = after?.SumRizMetre ?? starQuantity;
                     var c = Math.Max(b - a, 0m);
                     var d = Math.Max(a - b, 0m);
-                    var e = before != null ? GetUnitPrice((dynamic)before) :
-                        after != null ? GetUnitPrice((dynamic)after) : 0m;
+                    var e = starItem != null
+                        ? starItem.BahayeVahed * (starItem.ItemZaribStar ?? 1m)
+                        : before != null ? GetUnitPrice((dynamic)before)
+                        : after != null ? GetUnitPrice((dynamic)after) : 0m;
                     var f = c * e;
                     var g = d * e;
-                    var star = before == null || (before?.BahayeVahedNew ?? 0) > 0;
+                    var star = starItem != null || before == null || (before?.BahayeVahedNew ?? 0) > 0;
                     var fehrestKey = ((int)chapter.NoeFB, code);
                     fehrestLookup.TryGetValue(fehrestKey, out var baseRow);
 
@@ -230,10 +266,21 @@ public class IncreaseDecreaseController(
 
                     var rizMetreRows = new List<object>();
 
-                    if (after != null && rizMetreByFb.TryGetValue(after.ID, out var executedRizMetres))
+                    if (starItem != null)
+                    {
+                        rizMetreRows.AddRange(starRiz.Select(rm => new
+                        {
+                            Id = rm.ID,
+                            Shomareh = rm.ShomarehNew ?? rm.Shomareh.ToString(),
+                            rm.Sharh, rm.Tedad, rm.Tool, rm.Arz, rm.Ertefa, rm.Vazn,
+                            rm.MeghdarJoz, rm.Des, rm.TajmieItem
+                        }));
+                    }
+                    else if (after != null && rizMetreByFb.TryGetValue(after.ID, out var executedRizMetres))
                     {
                         rizMetreRows.AddRange(executedRizMetres.Select(rm => new
                         {
+                            Id = (Guid?)null,
                             rm.Shomareh,
                             rm.Sharh,
                             rm.Tedad,
@@ -249,10 +296,16 @@ public class IncreaseDecreaseController(
                     rows.Add(new
                     {
                         Number = code,
-                        Description = description,
+                        Description = starItem?.Sharh ?? description,
                         Unit = unit,
                         A = a, B = b, C = c, D = d, E = e, F = f, G = g,
                         IsStar = star,
+                        IsUserStar = starItem != null,
+                        StarId = starItem?.ID,
+                        StarUnitPrice = starItem?.BahayeVahed ?? 0m,
+                        StarCoefficient = starItem?.ItemZaribStar ?? 1m,
+                        StarVahedId = starItem?.VahedId ?? 0,
+                        StarRizMetre = starItem != null,
                         RizMetre = rizMetreRows
                     });
                 }
