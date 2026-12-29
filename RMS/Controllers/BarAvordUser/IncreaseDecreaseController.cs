@@ -233,8 +233,8 @@ public class IncreaseDecreaseController(
                     var starItem = chapterStars.FirstOrDefault(x =>
                         string.Equals(x.Shomareh, code, StringComparison.OrdinalIgnoreCase));
 
-                    var starRiz = starItem != null && starRizByItem.TryGetValue(starItem.ID, out var starRows)
-                        ? starRows : new List<dynamic>();
+                    List<dynamic> starRiz = starItem != null && starRizByItem.TryGetValue(starItem.ID, out var starRows)
+                        ? starRows.Cast<dynamic>().ToList() : new List<dynamic>();
                     var starQuantity = starItem == null ? 0m :
                         starRiz.Sum(x => x.MeghdarJoz ?? 0m);
 
@@ -262,7 +262,7 @@ public class IncreaseDecreaseController(
                     l += f;
                     n += g;
 
-                    if (a == 0m && b == 0m) continue;
+                    if (a == 0m && b == 0m && starItem == null) continue;
 
                     var rizMetreRows = new List<object>();
 
