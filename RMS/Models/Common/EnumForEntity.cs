@@ -46,7 +46,8 @@ public class EnumForEntity
         BarAvord = 1,
         PishnahadGhaimat = 2,
         Gharardad = 3,
-        SooratVaziat = 4
+        SooratVaziat = 4,
+        AfzayeshKahesh = 5
     }
 
     public enum UserType
@@ -87,7 +88,8 @@ public class EnumForEntity
     {
         BarAvordAvalieh = 1,
         SooratVaziat = 2,
-        PishnahadGhaimat = 3
+        PishnahadGhaimat = 3,
+        AfzayeshKahesh = 4
     }
 
     /// <summary>
