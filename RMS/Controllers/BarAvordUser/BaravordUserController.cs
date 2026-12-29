@@ -1298,19 +1298,19 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 item.BUInsertDateSolar = SolarDate.ConvertMiladiToPersion(item.BUInsertDate.Value);
             }
 
-            // پیمانکار مبلغ را از نسخه‌ای می‌گیرد که هم‌اکنون در گردش به آن ارجاع شده است.
-            // اگر گردش فعالی وجود نداشته باشد، نسخه متعلق به خود پیمانکار مبنا خواهد بود.
+            // نسخه فعال گردش فقط برای نمایش گیرنده فعلی استفاده می‌شود؛
+            // محاسبه مبلغ هر صورت‌وضعیت باید روی همان رکوردی انجام شود که در این لیست نمایش داده شده است.
+            // در غیر این صورت، کپی ارجاع‌شده به گیرنده می‌تواند مبلغ ردیف پیمانکار را تغییر دهد.
             var activeVersion = activeWorkflowVersions
                 .Where(x => x.Type == item.BUType && x.Num == item.BUNum && x.Name == item.BUName)
                 .OrderByDescending(x => x.VersionNo)
                 .ThenByDescending(x => x.InsertDateTime)
                 .FirstOrDefault();
 
-            // برای سند افزایش/کاهش نیز همان محاسبه مبلغ صورت‌وضعیت اجرا می‌شود؛
-            // چون ردیف‌های مالی آن بر مبنای آخرین صورت‌وضعیت قرارداد محاسبه می‌شوند،
-            // شناسه آخرین صورت‌وضعیت مبنای تابع محاسبه قرار می‌گیرد.
+            // افزایش/کاهش بر مبنای آخرین صورت‌وضعیت قرارداد محاسبه می‌شود؛
+            // صورت‌وضعیت عادی با شناسه و سال خود همان ردیف محاسبه خواهد شد.
             var calculationSourceId = item.BUId;
-            var calculationSourceYear = activeVersion?.Year ?? item.BUYear;
+            var calculationSourceYear = item.BUYear;
             if (item.BUType == NoeBarAvord.AfzayeshKahesh)
             {
                 var latestSooratVaziat = await _context.BaravordUsers.AsNoTracking()
@@ -1332,9 +1332,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             CalculateBarAvordDto calculateBarAvordAll = new CalculateBarAvordDto
             {
-                BarAvordId = item.BUType == NoeBarAvord.AfzayeshKahesh
-                    ? calculationSourceId
-                    : activeVersion?.ID ?? item.BUId,
+                BarAvordId = calculationSourceId,
                 Year = calculationSourceYear
             };
             ResultCalculateBarAvordDto culateBarAvordAll = await RizMetreCommon.fnCalculateBarAvord(calculateBarAvordAll, _context);
