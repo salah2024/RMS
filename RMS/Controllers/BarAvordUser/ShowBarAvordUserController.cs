@@ -40,7 +40,7 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
             .Select(x => new { x.Type, x.ParentId })
             .FirstOrDefaultAsync();
 
-        if (selectedBarAvordUser?.Type == NoeBarAvord.SooratVaziat &&
+        if ((selectedBarAvordUser?.Type == NoeBarAvord.SooratVaziat || selectedBarAvordUser?.Type == NoeBarAvord.AfzayeshKahesh) &&
             selectedBarAvordUser.ParentId.HasValue)
         {
             var initialEstimateRows = await _context.FBs
