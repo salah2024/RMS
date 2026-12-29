@@ -1710,8 +1710,12 @@ public class RizMetreCommon
                             {
                                 if (faslZaribByItemNumber.TryGetValue(itemNumber, out var currentFaslZarib))
                                 {
-                                    decimal newZaribBalaSari = currentFaslZarib.ZaribBalaSari ?? zaribBalaSari;
-                                    decimal newZaribManteghe = currentFaslZarib.ZaribManteghe ?? zaribManteghe;
+                                    // طبق تعریف tblZarayebFosoul، ضریب صفر یا NULL یعنی استفاده از ضریب عمومی پروژه.
+                                    decimal newZaribBalaSari = currentFaslZarib.ZaribBalaSari.GetValueOrDefault();
+                                    decimal newZaribManteghe = currentFaslZarib.ZaribManteghe.GetValueOrDefault();
+
+                                    if (newZaribBalaSari == 0m) newZaribBalaSari = zaribBalaSari;
+                                    if (newZaribManteghe == 0m) newZaribManteghe = zaribManteghe;
 
                                     JameFaslWithoutBahaVahedWithZarib += isPercentItem
                                         ? dBahayeKol
@@ -1735,8 +1739,12 @@ public class RizMetreCommon
                             {
                                 if (faslZaribByItemNumber.TryGetValue(itemNumber, out var currentFaslZarib))
                                 {
-                                    decimal newZaribBalaSari = currentFaslZarib.ZaribBalaSari ?? zaribBalaSari;
-                                    decimal newZaribManteghe = currentFaslZarib.ZaribManteghe ?? zaribManteghe;
+                                    // طبق تعریف tblZarayebFosoul، ضریب صفر یا NULL یعنی استفاده از ضریب عمومی پروژه.
+                                    decimal newZaribBalaSari = currentFaslZarib.ZaribBalaSari.GetValueOrDefault();
+                                    decimal newZaribManteghe = currentFaslZarib.ZaribManteghe.GetValueOrDefault();
+
+                                    if (newZaribBalaSari == 0m) newZaribBalaSari = zaribBalaSari;
+                                    if (newZaribManteghe == 0m) newZaribManteghe = zaribManteghe;
 
                                     JameFaslInZarib += isPercentItem
                                         ? dBahayeKol
@@ -1783,13 +1791,12 @@ public class RizMetreCommon
 
                         JameFaslStar += JameItemFBStar * BahayeVahedStar;
                         bool blnKharidTajhizat = itemFBStarCurrent.blnKharidTajhizat == null ? false : itemFBStarCurrent.blnKharidTajhizat.Value;
-                        decimal ZaribStar2 = zaribBalaSari;
-                        if (blnKharidTajhizat)
-                        {
-                            zaribManteghe = 1;
-                            ZaribStar2 = 1.14m;
-                        }
-                        JameFaslStarWithZarib += (JameItemFBStar * BahayeVahedStar * zaribManteghe * ZaribStar2);
+                        // ضریب منطقه عمومی نباید با محاسبه یک قلم تجهیز برای اقلام ستاره‌دار بعدی تغییر کند.
+                        decimal zaribMantegheStar = blnKharidTajhizat ? 1m : zaribManteghe;
+                        decimal zaribStar2 = blnKharidTajhizat ? 1.14m : zaribBalaSari;
+
+                        JameFaslStarWithZarib +=
+                            JameItemFBStar * BahayeVahedStar * zaribMantegheStar * zaribStar2;
                     }
 
                     decimal JameTajhiz = 0;
