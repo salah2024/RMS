@@ -135,7 +135,11 @@
 
         if (openItemCode) {
             const $item = root.find('.item-row').filter(function () { return $(this).data("number") === openItemCode; }).first();
-            if ($item.length) $item.trigger("click");
+            if ($item.length) {
+                const chapterKey = $item.data("parent");
+                root.find('.chapter-row[data-target="' + chapterKey + '"]').trigger("click");
+                $item.trigger("click");
+            }
         }
     }
 
