@@ -801,6 +801,22 @@ function ViewBarAvordClick() {
  * بارگذاری مستقل صورت‌وضعیت‌هایی که به کاربر جاری ارجاع شده‌اند.
  * این داده‌ها عمداً وارد جدول برآوردها/قراردادهای پیمانکار نمی‌شوند.
  */
+function OpenContractDocument(buId, buType, title, buYear, noeFBs) {
+    $("#HDFID, #HDFBarAvordUserID").val(buId);
+    $("#HDFBAType").val(Number(buType) || 4);
+    if (buYear) $("#HDFYear").val(buYear);
+    if (noeFBs !== undefined) $("#HDFNoeFB").val(noeFBs || "");
+
+    if (Number(buType) === 5) {
+        $("#spanProjectTitle").text("افزایش/کاهش " + (title || ""));
+        $("#content-body").html('<div class="text-center p-5">در حال بارگذاری فرم افزایش/کاهش...</div>');
+        $("#content-body").load("/IncreaseDecrease/Index");
+        return;
+    }
+
+    goToBarAvord(title || "صورت وضعیت");
+}
+
 function OpenSubmittedSooratVaziat(link) {
     var $row = $(link).closest("tr");
     var buId = $row.attr("data-bu-id");
@@ -808,13 +824,8 @@ function OpenSubmittedSooratVaziat(link) {
     var buNoeFBs = $row.attr("data-bu-noefbs") || "";
     var buName = $row.attr("data-bu-name") || "صورت وضعیت";
 
-    $("#HDFID, #HDFBarAvordUserID").val(buId);
-    $("#HDFBAType").val(Number($row.attr("data-bu-type")) || 4);
-    $("#HDFYear").val(buYear);
-    $("#HDFNoeFB").val(buNoeFBs);
-
-    // نسخه ارسال‌شده Projection جاری ندارد؛ بنابراین باید مستقیم در حالت مشاهده باز شود.
-    goToBarAvord(buName);
+    // نسخه ارسال‌شده Projection جاری ندارد؛ مستقیماً سند را در حالت مشاهده باز کن.
+    OpenContractDocument(buId, Number($row.attr("data-bu-type")) || 4, buName, buYear, buNoeFBs);
 }
 
 function OpenItemsDefComparison(sooratVaziatId) {
@@ -1010,11 +1021,7 @@ function ViewAssignedSooratVaziat() {
                 $actionCell.appendTo($child);
 
                 $child.css("cursor", "pointer").on("dblclick", function () {
-                    $("#HDFID, #HDFBarAvordUserID").val(item.buId);
-                    $("#HDFBAType").val(item.buType || 4);
-                    $("#HDFYear").val(item.buYear);
-                    $("#HDFNoeFB").val(item.buNoeFBs || "");
-                    goToBarAvord(item.buName || "صورت وضعیت");
+                    OpenContractDocument(item.buId, item.buType || 4, item.buName, item.buYear, item.buNoeFBs || "");
                 });
 
                 $container.find("tbody").append($child);
@@ -1986,7 +1993,7 @@ function GetSooratVaziat(buId) {
                     }
 
                     str += `
-                    <tr ondblclick="goToBarAvordSV('${$(this)[0].buId}',${$(this)[0].buType},'${$(this)[0].buName}')">
+                    <tr ondblclick="OpenContractDocument('${$(this)[0].buId}',${$(this)[0].buType},'${$(this)[0].buName}','${$(this)[0].buYear}','${$(this)[0].buNoeFBs}')">
                     <td>${$(this)[0].buNum}
                     </td>
                     <td> ${Number($(this)[0].buType) === 5 ? "افزایش/کاهش " + toPersianDigits($(this)[0].buNum) : $(this)[0].buName}
