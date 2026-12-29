@@ -54,7 +54,7 @@
         const idValue = riz.id || "";
         return '<tr class="riz-detail-row" data-riz-id="' + esc(idValue) + '" data-star="' + isStar + '">' +
             '<td class="num">' + esc(faDigits(riz.shomareh ?? "")) + '</td>' +
-            '<td class="num">' + esc(riz.tajmieItem || "") + '</td><td>' + esc(riz.sharh) + '</td>' +
+            '<td>' + esc(riz.sharh) + '</td>' +
             '<td class="num">' + fmt(riz.tedad) + '</td><td class="num">' + fmt(riz.tool) + '</td>' +
             '<td class="num">' + fmt(riz.arz) + '</td><td class="num">' + fmt(riz.ertefa) + '</td>' +
             '<td class="num">' + fmt(riz.vazn) + '</td><td class="num">' + fmt(riz.meghdarJoz) + '</td>' +
@@ -89,10 +89,10 @@
                         '<td class="num">' + fmt(item.a) + '</td><td class="num">' + fmt(item.b) + '</td><td class="num">' + fmt(item.c) + '</td><td class="num">' + fmt(item.d) + '</td><td class="num">' + money(item.e) + '</td><td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
 
                     const riz = item.rizMetre || [];
-                    html += '<tr class="rizmetre-row" data-chapter="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><thead><tr><th>شماره</th><th>کد فعالیت</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '') + '</tr></thead><tbody>';
+                    html += '<tr class="rizmetre-row" data-chapter="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><thead><tr><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '') + '</tr></thead><tbody>';
                     riz.forEach(rm => { html += renderRizmetre(rm, item, fehrest, chapter.code); });
                     if (result.canEdit) {
-                        html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-tajmie" placeholder="کد فعالیت"></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td></tr>';
+                        html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td></tr>';
                     }
                     html += '</tbody></table></div></td></tr>';
                 });
@@ -145,7 +145,7 @@
                 $item.trigger("click");
                 if (focusNewRizmetre) {
                     const itemKey = $item.data("item-key");
-                    root.find('[data-rizmetre="' + itemKey + '"] .riz-input-row .id-riz-tajmie').trigger("focus");
+                    root.find('[data-rizmetre="' + itemKey + '"] .riz-input-row .id-riz-sharh').trigger("focus");
                     focusNewRizmetre = false;
                 }
             }
@@ -183,7 +183,6 @@
         };
         return {
             Sharh: $row.find(".id-riz-sharh").val() || "",
-            TajmieItem: $row.find(".id-riz-tajmie").val() || "",
             Tedad: value(".id-riz-tedad"), Tool: value(".id-riz-tool"),
             Arz: value(".id-riz-arz"), Ertefa: value(".id-riz-ertefa"),
             Vazn: value(".id-riz-vazn"), Des: $row.find(".id-riz-des").val() || ""
@@ -277,7 +276,7 @@
                 Id: $tr.data("riz-id"), Year: year,
                 NoeFB: parseInt($item.data("noe-fb"), 10),
                 NoeFBId: parseInt($item.data("noe-fb"), 10),
-                TajmieItem: read("tajmie"), Sharh: read("sharh"),
+                Sharh: read("sharh"),
                 Tedad: number("tedad"), Tool: number("tool"), Arz: number("arz"),
                 Ertefa: number("ertefa"), Vazn: number("vazn"), Des: read("des"),
                 Code: String($item.data("number")).substring(0, 2),
@@ -290,9 +289,9 @@
         if (!currentResult.canEdit || $tr.hasClass("editing")) return;
         $tr.addClass("editing");
         const cells = $tr.children("td");
-        const fields = [1, 2, 3, 4, 5, 6, 7, 9];
+        const fields = [1, 2, 3, 4, 5, 6, 8];
         const vals = fields.map(i => cells.eq(i).text().trim());
-        const names = ["tajmie", "sharh", "tedad", "tool", "arz", "ertefa", "vazn", "des"];
+        const names = ["sharh", "tedad", "tool", "arz", "ertefa", "vazn", "des"];
         fields.forEach((cellIndex, i) => cells.eq(cellIndex).html('<input autocomplete="off" class="form-control form-control-sm id-edit-' + names[i] + '" value="' + esc(vals[i]) + '">'));
         const $delete = $('<button type="button" class="btn btn-sm btn-outline-danger id-delete-riz">حذف</button>');
         cells.last().empty().append($delete);
