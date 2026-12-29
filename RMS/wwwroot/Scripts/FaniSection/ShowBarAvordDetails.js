@@ -395,12 +395,12 @@ function endBarAvordButtonWait(button) {
         <td style="text-align:center;width:7%">${toPersianDigits(item.shomareh)}</td>
         <td style="word-break: break-word; white-space: normal;text-align:right;width:${showInitialEstimateQuantity ? '36%' : '46%'}">
             <div class="row">
-             <div class="col-10">
+             <div class="col-9">
                 ${item.sharh}
              </div>
-             <div class="col-2" style="border-right:1px solid #ccc;background-color:#f3e0ff;">
-                <input id="KharidTajhizat_${currentId}_${item.shomareh}" type="checkbox" ${checked} />
-                <lable>خرید تجهیزات</label>
+             <div class="col-3 d-flex align-items-center" style="border-right:1px solid #ccc;background-color:#f3e0ff;white-space:nowrap;">
+                <input id="KharidTajhizat_${currentId}_${item.shomareh}" type="checkbox" ${checked} style="flex-shrink:0;margin-left:5px;" />
+                <label style="white-space:nowrap;margin:0;">خرید تجهیزات</label>
              </div>
             </div>
         </td>
