@@ -238,10 +238,9 @@ public class IncreaseDecreaseController(
                     var starItem = chapterStars.FirstOrDefault(x =>
                         string.Equals(x.Shomareh, code, StringComparison.OrdinalIgnoreCase));
 
-                    List<dynamic> starRiz = starItem != null && starRizByItem.TryGetValue(starItem.ID, out var starRows)
-                        ? starRows.Cast<dynamic>().ToList() : new List<dynamic>();
-                    var starQuantity = starItem == null ? 0m :
-                        starRiz.Sum(x => x.MeghdarJoz ?? 0m);
+                    var starRiz = starItem != null && starRizByItem.TryGetValue(starItem.ID, out var starRows)
+                        ? starRows : null;
+                    var starQuantity = starRiz?.Sum(x => x.MeghdarJoz ?? 0m) ?? 0m;
 
                     var a = before?.SumRizMetre ?? 0m;
                     var b = after?.SumRizMetre ?? starQuantity;
@@ -273,13 +272,14 @@ public class IncreaseDecreaseController(
 
                     if (starItem != null)
                     {
-                        rizMetreRows.AddRange(starRiz.Select(rm => new
-                        {
-                            Id = rm.ID,
-                            Shomareh = rm.ShomarehNew ?? rm.Shomareh.ToString(),
-                            rm.Sharh, rm.Tedad, rm.Tool, rm.Arz, rm.Ertefa, rm.Vazn,
-                            rm.MeghdarJoz, rm.Des, rm.TajmieItem
-                        }));
+                        if (starRiz != null)
+                            rizMetreRows.AddRange(starRiz.Select(rm => new
+                            {
+                                Id = rm.ID,
+                                Shomareh = rm.ShomarehNew ?? rm.Shomareh.ToString(),
+                                rm.Sharh, rm.Tedad, rm.Tool, rm.Arz, rm.Ertefa, rm.Vazn,
+                                rm.MeghdarJoz, rm.Des, rm.TajmieItem
+                            }));
                     }
                     else if (after != null && rizMetreByFb.TryGetValue(after.ID, out var executedRizMetres))
                     {
