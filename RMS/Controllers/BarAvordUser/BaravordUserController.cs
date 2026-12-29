@@ -1891,6 +1891,26 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             ? NoeBarAvord.AfzayeshKahesh
             : NoeBarAvord.SooratVaziat;
 
+        // برای افزایش/کاهش، تاریخ‌ها باید حتماً توسط کاربر وارد شده باشند.
+        // قالب تاریخ شمسی همان قالب مورد استفاده در فرم صورت‌وضعیت است.
+        if (documentType == NoeBarAvord.AfzayeshKahesh)
+        {
+            bool validFromDate = !string.IsNullOrWhiteSpace(request.FromDate) &&
+                System.Text.RegularExpressions.Regex.IsMatch(request.FromDate.Trim(), @"^\\d{4}/\\d{2}/\\d{2}$");
+            bool validToDate = !string.IsNullOrWhiteSpace(request.ToDate) &&
+                System.Text.RegularExpressions.Regex.IsMatch(request.ToDate.Trim(), @"^\\d{4}/\\d{2}/\\d{2}$");
+
+            if (!validFromDate || !validToDate ||
+                string.CompareOrdinal(request.ToDate.Trim(), request.FromDate.Trim()) <= 0)
+            {
+                return new JsonResult(new
+                {
+                    success = false,
+                    message = "برای ایجاد افزایش/کاهش، هر دو تاریخ معتبر الزامی است و تاریخ پایان باید بعد از تاریخ شروع باشد."
+                });
+            }
+        }
+
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser == null || !await _userManager.IsInRoleAsync(currentUser, "peymankar"))
             return new JsonResult("NOK_");
