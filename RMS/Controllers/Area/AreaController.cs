@@ -22,7 +22,7 @@ public class AreaController(ApplicationDbContext context) : Controller
 
         if (baravordUser != null)
         {
-            if (baravordUser.Type == NoeBarAvord.SooratVaziat)
+            if ((baravordUser.Type == NoeBarAvord.SooratVaziat || baravordUser.Type == NoeBarAvord.AfzayeshKahesh))
             {
                 baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == baravordUser.ParentId);
                 baravordId = baravordUser != null ? baravordUser.ID : baravordId;
@@ -166,7 +166,7 @@ public class AreaController(ApplicationDbContext context) : Controller
         clsBaravordUser? baravordUser = _context.BaravordUsers.FirstOrDefault(x => x.ID == BaravordId);
         if (baravordUser != null)
         {
-            if (baravordUser.Type == NoeBarAvord.SooratVaziat)
+            if ((baravordUser.Type == NoeBarAvord.SooratVaziat || baravordUser.Type == NoeBarAvord.AfzayeshKahesh))
             {
                 return new JsonResult(null);
             }
