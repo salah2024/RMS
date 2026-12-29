@@ -495,6 +495,7 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
     var $button = $(btn);
     $button.prop('disabled', true);
     var $row = $button.closest("tr");
+    var selectedKind = $('#drdSooratVaziatTitle-' + buId).val();
     var Title = $('#drdSooratVaziatTitle-' + buId + ' option:selected').text();
     var FromDate = $('#SooratVaziatFromDate-' + buId).val();
     var ToDate = $('#SooratVaziatToDate-' + buId).val();
@@ -502,6 +503,40 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
     if (!Title) {
         toastr.warning("عنوان وارد نشده است");
         $button.prop('disabled', false);
+        return;
+    }
+
+    if (selectedKind === "4") {
+        $.ajax({
+            type: "POST",
+            url: "/BaravordUser/CreateNewAfzayeshKahesh",
+            data: JSON.stringify({ buId: buId, Title: Title }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (typeof response === "string" && response.indexOf("OK_") === 0) {
+                    var info = response.split("_");
+                    $("#HDFID, #HDFBarAvordUserID").val(info[1]);
+                    $("#HDFBAType").val(info[2]);
+                    $("#HDFYear").val($('#HDFYear').val());
+                    $("#spanProjectTitle").text(Title);
+                    $("#content-body").html('<div class="text-center p-5">در حال بارگذاری فرم افزایش/کاهش...</div>');
+                    $("#content-body").load("/IncreaseDecrease/Index", function (_, status) {
+                        if (status === "error") {
+                            toastr.error("سند ایجاد شد، اما بارگذاری فرم افزایش/کاهش انجام نشد.");
+                        }
+                    });
+                    toastr.success("سند افزایش/کاهش با شماره مستقل ایجاد شد.");
+                } else {
+                    toastr.error(response === "NOK_" ? "دسترسی نامعتبر" : "ایجاد سند افزایش/کاهش انجام نشد.");
+                    $button.prop('disabled', false);
+                }
+            },
+            error: function () {
+                toastr.error("خطا در ایجاد سند افزایش/کاهش.");
+                $button.prop('disabled', false);
+            }
+        });
         return;
     }
 
@@ -2036,6 +2071,7 @@ function GetSooratVaziat(buId) {
                         <option value="1">صورت وضعیت موقت شماره ${lastNum}</option>
                         <option value="2">صورت وضعیت ماقبل قطعی</option>
                         <option value="3">صورت وضعیت قطعی</option>
+                        <option value="4">افزایش/کاهش</option>
                     </select>
                     </td>
                     <td style="width:10%">
