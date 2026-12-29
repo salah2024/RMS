@@ -1896,9 +1896,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (documentType == NoeBarAvord.AfzayeshKahesh)
         {
             bool validFromDate = !string.IsNullOrWhiteSpace(request.FromDate) &&
-                System.Text.RegularExpressions.Regex.IsMatch(request.FromDate.Trim(), @"^\\d{4}/\\d{2}/\\d{2}$");
+                System.Text.RegularExpressions.Regex.IsMatch(request.FromDate.Trim(), @"^\d{4}/\d{2}/\d{2}$");
             bool validToDate = !string.IsNullOrWhiteSpace(request.ToDate) &&
-                System.Text.RegularExpressions.Regex.IsMatch(request.ToDate.Trim(), @"^\\d{4}/\\d{2}/\\d{2}$");
+                System.Text.RegularExpressions.Regex.IsMatch(request.ToDate.Trim(), @"^\d{4}/\d{2}/\d{2}$");
 
             if (!validFromDate || !validToDate ||
                 string.CompareOrdinal(request.ToDate.Trim(), request.FromDate.Trim()) <= 0)
