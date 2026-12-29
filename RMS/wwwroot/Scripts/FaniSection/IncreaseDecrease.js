@@ -4,139 +4,281 @@
     if (!root.length) return;
 
     const id = $("#HDFBarAvordUserID").val();
+    const year = parseInt($("#HDFYear").val(), 10);
     const esc = value => $("<div/>").text(value == null ? "" : value).html();
-    const fmt = value => Number(value || 0) === 0 ? "" : Number(value).toLocaleString("fa-IR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const fmt = value => Number(value || 0) === 0 ? "" : Number(value).toLocaleString("fa-IR", { maximumFractionDigits: 2 });
     const money = value => Number(value || 0) === 0 ? "" : Number(value).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
     const faDigits = value => String(value == null ? "" : value).replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
-    const td = value => '<td class="num">' + fmt(value) + '</td>';
+    let currentResult = null;
+    let vahedCache = {};
 
     if (!id) {
         $("#increaseDecreaseMessage").text("ابتدا صورت‌وضعیت موردنظر را انتخاب کنید.");
         return;
     }
 
-    $.get("/IncreaseDecrease/GetData", { barAvordUserId: id })
-        .done(function (result) {
+    function request(url, data, done) {
+        $.ajax({
+            type: "POST", url, data: JSON.stringify(data),
+            contentType: "application/json; charset=utf-8", dataType: "json"
+        }).done(done).fail(function (xhr) {
+            toastr.error(xhr.responseJSON?.message || "انجام عملیات با خطا مواجه شد.", "خطا");
+        });
+    }
+
+    function reloadData(openItemCode) {
+        $.get("/IncreaseDecrease/GetData", { barAvordUserId: id }).done(function (result) {
             if (!result || !result.success) {
-                $("#increaseDecreaseMessage").text(result && result.message ? result.message : "اطلاعاتی یافت نشد.");
+                $("#increaseDecreaseMessage").text(result?.message || "اطلاعاتی یافت نشد.");
                 return;
             }
+            currentResult = result;
+            render(result, openItemCode);
+        }).fail(function (xhr) {
+            $("#increaseDecreaseMessage").text(xhr.responseJSON?.message || "خطا در دریافت اطلاعات افزایش و کاهش.");
+        });
+    }
 
-            $("#increaseDecreaseTitle").text(result.sooratName || "افزایش کاهش");
-            $("#increaseDecreaseContract").text("قرارداد: " + (result.contractName || ""));
-            let html = "";
-            let chapterIndex = 0;
+    function renderRizmetre(riz, item, fehrest, code) {
+        const isStar = !!item.isUserStar;
+        const idValue = riz.id || "";
+        return '<tr class="riz-detail-row" data-riz-id="' + esc(idValue) + '" data-star="' + isStar + '">' +
+            '<td class="num">' + esc(faDigits(riz.shomareh ?? "")) + '</td>' +
+            '<td>' + esc(riz.sharh) + '</td>' +
+            '<td class="num">' + fmt(riz.tedad) + '</td><td class="num">' + fmt(riz.tool) + '</td>' +
+            '<td class="num">' + fmt(riz.arz) + '</td><td class="num">' + fmt(riz.ertefa) + '</td>' +
+            '<td class="num">' + fmt(riz.vazn) + '</td><td class="num">' + fmt(riz.meghdarJoz) + '</td>' +
+            '<td>' + esc(riz.des) + '</td>' +
+            (currentResult.canEdit ? '<td class="num"><button type="button" class="btn btn-sm btn-outline-primary id-edit-riz">ویرایش</button> <button type="button" class="btn btn-sm btn-outline-danger id-delete-riz">حذف</button></td>' : '') +
+            '</tr>';
+    }
 
-            (result.fehrests || []).forEach(function (fehrest, fehrestIndex) {
-                html += '<tr class="fehrest-summary-head">' +
-                    '<th>ردیف</th><th>نام دفترچه فهرست بها</th><th>مبلغ برآوردی</th>' +
-                    '<th>اجرا شده + تجهیز</th><th>قیمت جدید</th><th>درصد جدید</th>' +
-                    '<th>افزایش یافته + قیمت جدید</th><th>درصد افزایش</th>' +
-                    '<th>کاهش یافته</th><th>درصد کاهش</th><th></th></tr>';
-                html += '<tr class="fehrest-row">' +
-                    '<td class="num">' + faDigits(fehrestIndex + 1) + '</td>' +
-                    '<td>' + esc(fehrest.name) + '</td>' +
-                    '<td class="num">' + money(fehrest.p) + '</td>' +
-                    '<td class="num">' + money(fehrest.q) + '</td>' +
-                    '<td class="num">' + money(fehrest.r) + '</td>' +
-                    '<td class="num">' + fmt(fehrest.s) + '%</td>' +
-                    '<td class="num">' + money(fehrest.w) + '</td>' +
-                    '<td class="num">' + fmt(fehrest.x) + '%</td>' +
-                    '<td class="num">' + money(fehrest.y) + '</td>' +
-                    '<td class="num">' + fmt(fehrest.z) + '%</td><td></td></tr>';
-                html += '<tr class="chapter-summary-head">' +
-                    '<th>شماره فصل</th><th>عنوان فصل</th><th>جمع برآورد شده</th>' +
-                    '<th>اجرا شده</th><th>کارهای جدید</th><th>درصد جدید</th>' +
-                    '<th>افزایش یافته</th><th>درصد افزایش</th><th>جمع کاهش یافته</th>' +
-                    '<th>درصد کاهش</th><th></th></tr>';
-                (fehrest.chapters || []).forEach(function (chapter) {
-                    const key = "id-chapter-" + chapterIndex++;
-                    html += '<tr class="chapter-row" data-target="' + key + '">' +
-                        '<td class="num">' + esc(chapter.code) + '</td>' +
-                        '<td>' + esc(chapter.name) + '</td>' +
-                        '<td class="num">' + money(chapter.h) + '</td>' +
-                        '<td class="num">' + money(chapter.i) + '</td>' +
-                        '<td class="num">' + money(chapter.j) + '</td>' +
-                        '<td class="num">' + fmt(chapter.k) + '%</td>' +
-                        '<td class="num">' + money(chapter.l) + '</td>' +
-                        '<td class="num">' + fmt(chapter.m) + '%</td>' +
-                        '<td class="num">' + money(chapter.n) + '</td>' +
-                        '<td class="num">' + fmt(chapter.o) + '%</td>' +
-                        '<td class="muted"></td></tr>';
+    function render(result, openItemCode) {
+        $("#increaseDecreaseTitle").text(result.sooratName || "افزایش کاهش");
+        $("#increaseDecreaseContract").text("قرارداد: " + (result.contractName || ""));
+        let html = "";
+        let chapterIndex = 0;
 
-                    html += '<tr class="item-header-row" data-parent="' + key + '" style="display:none">' +
-                        '<th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th>' +
-                        '<th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار</th>' +
-                        '<th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th>' +
-                        '<th>قیمت واحد پایه منضم به پیمان</th><th>مبلغ افزایش یافته</th><th>مبلغ کاهش یافته</th></tr>';
+        (result.fehrests || []).forEach(function (fehrest, fehrestIndex) {
+            html += '<tr class="fehrest-summary-head"><th>ردیف</th><th>نام دفترچه فهرست بها</th><th>مبلغ برآوردی</th><th>اجرا شده + تجهیز</th><th>قیمت جدید</th><th>درصد جدید</th><th>افزایش یافته + قیمت جدید</th><th>درصد افزایش</th><th>کاهش یافته</th><th>درصد کاهش</th><th></th></tr>';
+            html += '<tr class="fehrest-row"><td class="num">' + faDigits(fehrestIndex + 1) + '</td><td>' + esc(fehrest.name) + '</td><td class="num">' + money(fehrest.p) + '</td><td class="num">' + money(fehrest.q) + '</td><td class="num">' + money(fehrest.r) + '</td><td class="num">' + fmt(fehrest.s) + '%</td><td class="num">' + money(fehrest.w) + '</td><td class="num">' + fmt(fehrest.x) + '%</td><td class="num">' + money(fehrest.y) + '</td><td class="num">' + fmt(fehrest.z) + '%</td><td></td></tr>';
+            html += '<tr class="chapter-summary-head"><th>شماره فصل</th><th>عنوان فصل</th><th>جمع برآورد شده</th><th>اجرا شده</th><th>کارهای جدید</th><th>درصد جدید</th><th>افزایش یافته</th><th>درصد افزایش</th><th>جمع کاهش یافته</th><th>درصد کاهش</th><th></th></tr>';
 
-                    let itemIndex = 0;
-                    (chapter.items || []).forEach(function (item) {
-                        itemIndex++;
-                        const itemKey = key + "-item-" + itemIndex;
-                        html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '" data-parent="' + key + '" data-rizmetre-target="' + itemKey + '" style="display:none">' +
-                            '<td class="num">' + fmt(itemIndex) + '</td><td>' + esc(item.description) + '</td><td class="num">' + esc(item.unit) + '</td>' +
-                            '<td class="num">' + esc(faDigits(item.number)) + '</td>' +
-                            td(item.a) + td(item.b) + td(item.c) + td(item.d) + '<td class="num">' + money(item.e) + '</td>' +
-                            '<td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
+            (fehrest.chapters || []).forEach(function (chapter) {
+                const key = "id-chapter-" + chapterIndex++;
+                html += '<tr class="chapter-row" data-target="' + key + '"><td class="num">' + esc(chapter.code) + '</td><td>' + esc(chapter.name) + '</td><td class="num">' + money(chapter.h) + '</td><td class="num">' + money(chapter.i) + '</td><td class="num">' + money(chapter.j) + '</td><td class="num">' + fmt(chapter.k) + '%</td><td class="num">' + money(chapter.l) + '</td><td class="num">' + fmt(chapter.m) + '%</td><td class="num">' + money(chapter.n) + '</td><td class="num">' + fmt(chapter.o) + '%</td><td></td></tr>';
+                html += '<tr class="item-header-row" data-parent="' + key + '" style="display:none"><th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th><th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار</th><th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th><th>قیمت واحد پایه منضم به پیمان</th><th>مبلغ افزایش یافته</th><th>مبلغ کاهش یافته</th></tr>';
 
-                        const rizMetres = item.rizMetre || [];
-                        html += '<tr class="rizmetre-row" data-rizmetre="' + itemKey + '" data-chapter="' + key + '" style="display:none"><td colspan="11">';
-                        if (rizMetres.length) {
-                            html += '<table class="rizmetre-detail-table"><thead><tr>' +
-                                '<th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th>' +
-                                '<th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' +
-                                '</tr></thead><tbody>';
-                            rizMetres.forEach(function (rm) {
-                                html += '<tr><td class="num">' + fmt(rm.shomareh) +
-                                    '</td><td>' + esc(rm.sharh) + '</td><td class="num">' + fmt(rm.tedad) +
-                                    '</td><td class="num">' + fmt(rm.tool) + '</td><td class="num">' + fmt(rm.arz) +
-                                    '</td><td class="num">' + fmt(rm.ertefa) + '</td><td class="num">' + fmt(rm.vazn) +
-                                    '</td><td class="num">' + fmt(rm.meghdarJoz) + '</td><td>' + esc(rm.des) + '</td></tr>';
-                            });
-                            html += '</tbody></table>';
-                        } else {
-                            html += '<div class="rizmetre-empty">برای این آیتم ریزمتره‌ای ثبت نشده است.</div>';
-                        }
-                        html += '</td></tr>';
-                    });
+                let itemIndex = 0;
+                (chapter.items || []).forEach(function (item) {
+                    itemIndex++;
+                    const itemKey = key + "-item-" + itemIndex;
+                    const itemAttrs = ' data-parent="' + key + '" data-item-key="' + itemKey + '" data-number="' + esc(item.number) + '" data-star-id="' + esc(item.starId || "") + '" data-fb-id="' + esc(item.fbId || "") + '" data-noe-fb="' + esc(fehrest.noeFB) + '"';
+                    html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '"' + itemAttrs + ' style="display:none">' +
+                        '<td class="num">' + faDigits(itemIndex) + '</td><td>' + esc(item.description) + (item.isUserStar ? ' <small>(آیتم ستاره‌دار)</small>' : '') + '</td><td class="num">' + esc(item.unit) + '</td><td class="num">' + esc(faDigits(item.number)) + '</td>' +
+                        '<td class="num">' + fmt(item.a) + '</td><td class="num">' + fmt(item.b) + '</td><td class="num">' + fmt(item.c) + '</td><td class="num">' + fmt(item.d) + '</td><td class="num">' + money(item.e) + '</td><td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
+
+                    const riz = item.rizMetre || [];
+                    html += '<tr class="rizmetre-row" data-parent="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><thead><tr><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '') + '</tr></thead><tbody>';
+                    riz.forEach(rm => { html += renderRizmetre(rm, item, fehrest, chapter.code); });
+                    if (result.canEdit) {
+                        html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td></tr>';
+                    }
+                    html += '</tbody></table></div></td></tr>';
                 });
-            });
 
-            if (!html) {
-                $("#increaseDecreaseMessage").text("برای این صورت‌وضعیت اطلاعاتی جهت نمایش وجود ندارد.");
-                return;
-            }
-
-            $("#increaseDecreaseBody").html(html);
-            $("#increaseDecreaseMessage").hide();
-            $("#increaseDecreaseWrap").show();
-
-            root.off("click.increaseDecrease", ".chapter-row").on("click.increaseDecrease", ".chapter-row", function () {
-                const key = $(this).data("target");
-                const opening = root.find('[data-parent="' + key + '"]:visible').length === 0;
-                root.find('[data-parent="' + key + '"]').toggle(opening);
-                if (!opening) {
-                    root.find('[data-chapter="' + key + '"]').hide();
-                    root.find('[data-parent="' + key + '"].item-row').removeClass("item-expanded");
+                if (result.canEdit) {
+                    html += '<tr class="id-new-star-row" data-parent="' + key + '" data-noe-fb="' + esc(fehrest.noeFB) + '" data-code="' + esc(chapter.code) + '" style="display:none">' +
+                        '<td>+</td><td><input class="form-control form-control-sm id-star-number" placeholder="شماره آیتم (۶ رقم)"><input class="form-control form-control-sm mt-1 id-star-title" placeholder="شرح آیتم"></td>' +
+                        '<td><select class="form-control form-control-sm id-star-unit"><option value="">در حال دریافت واحدها...</option></select></td>' +
+                        '<td><input class="form-control form-control-sm id-star-price" placeholder="بهای واحد"></td><td colspan="6"><input class="form-control form-control-sm id-star-coef" placeholder="ضریب آیتم (اختیاری)"></td>' +
+                        '<td><button type="button" class="btn btn-sm btn-success id-save-star">ثبت آیتم ستاره‌دار</button></td></tr>';
                 }
             });
-
-            root.off("click.increaseDecrease", ".item-row").on("click.increaseDecrease", ".item-row", function () {
-                const itemKey = $(this).attr("data-rizmetre-target");
-                const detailRow = root.find('[data-rizmetre="' + itemKey + '"]');
-                const opening = !detailRow.is(":visible");
-
-                // در هر لحظه فقط ریزمتره‌های یک آیتم باز باشند.
-                root.find(".rizmetre-row").not(detailRow).hide();
-                root.find(".item-row").not(this).removeClass("item-expanded");
-
-                detailRow.toggle(opening);
-                $(this).toggleClass("item-expanded", opening);
-            });
-        })
-        .fail(function (xhr) {
-            $("#increaseDecreaseMessage").text(xhr.responseJSON && xhr.responseJSON.message
-                ? xhr.responseJSON.message : "خطا در دریافت اطلاعات افزایش و کاهش.");
         });
+
+        if (!html) {
+            $("#increaseDecreaseMessage").text("برای این صورت‌وضعیت اطلاعاتی جهت نمایش وجود ندارد.");
+            return;
+        }
+        $("#increaseDecreaseBody").html(html);
+        $("#increaseDecreaseMessage").hide();
+        $("#increaseDecreaseWrap").show();
+
+        root.off("click.increaseDecrease", ".chapter-row").on("click.increaseDecrease", ".chapter-row", function () {
+            const key = $(this).data("target");
+            const opening = root.find('[data-parent="' + key + '"]:visible').length === 0;
+            root.find('[data-parent="' + key + '"]').toggle(opening);
+            if (!opening) root.find('[data-parent="' + key + '"].item-row').removeClass("item-expanded");
+            if (opening) loadUnitsForChapter(key);
+        });
+
+        root.off("click.increaseDecrease", ".item-row").on("click.increaseDecrease", ".item-row", function (e) {
+            if ($(e.target).is("input,button,select,i")) return;
+            const itemKey = $(this).data("item-key");
+            const detailRow = root.find('[data-rizmetre="' + itemKey + '"]');
+            const opening = !detailRow.is(":visible");
+            root.find(".rizmetre-row").not(detailRow).hide();
+            root.find(".item-row").not(this).removeClass("item-expanded");
+            detailRow.toggle(opening);
+            $(this).toggleClass("item-expanded", opening);
+        });
+
+        if (openItemCode) {
+            const $item = root.find('.item-row').filter(function () { return $(this).data("number") === openItemCode; }).first();
+            if ($item.length) $item.trigger("click");
+        }
+    }
+
+    function loadUnitsForChapter(key) {
+        const $row = root.find('.id-new-star-row[data-parent="' + key + '"]');
+        if (!$row.length) return;
+        const noeFB = parseInt($row.data("noe-fb"), 10);
+        if (vahedCache[noeFB]) {
+            fillUnits($row.find(".id-star-unit"), vahedCache[noeFB]);
+            return;
+        }
+        request("/BaseInfo/GetFosoulForSooratVaziat", {
+            NoeFBId: noeFB, Year: year, BarAvordUserId: id, Code: ""
+        }, function (response) {
+            vahedCache[noeFB] = response.lstVaheds || [];
+            fillUnits($row.find(".id-star-unit"), vahedCache[noeFB]);
+        });
+    }
+
+    function fillUnits($select, units) {
+        $select.empty().append('<option value="">انتخاب واحد</option>');
+        units.forEach(x => $select.append('<option value="' + x.id + '">' + esc(x.name) + '</option>'));
+    }
+
+    function readRizInputs($row) {
+        const value = selector => {
+            const raw = $row.find(selector).val();
+            if (raw == null || String(raw).trim() === "") return null;
+            const normalized = String(raw).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/,/g, "").replace(/٬/g, "").replace("٫", ".");
+            const number = Number(normalized);
+            return Number.isFinite(number) ? number : null;
+        };
+        return {
+            Sharh: $row.find(".id-riz-sharh").val() || "",
+            TajmieItem: "",
+            Tedad: value(".id-riz-tedad"), Tool: value(".id-riz-tool"),
+            Arz: value(".id-riz-arz"), Ertefa: value(".id-riz-ertefa"),
+            Vazn: value(".id-riz-vazn"), Des: $row.find(".id-riz-des").val() || ""
+        };
+    }
+
+    root.on("click", ".id-save-star", function () {
+        const $row = $(this).closest(".id-new-star-row");
+        const number = ($row.find(".id-star-number").val() || "").trim();
+        const title = ($row.find(".id-star-title").val() || "").trim();
+        const price = Number(($row.find(".id-star-price").val() || "").replace(/,/g, ""));
+        const unit = parseInt($row.find(".id-star-unit").val(), 10);
+        const coefficientRaw = $row.find(".id-star-coef").val();
+        if (!/^\d{6}$/.test(number) || !number.startsWith(String($row.data("code"))) || !title || !unit || !Number.isFinite(price) || price <= 0) {
+            toastr.warning("شماره شش‌رقمی با کد فصل، شرح، واحد و بهای واحد معتبر را وارد کنید.", "بررسی اطلاعات");
+            return;
+        }
+        request("/ItemFBStar/SaveItemFBStar", {
+            BaravordId: id, FBShomareh: number, Sharh: title, VahedId: unit,
+            BahayeVahed: price, KharidTajhizat: false,
+            ItemZaribStar: coefficientRaw ? Number(coefficientRaw) : null,
+            NoeFBId: parseInt($row.data("noe-fb"), 10), Year: year
+        }, function (response) {
+            if (response === "OK") {
+                toastr.success("آیتم ستاره‌دار ثبت شد.", "موفق");
+                reloadData(number);
+            } else if (response === "repeat") toastr.info("شماره آیتم تکراری است.", "اطلاع");
+            else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ثبت آیتم انجام نشد.");
+        });
+    });
+
+    root.on("click", ".id-save-riz", function () {
+        const $detail = $(this).closest(".rizmetre-row");
+        const $item = root.find('.item-row[data-item-key="' + $detail.data("rizmetre") + '"]');
+        const $input = $(this).closest("tr");
+        const values = readRizInputs($input);
+        if (!values.Sharh.trim()) {
+            toastr.warning("شرح ریزمتره را وارد کنید.");
+            return;
+        }
+        const isStar = $input.data("star") === true || String($input.data("star")) === "true";
+        const noeFB = parseInt($item.data("noe-fb"), 10);
+        if (isStar) {
+            request("/ItemFBStar/ConfirmRizMetreItemFBStar", {
+                ...values, Shomareh: String($item.data("number")), Year: year,
+                BarAvordUserId: id, NoeFBId: noeFB
+            }, function (response) {
+                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number"))); }
+                else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ثبت ریزمتره انجام نشد.");
+            });
+        } else {
+            request("/RizMetreUserFromShowBarAvord/ConfirmRizMetreUsersFromShowBarAvord", {
+                ...values, Shomareh: String($item.data("number")), Year: year,
+                BarAvordUserId: id, NoeFBId: noeFB
+            }, function (response) {
+                if (String(response).startsWith("OK")) { toastr.success("ریزمتره ثبت شد."); reloadData(String($item.data("number"))); }
+                else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ثبت ریزمتره انجام نشد.");
+            });
+        }
+    });
+
+    root.on("click", ".id-delete-riz", function () {
+        const $tr = $(this).closest("tr");
+        const $detail = $(this).closest(".rizmetre-row");
+        const $item = root.find('.item-row[data-item-key="' + $detail.data("rizmetre") + '"]');
+        const star = String($tr.data("star")) === "true";
+        const payload = {
+            Id: $tr.data("riz-id"), Year: year,
+            NoeFBId: parseInt($item.data("noe-fb"), 10),
+            BarAvordUserId: id, BarAvordId: id,
+            FBShomareh: String($item.data("number"))
+        };
+        if (!payload.Id || !confirm("این ریزمتره حذف شود؟")) return;
+        request(star ? "/ItemFBStar/DeleteRizMetreStar" : "/RizMetreUserFromShowBarAvord/DeleteRizMetre", payload, function (response) {
+            if (String(response).startsWith("OK")) { toastr.success("ریزمتره حذف شد."); reloadData(String($item.data("number"))); }
+            else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "حذف ریزمتره انجام نشد.");
+        });
+    });
+
+    root.on("click", ".id-edit-riz", function () {
+        const $tr = $(this).closest("tr");
+        if ($tr.hasClass("editing")) return;
+        $tr.addClass("editing");
+        const cells = $tr.children("td");
+        const fields = [1,2,3,4,5,6,8];
+        const vals = fields.map(i => cells.eq(i).text().trim());
+        const names = ["sharh","tedad","tool","arz","ertefa","vazn","des"];
+        fields.forEach((cellIndex, i) => cells.eq(cellIndex).html('<input class="form-control form-control-sm id-edit-' + names[i] + '" value="' + esc(vals[i]) + '">'));
+        cells.last().html('<button type="button" class="btn btn-sm btn-success id-update-riz">ذخیره</button>');
+    });
+
+    root.on("click", ".id-update-riz", function () {
+        const $tr = $(this).closest("tr");
+        const $detail = $(this).closest(".rizmetre-row");
+        const $item = root.find('.item-row[data-item-key="' + $detail.data("rizmetre") + '"]');
+        const star = String($tr.data("star")) === "true";
+        const read = name => $tr.find(".id-edit-" + name).val() || "";
+        const number = name => {
+            const raw = read(name).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/,/g, "").replace(/٬/g, "").replace("٫", ".");
+            return raw.trim() === "" ? null : Number(raw);
+        };
+        const payload = {
+            Id: $tr.data("riz-id"), Year: year,
+            NoeFB: parseInt($item.data("noe-fb"), 10),
+            NoeFBId: parseInt($item.data("noe-fb"), 10),
+            TajmieItem: "", Sharh: read("sharh"),
+            Tedad: number("tedad"), Tool: number("tool"), Arz: number("arz"),
+            Ertefa: number("ertefa"), Vazn: number("vazn"), Des: read("des"),
+            Code: String($item.data("number")).substring(0, 2),
+            BarAvordUserId: id, LevelNumber: 1, FBId: $item.data("fb-id")
+        };
+        const url = star ? "/ItemFBStar/UpdateRizMetreItemStarFrmShowBarAvord" : "/RizMetreUserFromShowBarAvord/UpdateRizMetreUsersFrmShowBarAvord";
+        request(url, payload, function (response) {
+            if (String(response).startsWith("OK")) { toastr.success("ریزمتره ویرایش شد."); reloadData(String($item.data("number"))); }
+            else toastr.error(response === "READONLY" ? "این صورت‌وضعیت قفل شده است." : "ویرایش ریزمتره انجام نشد.");
+        });
+    });
+
+    reloadData();
 })(jQuery);
