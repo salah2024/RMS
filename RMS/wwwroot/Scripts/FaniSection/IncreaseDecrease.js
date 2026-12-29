@@ -8,6 +8,12 @@
     const esc = value => $("<div/>").text(value == null ? "" : value).html();
     const fmt = value => Number(value || 0) === 0 ? "" : Number(value).toLocaleString("fa-IR", { maximumFractionDigits: 2 });
     const money = value => Number(value || 0) === 0 ? "" : Number(value).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
+    const parseNumber = value => {
+        const normalized = String(value == null ? "" : value)
+            .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+            .replace(/,/g, "").replace(/٬/g, "").replace("٫", ".");
+        return normalized.trim() === "" ? null : Number(normalized);
+    };
     const faDigits = value => String(value == null ? "" : value).replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
     let currentResult = null;
     let vahedCache = {};
@@ -172,9 +178,10 @@
         const $row = $(this).closest(".id-new-star-row");
         const number = ($row.find(".id-star-number").val() || "").trim();
         const title = ($row.find(".id-star-title").val() || "").trim();
-        const price = Number(($row.find(".id-star-price").val() || "").replace(/,/g, ""));
+        const price = parseNumber($row.find(".id-star-price").val());
         const unit = parseInt($row.find(".id-star-unit").val(), 10);
         const coefficientRaw = $row.find(".id-star-coef").val();
+        const coefficient = parseNumber(coefficientRaw);
         if (!/^\d{6}$/.test(number) || !number.startsWith(String($row.data("code"))) || !title || !unit || !Number.isFinite(price) || price <= 0) {
             toastr.warning("شماره شش‌رقمی با کد فصل، شرح، واحد و بهای واحد معتبر را وارد کنید.", "بررسی اطلاعات");
             return;
@@ -182,7 +189,7 @@
         request("/ItemFBStar/SaveItemFBStar", {
             BaravordId: id, FBShomareh: number, Sharh: title, VahedId: unit,
             BahayeVahed: price, KharidTajhizat: false,
-            ItemZaribStar: coefficientRaw ? Number(coefficientRaw) : null,
+            ItemZaribStar: coefficient,
             NoeFBId: parseInt($row.data("noe-fb"), 10), Year: year
         }, function (response) {
             if (response === "OK") {
