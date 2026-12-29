@@ -2225,11 +2225,19 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             // Workflow
             //--------------------------------------------------
 
+            ProccesType processType = project.Type switch
+            {
+                NoeBarAvord.AfzayeshKahesh => ProccesType.AfzayeshKahesh,
+                NoeBarAvord.SooratVaziat => ProccesType.SooratVaziat,
+                _ => ProccesType.BarAvordAvalieh
+            };
+
             clsWorkflow? workflow =
                 await _context.Workflows
                 .Where(x =>
-                    x.proccesType == ProccesType.BarAvordAvalieh &&
-                    x.IsActive)
+                    x.proccesType == processType &&
+                    x.IsActive &&
+                    x.IsDeleted != true)
                 .OrderByDescending(x => x.IsDefault)
                 .ThenByDescending(x => x.InsertDateTime)
                 .FirstOrDefaultAsync();
@@ -2381,8 +2389,13 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         {
             Guid guidUserId = Guid.Parse(user?.Id);
             //Guid guidUserId = Guid.Parse("b3500674-db49-44de-a006-45abad9fb1ed");
-            clsBaravordUser? baravordUserItem = await _context.BaravordUsers.Where(f => f.UserId == guidUserId
-                                                && f.Type == NoeBarAvord.Gharardad && f.Year == request.Year).OrderByDescending(f => f.Num).FirstOrDefaultAsync();
+            clsBaravordUser? baravordUserItem = await _context.BaravordUsers
+                .Where(f => f.UserId == guidUserId
+                    && f.Type == request.Type
+                    && f.Year == request.Year
+                    && f.IsDeleted != true)
+                .OrderByDescending(f => f.Num)
+                .FirstOrDefaultAsync();
             long intNum = 0;
             if (baravordUserItem == null)
                 intNum = 1;
