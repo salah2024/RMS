@@ -64,28 +64,33 @@
     }
 
     function syncRizmetreColumnWidths() {
-        root.find(".rizmetre-detail-table").each(function () {
+        root.find(".rizmetre-detail-table:visible").each(function () {
             const $nested = $(this);
+            // Each detail table belongs to the item row immediately before its detail row.
+            // Read the rendered cells from that exact item, not a chapter's shared header.
             const $detailRow = $nested.closest("tr.rizmetre-row");
-            const $itemHeader = $detailRow.prevAll("tr").has("th").first();
-            if (!$itemHeader.length) return;
+            const $itemRow = $detailRow.prev("tr.item-row");
+            if (!$itemRow.length) return;
+
             const itemWidths = [];
-            $itemHeader.children("th").each(function () {
+            $itemRow.children("td").each(function () {
                 itemWidths.push($(this).outerWidth());
             });
-            if (itemWidths.length < 2 || itemWidths.some(width => !width || !Number.isFinite(width))) return;
+            if (itemWidths.length < 2 || itemWidths[0] <= 0 || itemWidths[1] <= 0) return;
 
             const availableWidth = $nested.parent().innerWidth();
             if (!availableWidth || !Number.isFinite(availableWidth)) return;
 
-            // Keep the detail description exactly as wide as the item's full-description column.
-            // Align the first two detail columns exactly with the item's row and full-description columns.
+            // Match the number and description columns to this item's first two columns.
             const numberWidth = itemWidths[0];
             const descriptionWidth = itemWidths[1];
-            // Keep the six quantity/dimension columns equal, but slightly narrower.
             const measureIndexes = [2, 3, 4, 5, 6, 7];
-            const measureSource = measureIndexes.reduce((sum, index) => sum + (itemWidths[index] || 0), 0) /
-                measureIndexes.filter(index => itemWidths[index] > 0).length;
+            const validMeasureWidths = measureIndexes
+                .map(index => itemWidths[index])
+                .filter(width => width > 0 && Number.isFinite(width));
+            const measureSource = validMeasureWidths.length
+                ? validMeasureWidths.reduce((sum, width) => sum + width, 0) / validMeasureWidths.length
+                : 50;
             const measureWidth = Math.max(50, measureSource * 1.06);
             const operationWidth = 72;
             const explanationWidth = Math.max(90, availableWidth - numberWidth - descriptionWidth -
@@ -93,8 +98,6 @@
             const widths = [numberWidth, descriptionWidth, measureWidth, measureWidth,
                 measureWidth, measureWidth, measureWidth, measureWidth, explanationWidth, operationWidth];
 
-            // If the fixed description/measurement columns need more room, let the table
-            // expand horizontally rather than compressing those columns or leaving a spare cell.
             const totalWidth = widths.reduce((sum, width) => sum + width, 0);
             $nested.css({
                 "table-layout": "fixed",
