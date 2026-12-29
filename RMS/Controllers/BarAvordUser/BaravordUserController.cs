@@ -761,13 +761,14 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 && assignment.WorkflowStepId == workflow.CurrentStepId
                 && workflow.IsDeleted != true
                 && workflow.Workflow.proccesType == ProccesType.SooratVaziat
-                && bu.Type == NoeBarAvord.SooratVaziat
+                && (bu.Type == NoeBarAvord.SooratVaziat || bu.Type == NoeBarAvord.AfzayeshKahesh)
                 && bu.IsDeleted != true
                 && bu.ParentId.HasValue
             orderby bu.InsertDateTime descending
             select new
             {
                 buId = bu.ID,
+                buType = bu.Type,
                 buNum = bu.Num,
                 buName = bu.Name,
                 buYear = bu.Year,
@@ -814,6 +815,37 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
         var currentUserGuid = Guid.Parse(currentUser.Id);
 
+        // اسناد افزایش/کاهشِ ایجادشده توسط پیمانکار نیز باید در جزئیات همان قرارداد دیده شوند،
+        // حتی اگر هنوز در گردش کار به شخص دیگری ارجاع نشده باشند.
+        var ownedAfzayeshKaheshItems = await (
+            from bu in _context.BaravordUsers.AsNoTracking()
+            where bu.UserId == currentUserGuid
+                && bu.Type == NoeBarAvord.AfzayeshKahesh
+                && bu.IsDeleted != true
+                && bu.ParentId.HasValue
+            orderby bu.InsertDateTime descending
+            select new
+            {
+                buId = bu.ID,
+                buType = bu.Type,
+                buNum = bu.Num,
+                buName = bu.Name,
+                buYear = bu.Year,
+                buNoeFBs = bu.NoeFBs,
+                buInsertDate = bu.InsertDateTime,
+                fromDate = bu.FromDate,
+                toDate = bu.ToDate,
+                contractId = bu.ParentId,
+                contractName = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.Name).FirstOrDefault(),
+                contractNum = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.Num).FirstOrDefault(),
+                contractYear = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.Year).FirstOrDefault(),
+                contractNoeFBs = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.NoeFBs).FirstOrDefault(),
+                contractInsertDate = _context.BaravordUsers.Where(contract => contract.ID == bu.ParentId && contract.Type == NoeBarAvord.Gharardad && contract.IsDeleted != true).Select(contract => contract.InsertDateTime).FirstOrDefault(),
+                workflowStepTitle = "ایجادشده توسط پیمانکار",
+                canAct = false,
+                isHistory = false
+            }).ToListAsync();
+
         // نسخه‌های ارسال‌شده توسط همین کاربر: در GoNextStep نسخه قبلی فقط‌خواندنی می‌شود
         // و دسترسی View آن در tblBaravordUserAccess ثبت می‌شود. این نسخه‌ها باید در
         // داشبورد فرستنده باقی بمانند، اما هیچ اقدام گردش کاری روی آن‌ها مجاز نیست.
@@ -825,13 +857,14 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 && (access.IsDeleted == false || access.IsDeleted == null)
                 && access.AccessType == ProjectAccessType.View
                 && bu.UserId == currentUserGuid
-                && bu.Type == NoeBarAvord.SooratVaziat
+                && (bu.Type == NoeBarAvord.SooratVaziat || bu.Type == NoeBarAvord.AfzayeshKahesh)
                 && bu.IsDeleted != true
                 && bu.ParentId.HasValue
             orderby bu.InsertDateTime descending
             select new
             {
                 buId = bu.ID,
+                buType = bu.Type,
                 buNum = bu.Num,
                 buName = bu.Name,
                 buYear = bu.Year,
@@ -900,7 +933,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 && workflow.Status == WorkflowInstanceStatus.Running
                 && workflow.IsDeleted != true
                 && workflow.Workflow.proccesType == ProccesType.SooratVaziat
-                && version.Type == NoeBarAvord.SooratVaziat
+                && (version.Type == NoeBarAvord.SooratVaziat || version.Type == NoeBarAvord.AfzayeshKahesh)
                 && version.IsDeleted != true
                 && version.ParentId.HasValue
                 && relevantContractIds.Contains(version.ParentId.Value)
@@ -908,6 +941,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             select new
             {
                 version.ID,
+                version.Type,
                 version.ParentId,
                 version.Num,
                 version.Name,
@@ -967,6 +1001,9 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         var activeIds = activeItems.Select(x => x.buId).ToHashSet();
         var items = activeItems
             .Concat(historyItems.Where(x => !activeIds.Contains(x.buId)))
+            .Concat(ownedAfzayeshKaheshItems)
+            .GroupBy(x => x.buId)
+            .Select(g => g.First())
             .OrderByDescending(x => x.buInsertDate)
             .ToList();
 
@@ -982,7 +1019,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             var statementNumbers = items.Select(x => x.buNum).Distinct().ToList();
 
             var versions = await _context.BaravordUsers.AsNoTracking()
-                .Where(x => x.Type == NoeBarAvord.SooratVaziat
+                .Where(x => (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh)
                     && x.IsDeleted != true
                     && x.ParentId.HasValue
                     && parentIds.Contains(x.ParentId.Value)
@@ -1015,6 +1052,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             {
                 var matchingVersions = versions
                     .Where(x => x.ParentId == item.contractId
+                        && x.Type == item.buType
                         && x.Num == item.buNum
                         && x.Name == item.buName)
                     .ToList();
@@ -1066,6 +1104,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         var resultItems = items.Select(item => new
         {
             item.buId,
+            item.buType,
             item.buNum,
             item.buName,
             item.buYear,
@@ -1171,7 +1210,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 && workflow.IsDeleted != true
                 && workflow.Workflow.proccesType == ProccesType.SooratVaziat
                 && version.ParentId == BaravordId
-                && version.Type == NoeBarAvord.SooratVaziat
+                && (version.Type == NoeBarAvord.SooratVaziat || version.Type == NoeBarAvord.AfzayeshKahesh)
                 && version.IsDeleted != true
             select new
             {
@@ -1898,7 +1937,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             return new JsonResult("NOK_");
 
         var previous = await _context.BaravordUsers
-            .Where(x => x.UserId == currentUserId && x.Type == NoeBarAvord.SooratVaziat &&
+            .Where(x => x.UserId == currentUserId && (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
                         x.Year == contract.Year && x.ParentId == contract.ID && x.IsDeleted != true)
             .OrderByDescending(x => x.Num).ThenByDescending(x => x.VersionNo)
             .FirstOrDefaultAsync();
@@ -1908,7 +1947,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         {
             long previousNum = previous.Num;
             var previousVersionIds = _context.BaravordUsers
-                .Where(x => x.ParentId == contract.ID && x.Type == NoeBarAvord.SooratVaziat &&
+                .Where(x => x.ParentId == contract.ID && (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
                             x.Num == previousNum && x.IsDeleted != true)
                 .Select(x => x.ID);
 
@@ -1984,7 +2023,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             try
             {
                 long lastNum = await _context.BaravordUsers
-                    .Where(x => x.UserId == currentUserId && x.Type == NoeBarAvord.SooratVaziat &&
+                    .Where(x => x.UserId == currentUserId && (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
                                 x.Year == contract.Year && x.ParentId == contract.ID)
                     .MaxAsync(x => (long?)x.Num) ?? 0;
 
