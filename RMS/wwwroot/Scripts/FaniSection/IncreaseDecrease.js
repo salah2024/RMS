@@ -86,7 +86,7 @@
                 measureIndexes.filter(index => itemWidths[index] > 0).length;
             const measureWidth = Math.max(54, measureSource * 1.12);
             const numberWidth = Math.max(42, itemWidths[0]);
-            const operationWidth = 38;
+            const operationWidth = 64;
             const explanationWidth = Math.max(90, availableWidth - numberWidth - descriptionWidth -
                 (measureWidth * 6) - operationWidth);
             const widths = [numberWidth, descriptionWidth, measureWidth, measureWidth,
