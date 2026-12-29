@@ -109,8 +109,8 @@ public class IncreaseDecreaseController(
         var starIds = starItems.Select(x => x.ID).ToList();
         var starVahedIds = starItems.Select(x => x.VahedId).Distinct().ToList();
         var starVaheds = await _context.Vaheds.AsNoTracking()
-            .Where(x => starVahedIds.Contains(x.ID))
-            .ToDictionaryAsync(x => x.ID, x => x.Name);
+            .Where(x => starVahedIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Name);
         var starRizMetres = await _context.RizMetreStars.AsNoTracking()
             .Where(x => starIds.Contains(x.ItemFBStarId))
             .OrderBy(x => x.Shomareh)
