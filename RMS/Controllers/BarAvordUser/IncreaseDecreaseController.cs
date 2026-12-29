@@ -99,7 +99,7 @@ public class IncreaseDecreaseController(
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var starItems = await _context.ItemFBStars.AsNoTracking()
-            .Where(x => x.BaravordId == soorat.ID && x.NoeFBId != null)
+            .Where(x => x.BaravordId == soorat.ID)
             .Select(x => new
             {
                 x.ID, x.Shomareh, x.Sharh, x.BahayeVahed, x.VahedId,
@@ -285,7 +285,7 @@ public class IncreaseDecreaseController(
                     {
                         rizMetreRows.AddRange(executedRizMetres.Select(rm => new
                         {
-                            Id = (Guid?)null,
+                            Id = rm.Id,
                             rm.Shomareh,
                             rm.Sharh,
                             rm.Tedad,
