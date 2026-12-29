@@ -31,28 +31,35 @@ public class IncreaseDecreaseController(
         var user = await _userManager.GetUserAsync(User);
         if (user == null) return Unauthorized();
 
-        var soorat = await _context.BaravordUsers.AsNoTracking()
+        var document = await _context.BaravordUsers.AsNoTracking()
             .FirstOrDefaultAsync(x => x.ID == barAvordUserId.Value &&
-                x.Type == NoeBarAvord.SooratVaziat &&
-                (x.IsDeleted == false || x.IsDeleted == null));
+                (x.Type == NoeBarAvord.SooratVaziat || x.Type == NoeBarAvord.AfzayeshKahesh) &&
+                x.IsDeleted != true);
 
-        if (soorat == null || soorat.ParentId == null)
-            return NotFound(new { success = false, message = "صورت‌وضعیت یا قرارداد منضم به آن یافت نشد." });
+        if (document == null || document.ParentId == null)
+            return NotFound(new { success = false, message = "سند افزایش/کاهش یا صورت‌وضعیت و قرارداد منضم به آن یافت نشد." });
 
-        var hasAccess = soorat.UserId == Guid.Parse(user.Id) ||
+        var hasAccess = document.UserId == Guid.Parse(user.Id) ||
             await _context.BaravordUserAccesses.AnyAsync(x =>
-                x.BaravordUserId == soorat.ID && x.UserId == user.Id &&
-                (x.IsDeleted == false || x.IsDeleted == null));
-
+                x.BaravordUserId == document.ID && x.UserId == user.Id && x.IsDeleted != true);
         if (!hasAccess) return Forbid();
 
         var contract = await _context.BaravordUsers.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.ID == soorat.ParentId.Value &&
-                x.Type == NoeBarAvord.Gharardad &&
-                (x.IsDeleted == false || x.IsDeleted == null));
-
+            .FirstOrDefaultAsync(x => x.ID == document.ParentId.Value &&
+                x.Type == NoeBarAvord.Gharardad && x.IsDeleted != true);
         if (contract == null)
             return NotFound(new { success = false, message = "قرارداد منضم به پیمان یافت نشد." });
+
+        var soorat = document.Type == NoeBarAvord.SooratVaziat
+            ? document
+            : await _context.BaravordUsers.AsNoTracking()
+                .Where(x => x.ParentId == contract.ID && x.Type == NoeBarAvord.SooratVaziat &&
+                            x.IsDeleted != true)
+                .OrderByDescending(x => x.Num).ThenByDescending(x => x.VersionNo)
+                .FirstOrDefaultAsync();
+
+        if (soorat == null)
+            return NotFound(new { success = false, message = "برای این قرارداد هنوز صورت‌وضعیتی ثبت نشده است." });
 
         var estimateItems = await _context.FBs.AsNoTracking()
             .Where(x => x.BarAvordId == contract.ID)
@@ -297,7 +304,7 @@ public class IncreaseDecreaseController(
         return Json(new
         {
             success = true,
-            sooratName = soorat.Name,
+            sooratName = document.Name,
             contractName = contract.Name,
             fehrests = resultFehrests
         });
