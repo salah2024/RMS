@@ -60,7 +60,7 @@
             '<td class="num">' + fmt(riz.vazn) + '</td><td class="num">' + fmt(riz.meghdarJoz) + '</td>' +
             '<td>' + esc(riz.des) + '</td>' +
             (currentResult.canEdit ? '<td class="num"><button type="button" class="btn btn-sm btn-outline-danger id-delete-riz" title="حذف ریزمتره" aria-label="حذف ریزمتره"><i class="fa fa-trash" aria-hidden="true"></i></button></td>' : '<td></td>') +
-            '<td class="rizmetre-alignment-spacer"></td></tr>';
+            '</tr>';
     }
 
     function syncRizmetreColumnWidths() {
@@ -69,17 +69,14 @@
             const $detailRow = $nested.closest("tr.rizmetre-row");
             const $itemHeader = $detailRow.prevAll("tr.item-header-row").first();
             if (!$itemHeader.length) return;
-
             const widths = [];
-            $itemHeader.children("th").slice(0, 11).each(function () {
+            $itemHeader.children("th").slice(0, 10).each(function () {
                 widths.push($(this).outerWidth());
             });
-            if (widths.length !== 11 || widths.some(width => !width || !Number.isFinite(width))) return;
-
-            const total = widths.reduce((sum, width) => sum + width, 0);
-            $nested.css("table-layout", "fixed");
+            if (widths.length !== 10 || widths.some(width => !width || !Number.isFinite(width))) return;
+            $nested.css({ "table-layout": "fixed", "width": "100%" });
             $nested.find("colgroup col").each(function (index) {
-                $(this).css("width", (widths[index] / total * 100) + "%");
+                $(this).css("width", widths[index] + "px");
             });
         });
     }
@@ -110,7 +107,7 @@
                         '<td class="num">' + fmt(item.a) + '</td><td class="num">' + fmt(item.b) + '</td><td class="num">' + fmt(item.c) + '</td><td class="num">' + fmt(item.d) + '</td><td class="num">' + money(item.e) + '</td><td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
 
                     const riz = item.rizMetre || [];
-                    html += '<tr class="rizmetre-row" data-chapter="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><colgroup><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '<th></th>') + '<th class="rizmetre-alignment-spacer"></th></tr></thead><tbody>';
+                    html += '<tr class="rizmetre-row" data-chapter="' + key + '" data-rizmetre="' + itemKey + '" style="display:none"><td colspan="11"><div class="rizmetre-detail-wrap"><table class="rizmetre-detail-table"><colgroup><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>شماره</th><th>شرح ریزمتره</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>مقدار جزء</th><th>توضیحات</th>' + (result.canEdit ? '<th>عملیات</th>' : '<th></th>') + '</tr></thead><tbody>';
                     riz.forEach(rm => { html += renderRizmetre(rm, item, fehrest, chapter.code); });
                     if (result.canEdit) {
                         html += '<tr class="riz-input-row" data-star="' + !!item.isUserStar + '"><td></td><td><input class="form-control form-control-sm id-riz-sharh" placeholder="شرح ریزمتره"></td><td><input class="form-control form-control-sm id-riz-tedad" placeholder="تعداد"></td><td><input class="form-control form-control-sm id-riz-tool" placeholder="طول"></td><td><input class="form-control form-control-sm id-riz-arz" placeholder="عرض"></td><td><input class="form-control form-control-sm id-riz-ertefa" placeholder="ارتفاع"></td><td><input class="form-control form-control-sm id-riz-vazn" placeholder="وزن"></td><td></td><td><input class="form-control form-control-sm id-riz-des" placeholder="توضیحات"></td><td><button type="button" class="btn btn-sm btn-success id-save-riz">ثبت</button></td><td class="rizmetre-alignment-spacer"></td></tr>';
