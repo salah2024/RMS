@@ -822,10 +822,12 @@ function OpenSubmittedSooratVaziat(link) {
     var buId = $row.attr("data-bu-id");
     var buYear = $row.attr("data-bu-year");
     var buNoeFBs = $row.attr("data-bu-noefbs") || "";
+    var buType = Number($row.attr("data-bu-type")) || 4;
     var buName = $row.attr("data-bu-name") || "صورت وضعیت";
+    if (buType === 5) buName = "افزایش/کاهش " + toPersianDigits($row.attr("data-bu-num") || "");
 
     // نسخه ارسال‌شده Projection جاری ندارد؛ مستقیماً سند را در حالت مشاهده باز کن.
-    OpenContractDocument(buId, Number($row.attr("data-bu-type")) || 4, buName, buYear, buNoeFBs);
+    OpenContractDocument(buId, buType, buName, buYear, buNoeFBs);
 }
 
 function OpenItemsDefComparison(sooratVaziatId) {
@@ -972,6 +974,7 @@ function ViewAssignedSooratVaziat() {
                     class: "assigned-soorat-vaziat-row",
                     "data-bu-id": item.buId,
                     "data-bu-type": item.buType || 4,
+                    "data-bu-num": item.buNum,
                     "data-bu-year": item.buYear,
                     "data-bu-noefbs": item.buNoeFBs || "",
                     "data-bu-name": item.buName || "",
@@ -1021,7 +1024,10 @@ function ViewAssignedSooratVaziat() {
                 $actionCell.appendTo($child);
 
                 $child.css("cursor", "pointer").on("dblclick", function () {
-                    OpenContractDocument(item.buId, item.buType || 4, item.buName, item.buYear, item.buNoeFBs || "");
+                    var documentTitle = Number(item.buType) === 5
+                        ? "افزایش/کاهش " + toPersianDigits(item.buNum)
+                        : item.buName;
+                    OpenContractDocument(item.buId, item.buType || 4, documentTitle, item.buYear, item.buNoeFBs || "");
                 });
 
                 $container.find("tbody").append($child);
