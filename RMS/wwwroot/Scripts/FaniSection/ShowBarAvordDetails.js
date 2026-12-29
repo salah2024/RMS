@@ -499,7 +499,7 @@ function endBarAvordButtonWait(button) {
 
         const detailRowStar = $(`
 			<tr id="${rizId}" class="riz-row" style="display:none">
-				<td colspan="8">
+				<td colspan="${showInitialEstimateQuantity ? 9 : 8}">
 					<table class="table table-sm table-bordered mb-0">
 						<thead>
 							<tr style="background-color: #c1b9e7;">
@@ -541,7 +541,7 @@ function endBarAvordButtonWait(button) {
         <tr id="rowFaslNew-${ItemId}" class="main-row" data-riz-code="${Code}" style="cursor: pointer;background-color: #cbedcb;">
         <td style="text-align:center;width:5%"><div class=\"col-md-1\"><i class=\"fa fa-plus SaveRMUStyle\"></i></div></td>
         <td style="text-align:center;width:7%"><input id="inputFBShomareh-${ItemId}" type="text" class="form-control"/></td>
-        <td style="text-align:center;width:46%">
+        <td style="text-align:center;width:${showInitialEstimateQuantity ? '36%' : '46%'}">
            <div class="row">
             <div class="col-10"><input id="inputSharh-${ItemId}" type="text" class="form-control"/></div>
             <div class="col-2"><input id="ckKharidTajhizat-${ItemId}" type="checkbox" /><label>خرید تجهیزات</label></div>
@@ -550,6 +550,7 @@ function endBarAvordButtonWait(button) {
         <td style="text-align:center;width:8%"><select style="width: 100%;" id="selectVahed-${ItemId}"></select></td>
         <td style="text-align:center;width:7%"><input id="inputBahayeVahed-${ItemId}" type="text" class="form-control"/></td>
         <td style="text-align:center;width:10%" id="meghdarFasl-${ItemId}"></td>
+        ${showInitialEstimateQuantity ? '<td style="text-align:center;width:10%"></td>' : ''}
         <td style="width:4%">
             <input id="txtItemZaribStar-${ItemId}" type="text" class="form-control form-control-sm"
                 value="" style="text-align:center;border:unset" />
