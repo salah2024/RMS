@@ -103,13 +103,11 @@
                         '<td><input class="form-control form-control-sm id-star-title" placeholder="شرح آیتم"></td>' +
                         '<td><select class="form-control form-control-sm id-star-unit"><option value="">انتخاب واحد</option></select></td>' +
                         '<td><input class="form-control form-control-sm id-star-number" placeholder="شماره آیتم" maxlength="6" inputmode="numeric"></td>' +
-                        '<td colspan="6"></td>' +
-                        '<td><div class="id-star-last-column">' +
-                        '<label><input type="checkbox" class="id-star-equipment"> خرید تجهیزات</label>' +
-                        '<input class="form-control form-control-sm id-star-price" placeholder="بهای واحد">' +
-                        '<input class="form-control form-control-sm id-star-coef" placeholder="ضریب آیتم (اختیاری)">' +
-                        '<button type="button" class="btn btn-sm btn-success id-save-star">ثبت آیتم ستاره‌دار</button>' +
-                        '</div></td></tr>';
+                        '<td colspan="3"></td>' +
+                        '<td class="id-star-equipment-cell"><label><input type="checkbox" class="id-star-equipment"> خرید تجهیزات</label></td>' +
+                        '<td><input class="form-control form-control-sm id-star-price" placeholder="بهای واحد"></td>' +
+                        '<td><input class="form-control form-control-sm id-star-coef" placeholder="ضریب آیتم (اختیاری)"></td>' +
+                        '<td><button type="button" class="btn btn-sm btn-success id-save-star">ثبت آیتم ستاره‌دار</button></td></tr>';
                 }
             });
         });
