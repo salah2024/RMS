@@ -163,8 +163,10 @@ public class WorkflowRuntimeService
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.ID == sourceId && x.IsDeleted != true);
 
-        if (source == null || source.Type != NoeBarAvord.SooratVaziat || !source.ParentId.HasValue)
-            throw new Exception("نسخه جاری صورت‌وضعیت برای ایجاد کپی گیرنده معتبر نیست.");
+        if (source == null ||
+            (source.Type != NoeBarAvord.SooratVaziat && source.Type != NoeBarAvord.AfzayeshKahesh) ||
+            !source.ParentId.HasValue)
+            throw new Exception("نسخه جاری صورت‌وضعیت یا افزایش/کاهش برای ایجاد کپی گیرنده معتبر نیست.");
 
         var now = DateTime.Now;
         var contractId = source.ParentId.Value;
@@ -174,7 +176,7 @@ public class WorkflowRuntimeService
             UserId = Guid.Parse(receiverUserId),
             Num = source.Num,
             VersionNo = source.VersionNo + 1,
-            Type = NoeBarAvord.SooratVaziat,
+            Type = source.Type,
             ParentId = contractId,
             Name = source.Name,
             Year = source.Year,
