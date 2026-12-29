@@ -81,6 +81,7 @@ public class IncreaseDecreaseController(
             .Select(x => new
             {
                 x.FBId,
+                Id = x.ID,
                 x.Shomareh,
                 x.Sharh,
                 x.Tedad,
@@ -106,6 +107,10 @@ public class IncreaseDecreaseController(
             }).ToListAsync();
 
         var starIds = starItems.Select(x => x.ID).ToList();
+        var starVahedIds = starItems.Select(x => x.VahedId).Distinct().ToList();
+        var starVaheds = await _context.Vaheds.AsNoTracking()
+            .Where(x => starVahedIds.Contains(x.ID))
+            .ToDictionaryAsync(x => x.ID, x => x.Name);
         var starRizMetres = await _context.RizMetreStars.AsNoTracking()
             .Where(x => starIds.Contains(x.ItemFBStarId))
             .OrderBy(x => x.Shomareh)
@@ -297,7 +302,7 @@ public class IncreaseDecreaseController(
                     {
                         Number = code,
                         Description = starItem?.Sharh ?? description,
-                        Unit = unit,
+                        Unit = starItem != null && starVaheds.TryGetValue(starItem.VahedId, out var starUnit) ? starUnit : unit,
                         A = a, B = b, C = c, D = d, E = e, F = f, G = g,
                         IsStar = star,
                         IsUserStar = starItem != null,
@@ -354,9 +359,12 @@ public class IncreaseDecreaseController(
             });
         }
 
+        var canEdit = !await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, soorat.ID);
+
         return Json(new
         {
             success = true,
+            canEdit,
             sooratName = document.Name,
             contractName = contract.Name,
             fehrests = resultFehrests
