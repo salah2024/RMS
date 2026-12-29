@@ -634,29 +634,38 @@ function endBarAvordButtonWait(button) {
 
         const rizId = $(this).data('riz-id');
         const rizRow = $(`#${rizId}`);
-
-
-
         const itemPanel = rizRow.find('.riz-detail-panel');
 
-        // انیمیشن روی div داخلی اجرا می‌شود؛ slide روی tr در جدول باعث پرش و حرکت ناهماهنگ است.
+        // بستن تمام ریزمتره‌های باز، چه آیتم عادی و چه آیتم ستاره‌دار.
         $('.riz-row').not(rizRow).each(function () {
             const otherRow = $(this);
-            otherRow.find('.riz-detail-panel').stop(true, false).slideUp(240, 'swing', function () {
-                otherRow.hide();
-            });
+            const otherPanel = otherRow.find('.riz-detail-panel');
+
+            if (otherPanel.length) {
+                otherPanel.stop(true, true).slideUp(240, 'swing', function () {
+                    otherRow.hide();
+                });
+            } else {
+                // ریزمتره آیتم ستاره‌دار پنل داخلی ندارد.
+                otherRow.stop(true, true).hide();
+            }
         });
 
-        if (rizRow.is(':visible') && itemPanel.is(':visible')) {
-            itemPanel.stop(true, false).slideUp(280, 'swing', function () {
-                rizRow.hide();
-            });
+        // با کلیک مجدد روی همان آیتم، ریزمتره‌هایش بسته شوند.
+        if (rizRow.is(':visible')) {
+            if (itemPanel.length) {
+                itemPanel.stop(true, true).slideUp(280, 'swing', function () {
+                    rizRow.hide();
+                });
+            } else {
+                rizRow.stop(true, true).hide();
+            }
         } else {
             rizRow.show();
-            itemPanel.stop(true, false).hide().slideDown(320, 'swing');
+            if (itemPanel.length) {
+                itemPanel.stop(true, true).hide().slideDown(320, 'swing');
+            }
         }
-
-
     });
     ///
     $('tr[id^="riz-"]').off('click').on('click', function (e) {
