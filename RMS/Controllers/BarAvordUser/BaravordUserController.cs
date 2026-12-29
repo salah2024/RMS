@@ -2227,7 +2227,6 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
 
             ProccesType processType = project.Type switch
             {
-                NoeBarAvord.AfzayeshKahesh => ProccesType.AfzayeshKahesh,
                 NoeBarAvord.SooratVaziat => ProccesType.SooratVaziat,
                 _ => ProccesType.BarAvordAvalieh
             };
