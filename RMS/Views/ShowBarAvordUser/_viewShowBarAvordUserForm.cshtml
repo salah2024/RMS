@@ -249,7 +249,7 @@
         // دکمه‌های نمایشی/بازکننده فصل نباید غیرفعال شوند؛ فقط کنترل‌های ورود داده قفل شوند.
         var $protectedInputs = $('#FaslBody').find('input,select,textarea')
             .add($('#chkNonZeroMeghdarFasl'))
-            .add($('#fosoulTable').find('.khakbardariTextStyle, input[id^="txtFromKMForKhakbardari"], input[id^="txtToKMForKhakbardari"], input[id^="txtHajmKhakBardari"]'));
+            .add($('.khakbardariTextStyle, input[id^="txtFromKMForKhakbardari"], input[id^="txtToKMForKhakbardari"], input[id^="txtHajmKhakBardari"]'));
 
         // کنترل غیرفعال نباید وارد چرخه فوکوس (کلیک، Tab یا focus برنامه‌ای) شود.
         $protectedInputs.each(function () {
@@ -291,10 +291,10 @@
             var protectedControl = target.closest(
                 '#FaslBody input, #FaslBody select, #FaslBody textarea, ' +
                 '#chkNonZeroMeghdarFasl, ' +
-                '#fosoulTable .khakbardariTextStyle, ' +
-                '#fosoulTable input[id^="txtFromKMForKhakbardari"], ' +
-                '#fosoulTable input[id^="txtToKMForKhakbardari"], ' +
-                '#fosoulTable input[id^="txtHajmKhakBardari"]'
+                '.khakbardariTextStyle, ' +
+                'input[id^="txtFromKMForKhakbardari"], ' +
+                'input[id^="txtToKMForKhakbardari"], ' +
+                'input[id^="txtHajmKhakBardari"]'
             );
             if (!protectedControl) return;
 
@@ -320,11 +320,12 @@
 
         // ورودی‌های پنل خاک‌برداری در بخش‌های مختلف جدول و به‌صورت پویا ایجاد می‌شوند؛
         // مشاهده کل جدول باعث می‌شود ورودی تازه‌ساخته‌شده نیز بلافاصله قفل شود.
-        var fosoulTable = document.getElementById('fosoulTable');
-        if (fosoulTable && window.MutationObserver) {
+        // پنل خاک‌برداری ممکن است خارج از #fosoulTable و به‌صورت پویا ساخته شود؛
+        // تغییرات DOM صفحه را رصد می‌کنیم تا ورودی‌های تازه نیز فوراً قفل شوند.
+        if (document.body && window.MutationObserver) {
             new MutationObserver(function () {
                 ApplyContractorReadOnlyState();
-            }).observe(fosoulTable, { childList: true, subtree: true });
+            }).observe(document.body, { childList: true, subtree: true });
         }
 
         window.contractorReadOnlyInputGuardInstalled = true;
