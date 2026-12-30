@@ -3,7 +3,11 @@
 <style>
 #increaseDecreasePage{padding:12px;font-family:Vazirmatn,IRANSansX,IRANSans,Tahoma,sans-serif}
 #increaseDecreasePage .id-toolbar{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 14px;font-weight:700}
-#increaseDecreasePage .id-table-wrap{max-height:calc(100vh - 220px);overflow:auto;border:1px solid #d5dbe1}
+#increaseDecreasePage .id-table-wrap{max-height:calc(100vh - 220px);overflow-x:hidden;overflow-y:auto;border:1px solid #d5dbe1;min-width:0}
+#increaseDecreasePage .rizmetre-detail-wrap{width:100%;max-width:100%;min-width:0;overflow:hidden}
+#increaseDecreasePage .rizmetre-detail-table{width:100%;max-width:100%;min-width:0;table-layout:fixed}
+#increaseDecreasePage .rizmetre-detail-table th,#increaseDecreasePage .rizmetre-detail-table td{min-width:0;max-width:0;overflow:hidden;text-overflow:ellipsis}
+#increaseDecreasePage .rizmetre-detail-table input{min-width:0;max-width:100%;box-sizing:border-box}
 #increaseDecreasePage table{table-layout:auto}
 #increaseDecreasePage .fehrest-summary-head th{background-color:#485c78;color:#fff;text-align:center;font-size:13px;font-weight:900;white-space:normal}
 #increaseDecreasePage .chapter-summary-head th{background-color:#6f829f;color:#fff;text-align:center;font-size:14px;font-weight:900;white-space:normal}
@@ -56,10 +60,6 @@
 #increaseDecreasePage .muted{color:#8a939b}
 #increaseDecreasePage .empty{text-align:center;padding:30px;color:#687582}
 </style>
-<div class="id-toolbar">
- <span id="increaseDecreaseTitle">افزایش کاهش</span>
- <span id="increaseDecreaseContract"></span>
-</div>
 <div id="increaseDecreaseMessage" class="empty">در حال دریافت اطلاعات...</div>
 <div class="id-table-wrap" id="increaseDecreaseWrap" style="display:none">
 <table id="increaseDecreaseTable" class="table table-fosoul table-bordered fixed-table mb-0">
