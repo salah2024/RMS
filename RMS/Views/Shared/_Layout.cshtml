@@ -288,30 +288,6 @@
 
     @RenderSection("Scripts", required: false)
 
-    <script>
-        // جلوگیری سراسری از فوکوس گرفتن کنترل‌های غیرفعال در تمام صفحات و برای تمام نقش‌های کاربری
-        (function () {
-            var disabledControlSelector =
-                'input:disabled, select:disabled, textarea:disabled, button:disabled, ' +
-                'input[readonly], textarea[readonly], [contenteditable="false"], ' +
-                'input.disabled, select.disabled, textarea.disabled, button.disabled';
-
-            document.addEventListener('focusin', function (event) {
-                var element = event.target;
-                if (!element || element.nodeType !== 1) return;
-
-                var isDisabledControl = element.matches(disabledControlSelector);
-                var isInsideDisabledContainer = !!element.closest(
-                    '.is-disabled, .disabled, [aria-disabled="true"], fieldset[disabled]'
-                );
-
-                if (isDisabledControl || isInsideDisabledContainer) {
-                    event.stopImmediatePropagation();
-                    if (typeof element.blur === 'function') element.blur();
-                }
-            }, true);
-        })();
-    </script>
 
 </body>
 
