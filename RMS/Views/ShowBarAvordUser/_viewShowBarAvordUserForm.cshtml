@@ -244,7 +244,8 @@
 
         // کنترل‌ها ممکن است بعد از دریافت اطلاعات فصول به‌صورت پویا ساخته شوند؛
         // بنابراین در هر بار اجرا، تمام ورودی‌های موجود در محدوده فرم قفل می‌شوند.
-        $('#FaslBody').find('input,select,textarea,button').prop('disabled', readOnly);
+        // دکمه‌های نمایشی/بازکننده فصل نباید غیرفعال شوند؛ فقط کنترل‌های ورود داده قفل شوند.
+        $('#FaslBody').find('input,select,textarea').prop('disabled', readOnly);
         $('#chkNonZeroMeghdarFasl').prop('disabled', readOnly);
 
         // پنل‌های ریزمتره (از جمله خاک‌برداری) خارج از FaslBody و به‌صورت پویا ساخته می‌شوند.
@@ -263,8 +264,20 @@
             var target = event.target;
             if (!target || !target.closest) return;
 
-            var protectedArea = target.closest('#FaslBody, #chkNonZeroMeghdarFasl, #fosoulTable .khakbardariTextStyle, #fosoulTable input[id^="txtFromKMForKhakbardari"], #fosoulTable input[id^="txtToKMForKhakbardari"], #fosoulTable input[id^="txtHajmKhakBardari"]');
-            if (!protectedArea) return;
+            // فقط خود کنترل‌های ورود اطلاعات قفل می‌شوند؛ کلیک روی ردیف فصل
+            // و سایر اجزای نمایشی باید برای باز/بسته کردن ریزمتره عبور کند.
+            var protectedControl = target.closest(
+                '#FaslBody input, #FaslBody select, #FaslBody textarea, ' +
+                '#chkNonZeroMeghdarFasl, ' +
+                '#fosoulTable .khakbardariTextStyle, ' +
+                '#fosoulTable input[id^="txtFromKMForKhakbardari"], ' +
+                '#fosoulTable input[id^="txtToKMForKhakbardari"], ' +
+                '#fosoulTable input[id^="txtHajmKhakBardari"]'
+            );
+            if (!protectedControl) return;
+
+            // محافظت از کنترل‌های داده‌ای، نه کلیک عمومی در بدنه جدول.
+            if (event.type === 'click' && !target.matches('input,select,textarea')) return;
 
             if (event.type === 'click' || event.type === 'keydown' ||
                 event.type === 'beforeinput' || event.type === 'input' ||
