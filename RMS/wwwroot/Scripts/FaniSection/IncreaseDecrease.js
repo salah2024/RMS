@@ -65,55 +65,6 @@
             '</tr>';
     }
 
-    function syncRizmetreColumnWidths() {
-        root.find(".rizmetre-detail-table").each(function () {
-            const $nested = $(this);
-            const $detailRow = $nested.closest("tr.rizmetre-row");
-            const itemKey = String($detailRow.data("rizmetre"));
-            // Measure the exact item row belonging to this detail table, not a shared header.
-            const $itemRow = root.find(".item-row").filter(function () {
-                return String($(this).data("item-key")) === itemKey;
-            }).first();
-            if (!$itemRow.length) return;
-
-            const itemWidths = [];
-            $itemRow.children("td").each(function () {
-                itemWidths.push($(this).outerWidth());
-            });
-            if (itemWidths.length < 2 || itemWidths.some(width => !width || !Number.isFinite(width))) return;
-
-            const availableWidth = $nested.parent().innerWidth();
-            if (!availableWidth || !Number.isFinite(availableWidth)) return;
-
-            const numberWidth = itemWidths[0];
-            const descriptionWidth = itemWidths[1];
-            const measureIndexes = [2, 3, 4, 5, 6, 7];
-            const validMeasureWidths = measureIndexes.map(index => itemWidths[index]).filter(width => width > 0);
-            if (!validMeasureWidths.length) return;
-            const measureSource = validMeasureWidths.reduce((sum, width) => sum + width, 0) / validMeasureWidths.length;
-            const measureWidth = Math.max(50, measureSource * 1.06);
-            const operationWidth = 72;
-            const explanationWidth = Math.max(90, availableWidth - numberWidth - descriptionWidth -
-                (measureWidth * 6) - operationWidth);
-            const widths = [numberWidth, descriptionWidth, measureWidth, measureWidth,
-                measureWidth, measureWidth, measureWidth, measureWidth, explanationWidth, operationWidth];
-
-            // Keep the nested table within the available viewport width to prevent
-            // opening a detail row from introducing a horizontal scrollbar.
-            const totalWidth = widths.reduce((sum, width) => sum + width, 0);
-            const scale = totalWidth > availableWidth ? availableWidth / totalWidth : 1;
-            $nested.css({
-                "table-layout": "fixed",
-                "width": "100%",
-                "max-width": "100%"
-            });
-            $nested.find("colgroup col").each(function (index) {
-                if (widths[index] != null) $(this).css("width", (widths[index] * scale) + "px");
-            });
-        });
-    }
-
-
     function applyCalculatedItemFilter(chapterKey) {
         const $items = root.find(".item-row").filter(function () {
             return !chapterKey || String($(this).data("parent")) === String(chapterKey);
@@ -229,13 +180,6 @@
             root.find(".item-row").not(this).removeClass("item-expanded");
             detailRow.toggle(opening);
             $(this).toggleClass("item-expanded", opening);
-            if (opening) {
-                // Wait until the detail row is visible and the browser has calculated
-                // the parent table layout before measuring and applying column widths.
-                requestAnimationFrame(function () {
-                    requestAnimationFrame(syncRizmetreColumnWidths);
-                });
-            }
         });
 
         if (openItemCode) {
@@ -503,9 +447,6 @@
         $row.find(".id-save-riz").trigger("click");
     });
 
-    $(window).on("resize.increaseDecrease", function () {
-        syncRizmetreColumnWidths();
-    });
 
     reloadData();
 })(jQuery);
