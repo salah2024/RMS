@@ -24,7 +24,7 @@ public class IncreaseDecreaseController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetData(Guid? barAvordUserId)
+    public async Task<IActionResult> GetData(Guid? barAvordUserId, bool onlyExecutedChapters = false, bool onlyCalculatedItems = false)
     {
         if (barAvordUserId == null || barAvordUserId == Guid.Empty)
             return BadRequest(new { success = false, message = "ابتدا یک صورت‌وضعیت انتخاب کنید." });
@@ -126,13 +126,10 @@ public class IncreaseDecreaseController(
         var starRizByItem = starRizMetres.GroupBy(x => x.ItemFBStarId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        var itemCodes = estimateItems.Concat(executedItems).Select(x => x.Shomareh)
-            .Concat(starItems.Select(x => x.Shomareh)).Distinct().ToList();
-        var fbTypes = estimateItems.Concat(executedItems).Select(x => x.NoeFBId)
-            .Concat(starItems.Select(x => x.NoeFBId)).Distinct().ToList();
+        // مانند صفحه فهرست‌بها، فهرست کامل آیتم‌های هر رشته/سال از جدول فهرست‌بها خوانده می‌شود؛
+        // داده‌های قرارداد و صورت‌وضعیت فقط مقادیر محاسبه‌شده و ریزمتره‌ها را تکمیل می‌کنند.
         var fehrestRows = await _context.FehrestBahas.AsNoTracking()
-            .Where(x => x.Sal == soorat.Year && x.NoeFB.HasValue &&
-                        fbTypes.Contains(x.NoeFB.Value) && itemCodes.Contains(x.Shomareh))
+            .Where(x => x.Sal == soorat.Year && x.NoeFB.HasValue)
             .ToListAsync();
 
         var fehrestLookup = fehrestRows
@@ -222,7 +219,11 @@ public class IncreaseDecreaseController(
                 var chapterStars = starItems.Where(x => x.NoeFBId == chapter.NoeFB &&
                     x.Shomareh.StartsWith(chapter.Code)).ToList();
 
-                var codes = beforeItems.Select(x => x.Shomareh)
+                var codes = fehrestRows
+                    .Where(x => x.NoeFB == chapter.NoeFB &&
+                                x.Shomareh.StartsWith(chapter.Code))
+                    .Select(x => x.Shomareh)
+                    .Concat(beforeItems.Select(x => x.Shomareh))
                     .Concat(afterItems.Select(x => x.Shomareh))
                     .Concat(chapterStars.Select(x => x.Shomareh))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -249,15 +250,19 @@ public class IncreaseDecreaseController(
                     var b = after?.SumRizMetre ?? starQuantity;
                     var c = Math.Max(b - a, 0m);
                     var d = Math.Max(a - b, 0m);
+                    var fehrestKey = ((int)chapter.NoeFB, code);
+                    fehrestLookup.TryGetValue(fehrestKey, out var baseRow);
+                    var baseUnitPrice = decimal.TryParse(baseRow?.BahayeVahed, out var parsedBasePrice)
+                        ? parsedBasePrice : 0m;
                     var e = starItem != null
                         ? starItem.BahayeVahed * (starItem.ItemZaribStar ?? 1m)
                         : before != null ? GetUnitPrice((dynamic)before)
-                        : after != null ? GetUnitPrice((dynamic)after) : 0m;
+                        : after != null ? GetUnitPrice((dynamic)after) : baseUnitPrice;
                     var f = c * e;
                     var g = d * e;
-                    var star = starItem != null || before == null || (before?.BahayeVahedNew ?? 0) > 0;
-                    var fehrestKey = ((int)chapter.NoeFB, code);
-                    fehrestLookup.TryGetValue(fehrestKey, out var baseRow);
+                    var star = starItem != null ||
+                        (before == null && after != null) ||
+                        (before?.BahayeVahedNew ?? after?.BahayeVahedNew ?? 0) > 0;
 
                     var unit = baseRow?.Vahed ?? "";
                     var description = (after?.BahayeVahedSharh ?? before?.BahayeVahedSharh);
@@ -269,7 +274,7 @@ public class IncreaseDecreaseController(
                     l += f;
                     n += g;
 
-                    if (a == 0m && b == 0m && starItem == null) continue;
+                    if (onlyCalculatedItems && b == 0m) continue;
 
                     var rizMetreRows = new List<object>();
 
@@ -320,7 +325,8 @@ public class IncreaseDecreaseController(
                     });
                 }
 
-                if (rows.Count == 0) continue;
+                if (onlyExecutedChapters && i == 0m) continue;
+                if (onlyCalculatedItems && rows.Count == 0) continue;
                 h = proposalByChapter.TryGetValue(((int)chapter.NoeFB, chapter.Code), out var proposedAmount)
                     ? proposedAmount
                     : 0m;
