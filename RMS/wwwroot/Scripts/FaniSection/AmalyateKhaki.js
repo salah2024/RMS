@@ -122,7 +122,14 @@ function KhakBardariMashinWithBarAvordIdClick(OpId, BarAvordUserId) {
 
     $('#ula' + OpId).html(str);
 
-    setTimeout(() => { $('#txtFromKMForKhakbardari').focus().select(); }, 200);
+    setTimeout(() => {
+        var firstInput = document.getElementById('txtFromKMForKhakbardari');
+        // در تب فقط‌خواندنی، حتی فوکوس برنامه‌ای هم نباید روی ورودی غیرفعال قرار بگیرد.
+        if (firstInput && !firstInput.disabled && !firstInput.readOnly && firstInput.tabIndex !== -1) {
+            firstInput.focus();
+            firstInput.select();
+        }
+    }, 200);
 
     $('#ula' + OpId)
         .off('keydown.KhakBardari')
