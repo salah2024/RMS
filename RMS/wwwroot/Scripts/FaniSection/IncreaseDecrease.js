@@ -38,7 +38,7 @@
 
     function reloadData(openItemCode, focusNew, afterRender) {
         focusNewRizmetre = !!focusNew;
-        $.get("/IncreaseDecrease/GetData", { barAvordUserId: id, onlyExecutedChapters: onlyExecutedChapters, onlyCalculatedItems: onlyCalculatedItems }).done(function (result) {
+        $.get("/IncreaseDecrease/GetData", { barAvordUserId: id, onlyExecutedChapters: onlyExecutedChapters }).done(function (result) {
             if (!result || !result.success) {
                 $("#increaseDecreaseMessage").text(result?.message || "اطلاعاتی یافت نشد.");
                 return;
@@ -114,6 +114,29 @@
     }
 
 
+    function applyCalculatedItemFilter(chapterKey) {
+        const $items = root.find(".item-row").filter(function () {
+            return !chapterKey || String($(this).data("parent")) === String(chapterKey);
+        });
+
+        $items.each(function () {
+            const $item = $(this);
+            const itemKey = String($item.data("item-key"));
+            const parentKey = String($item.data("parent"));
+            const chapterExpanded = root.find('.chapter-row[data-target="' + parentKey + '"]').attr("data-expanded") === "true";
+            const matches = !onlyCalculatedItems || $item.attr("data-has-calculated-amount") === "true";
+            const $detail = root.find('[data-rizmetre="' + itemKey + '"]');
+
+            if (!matches || !chapterExpanded) {
+                $item.hide();
+                $detail.hide();
+            } else {
+                $item.show();
+                if ($item.hasClass("item-expanded")) $detail.show();
+            }
+        });
+    }
+
     function render(result, openItemCode) {
         $("#spanProjectTitle").text((result.sooratName || "سند") + " - " + (result.contractName || "قرارداد"));
         let html = "";
@@ -181,7 +204,7 @@
         root.off("change.increaseDecrease", ".chk-calculated-items")
             .on("change.increaseDecrease", ".chk-calculated-items", function () {
                 onlyCalculatedItems = $(this).is(":checked");
-                reloadData();
+                applyCalculatedItemFilter();
             });
 
         root.off("click.increaseDecrease", ".chapter-row").on("click.increaseDecrease", ".chapter-row", function () {
@@ -189,6 +212,7 @@
             const opening = String($(this).attr("data-expanded")) !== "true";
             $(this).attr("data-expanded", String(opening));
             root.find('[data-parent="' + key + '"]').toggle(opening);
+            applyCalculatedItemFilter(key);
             if (!opening) {
                 root.find('[data-parent="' + key + '"].item-row').removeClass("item-expanded");
                 root.find('[data-chapter="' + key + '"]').hide();
