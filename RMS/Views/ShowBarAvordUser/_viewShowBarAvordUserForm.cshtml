@@ -241,11 +241,52 @@
     function ApplyContractorReadOnlyState() {
         var readOnly = window.contractorBarAvordReadOnly === true;
         $('#fosoulTable').toggleClass('contractor-readonly', readOnly);
-        // در تب‌های فقط‌خواندنی، تمام کنترل‌های ورودی از جمله چک‌باکس‌ها غیرفعال می‌شوند.
-        // رادیوهای انتخاب نوع فهرست بها صرفاً برای جابه‌جایی بین فهرست‌ها فعال می‌مانند.
-        $('#FaslBody').find('input,select,textarea').prop('disabled', readOnly);
+
+        // کنترل‌ها ممکن است بعد از دریافت اطلاعات فصول به‌صورت پویا ساخته شوند؛
+        // بنابراین در هر بار اجرا، تمام ورودی‌های موجود در محدوده فرم قفل می‌شوند.
+        $('#FaslBody').find('input,select,textarea,button').prop('disabled', readOnly);
         $('#chkNonZeroMeghdarFasl').prop('disabled', readOnly);
+
+        // رادیوهای انتخاب نوع فهرست بها فقط برای مشاهده فهرست‌های دیگر فعال می‌مانند.
         $('#divFB input[type="radio"]').prop('disabled', false);
+    }
+
+    // جلوگیری از تغییر ورودی‌هایی که پس از بارگذاری اولیه به‌صورت پویا اضافه می‌شوند.
+    if (!window.contractorReadOnlyInputGuardInstalled) {
+        var readOnlyInputGuard = function (event) {
+            if (window.contractorBarAvordReadOnly !== true) return;
+
+            var target = event.target;
+            if (!target || !target.closest) return;
+
+            var protectedArea = target.closest('#FaslBody, #chkNonZeroMeghdarFasl');
+            if (!protectedArea) return;
+
+            if (event.type === 'click' || event.type === 'keydown' ||
+                event.type === 'beforeinput' || event.type === 'input' ||
+                event.type === 'change' || event.type === 'paste' ||
+                event.type === 'drop') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (target.matches('input,select,textarea')) {
+                    target.blur();
+                }
+            }
+        };
+
+        ['click', 'keydown', 'beforeinput', 'input', 'change', 'paste', 'drop']
+            .forEach(function (eventName) {
+                document.addEventListener(eventName, readOnlyInputGuard, true);
+            });
+
+        var faslBody = document.getElementById('FaslBody');
+        if (faslBody && window.MutationObserver) {
+            new MutationObserver(function () {
+                ApplyContractorReadOnlyState();
+            }).observe(faslBody, { childList: true, subtree: true });
+        }
+
+        window.contractorReadOnlyInputGuardInstalled = true;
     }
 
     $(document).off('click.contractorBarAvordTabs')
