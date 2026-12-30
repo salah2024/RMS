@@ -103,7 +103,9 @@
 		});
 
 	function GetViewBag() {
-        window.contractorBarAvordReadOnly = false;
+        // تا زمان دریافت مجوز واقعی تب، ورودی‌ها باید قفل باشند؛
+        // در غیر این صورت در فاصله بارگذاری AJAX امکان ورود موقت داده وجود دارد.
+        window.contractorBarAvordReadOnly = true;
 		 $.ajax({
 			type: "Get",
 				url: "/BaseInfo/GetViewBag",
