@@ -96,13 +96,17 @@
             const widths = [numberWidth, descriptionWidth, measureWidth, measureWidth,
                 measureWidth, measureWidth, measureWidth, measureWidth, explanationWidth, operationWidth];
 
+            // Keep the nested table within the available viewport width to prevent
+            // opening a detail row from introducing a horizontal scrollbar.
             const totalWidth = widths.reduce((sum, width) => sum + width, 0);
+            const scale = totalWidth > availableWidth ? availableWidth / totalWidth : 1;
             $nested.css({
                 "table-layout": "fixed",
-                "width": Math.max(availableWidth, totalWidth) + "px"
+                "width": "100%",
+                "max-width": "100%"
             });
             $nested.find("colgroup col").each(function (index) {
-                if (widths[index] != null) $(this).css("width", widths[index] + "px");
+                if (widths[index] != null) $(this).css("width", (widths[index] * scale) + "px");
             });
         });
     }
