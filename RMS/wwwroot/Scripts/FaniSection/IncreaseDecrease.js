@@ -112,8 +112,7 @@
     }
 
     function render(result, openItemCode) {
-        $("#increaseDecreaseTitle").text(result.sooratName || "افزایش کاهش");
-        $("#increaseDecreaseContract").text("قرارداد: " + (result.contractName || ""));
+        $("#spanProjectTitle").text((result.sooratName || "سند") + " - " + (result.contractName || "قرارداد"));
         let html = "";
         let chapterIndex = 0;
 
