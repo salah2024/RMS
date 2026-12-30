@@ -565,7 +565,8 @@ function renderTableFosoul(data) {
         .on('change.nonZeroFasl', applyNonZeroMeghdarFaslFilter);
 
     // فیلتر اولیه؛ مقادیر نهایی جمع‌ها ممکن است در پاسخ AJAX تکمیل شوند.
-    $('#chkNonZeroMeghdarFasl').prop('checked', true);
+    const isSooratVaziat = Number($('#HDFBAType').val()) === 4;
+    $('#chkNonZeroMeghdarFasl').prop('checked', isSooratVaziat);
     applyNonZeroMeghdarFaslFilter();
 
 
