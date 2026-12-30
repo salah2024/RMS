@@ -102,7 +102,7 @@
                 const key = "id-chapter-" + chapterIndex++;
                 const chapterHasExecutionAmount = Number(chapter.i || 0) !== 0;
                 html += '<tr class="chapter-row" data-target="' + key + '" data-expanded="false" data-has-execution-amount="' + chapterHasExecutionAmount + '"><td class="num">' + esc(chapter.code) + '</td><td>' + esc(chapter.name) + '</td><td class="num">' + money(chapter.h) + '</td><td class="num">' + money(chapter.i) + '</td><td class="num">' + money(chapter.j) + '</td><td class="num">' + fmt(chapter.k) + '%</td><td class="num">' + money(chapter.l) + '</td><td class="num">' + fmt(chapter.m) + '%</td><td class="num">' + money(chapter.n) + '</td><td class="num">' + fmt(chapter.o) + '%</td><td></td></tr>';
-                html += '<tr class="item-header-row" data-parent="' + key + '" style="display:none"><th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th><th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار <input type="checkbox" class="id-filter-checkbox chk-calculated-items" title="فیلتر آیتم‌های دارای مقدار محاسبه شده"></th><th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th><th>قیمت واحد پایه منضم به پیمان</th><th>مبلغ افزایش یافته</th><th>مبلغ کاهش یافته</th></tr>';
+                html += '<tr class="chapter-items-container" data-parent="' + key + '" style="display:none"><td colspan="11"><div class="chapter-items-scroll"><table class="chapter-items-table"><colgroup><col style="width:5%"><col style="width:16%"><col style="width:7%"><col style="width:8%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:10%"></colgroup><thead><tr class="item-header-row"><th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th><th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار <input type="checkbox" class="id-filter-checkbox chk-calculated-items" title="فیلتر آیتم‌های دارای مقدار محاسبه شده"></th><th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th><th>قیمت واحد پایه منضم به پیمان</th><th>مبلغ افزایش یافته</th><th>مبلغ کاهش یافته</th></tr></thead><tbody>';
 
                 let itemIndex = 0;
                 (chapter.items || []).forEach(function (item) {
@@ -135,6 +135,7 @@
                         '<td><input class="form-control form-control-sm id-star-coef" placeholder="ضریب آیتم (اختیاری)"></td>' +
                         '<td><button type="button" class="btn btn-sm btn-success id-save-star">ثبت آیتم ستاره‌دار</button></td></tr>';
                 }
+                html += '</tbody></table></div></td></tr>';
             });
         });
 
