@@ -52,8 +52,20 @@ public static class ContractorBarAvordEditGuard
             if (!hasStartedWorkflow)
                 return !(isContractor && entity.UserId.ToString() == userId);
 
-            // پس از شروع گردش، مالکیت به‌تنهایی مجوز ویرایش نیست؛
-            // فقط کاربری که Assignment فعال مرحله جاری را دارد می‌تواند ویرایش کند.
+            // بعد از شروع گردش، صرف مالکیت نسخه یا داشتن دسترسی مشاهده/ویرایش پروژه کافی نیست.
+            // ابتدا باید Projection فعال همین نسخه وجود داشته باشد؛ سپس فقط Assignment
+            // تکمیل‌نشده کاربر در مرحله جاری همان WorkflowInstance مجوز ویرایش می‌دهد.
+            bool hasActiveProjection = await context.BarAvordProjectionWorkFlows
+                .AsNoTracking()
+                .AnyAsync(p =>
+                    p.BarAvordUserId == entity.ID &&
+                    p.proccesType == ProccesType.SooratVaziat &&
+                    !p.IsComplete &&
+                    p.IsDeleted != true);
+
+            if (!hasActiveProjection)
+                return true;
+
             bool hasCurrentAssignment = await context.WorkflowAssignments
                 .AsNoTracking()
                 .AnyAsync(a =>
