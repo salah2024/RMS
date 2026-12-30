@@ -254,23 +254,29 @@
         // کنترل غیرفعال نباید وارد چرخه فوکوس (کلیک، Tab یا focus برنامه‌ای) شود.
         $protectedInputs.each(function () {
             var $input = $(this);
+
+            // وضعیت اصلی هر کنترل (از جمله disabled تعریف‌شده بر اساس مجوز فیلد)
+            // فقط یک‌بار ذخیره می‌شود تا هنگام جابه‌جایی تب‌ها، مجوز اولیه از بین نرود.
+            if (!$input.data('contractorOriginalStateSaved')) {
+                $input.data('contractorOriginalDisabled', this.disabled === true);
+                $input.data('contractorOriginalTabindex', $input.attr('tabindex'));
+                $input.data('contractorOriginalStateSaved', true);
+            }
+
             if (readOnly) {
-                if (!$input.data('contractorOriginalTabindexSaved')) {
-                    $input.data('contractorOriginalTabindex', $input.attr('tabindex'));
-                    $input.data('contractorOriginalTabindexSaved', true);
-                }
                 $input.prop('disabled', true).attr('tabindex', '-1');
                 if (document.activeElement === this) this.blur();
             } else {
-                $input.prop('disabled', false);
-                if ($input.data('contractorOriginalTabindexSaved')) {
-                    var originalTabindex = $input.data('contractorOriginalTabindex');
-                    if (originalTabindex === undefined) $input.removeAttr('tabindex');
-                    else $input.attr('tabindex', originalTabindex);
-                    $input.removeData('contractorOriginalTabindex').removeData('contractorOriginalTabindexSaved');
-                } else {
-                    $input.removeAttr('tabindex');
-                }
+                // فقط قفل موقت گردش را بردار؛ فیلدی که از ابتدا غیرمجاز بوده همچنان disabled می‌ماند.
+                $input.prop('disabled', $input.data('contractorOriginalDisabled') === true);
+
+                var originalTabindex = $input.data('contractorOriginalTabindex');
+                if (originalTabindex === undefined) $input.removeAttr('tabindex');
+                else $input.attr('tabindex', originalTabindex);
+
+                $input.removeData('contractorOriginalDisabled')
+                    .removeData('contractorOriginalTabindex')
+                    .removeData('contractorOriginalStateSaved');
             }
         });
 
