@@ -162,6 +162,17 @@
         root.off("click.increaseDecrease", ".chapter-row").on("click.increaseDecrease", ".chapter-row", function () {
             const key = $(this).data("target");
             const opening = String($(this).attr("data-expanded")) !== "true";
+
+            if (opening) {
+                root.find(".chapter-row[data-expanded='true']").not(this).each(function () {
+                    const otherKey = $(this).data("target");
+                    $(this).attr("data-expanded", "false");
+                    root.find('[data-parent="' + otherKey + '"]').hide();
+                    root.find('[data-parent="' + otherKey + '"].item-row').removeClass("item-expanded");
+                    root.find('[data-chapter="' + otherKey + '"]').hide();
+                });
+            }
+
             $(this).attr("data-expanded", String(opening));
             root.find('[data-parent="' + key + '"]').toggle(opening);
             applyCalculatedItemFilter(key);
