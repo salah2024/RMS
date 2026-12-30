@@ -127,8 +127,8 @@
             (fehrest.chapters || []).forEach(function (chapter) {
                 const key = "id-chapter-" + chapterIndex++;
                 const chapterHasExecutionAmount = Number(chapter.i || 0) !== 0;
-                html += '<tr class="chapter-row" data-target="' + key + '" data-expanded="true" data-has-execution-amount="' + chapterHasExecutionAmount + '"><td class="num">' + esc(chapter.code) + '</td><td>' + esc(chapter.name) + '</td><td class="num">' + money(chapter.h) + '</td><td class="num">' + money(chapter.i) + '</td><td class="num">' + money(chapter.j) + '</td><td class="num">' + fmt(chapter.k) + '%</td><td class="num">' + money(chapter.l) + '</td><td class="num">' + fmt(chapter.m) + '%</td><td class="num">' + money(chapter.n) + '</td><td class="num">' + fmt(chapter.o) + '%</td><td></td></tr>';
-                html += '<tr class="item-header-row" data-parent="' + key + '"><th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th><th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار <input type="checkbox" class="id-filter-checkbox chk-calculated-items" title="فیلتر آیتم‌های دارای مقدار محاسبه شده"></th><th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th><th>قیمت واحد پایه منضم به پیمان</th><th>مبلغ افزایش یافته</th><th>مبلغ کاهش یافته</th></tr>';
+                html += '<tr class="chapter-row" data-target="' + key + '" data-expanded="false" data-has-execution-amount="' + chapterHasExecutionAmount + '"><td class="num">' + esc(chapter.code) + '</td><td>' + esc(chapter.name) + '</td><td class="num">' + money(chapter.h) + '</td><td class="num">' + money(chapter.i) + '</td><td class="num">' + money(chapter.j) + '</td><td class="num">' + fmt(chapter.k) + '%</td><td class="num">' + money(chapter.l) + '</td><td class="num">' + fmt(chapter.m) + '%</td><td class="num">' + money(chapter.n) + '</td><td class="num">' + fmt(chapter.o) + '%</td><td></td></tr>';
+                html += '<tr class="item-header-row" data-parent="' + key + '" style="display:none"><th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th><th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار <input type="checkbox" class="id-filter-checkbox chk-calculated-items" title="فیلتر آیتم‌های دارای مقدار محاسبه شده"></th><th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th><th>قیمت واحد پایه منضم به پیمان</th><th>مبلغ افزایش یافته</th><th>مبلغ کاهش یافته</th></tr>';
 
                 let itemIndex = 0;
                 (chapter.items || []).forEach(function (item) {
@@ -136,7 +136,7 @@
                     const itemKey = key + "-item-" + itemIndex;
                     const itemHasCalculatedAmount = Number(item.b || 0) !== 0;
                     const itemAttrs = ' data-parent="' + key + '" data-item-key="' + itemKey + '" data-number="' + esc(item.number) + '" data-star-id="' + esc(item.starId || "") + '" data-fb-id="' + esc(item.fbId || "") + '" data-noe-fb="' + esc(fehrest.noeFB) + '" data-has-calculated-amount="' + itemHasCalculatedAmount + '"';
-                    html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '"' + itemAttrs + '>' +
+                    html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '"' + itemAttrs + ' style="display:none">' +
                         '<td class="num">' + faDigits(itemIndex) + '</td><td>' + esc(item.description) + (item.isUserStar ? ' <small>(آیتم ستاره‌دار)</small>' : '') + '</td><td class="num">' + esc(item.unit) + '</td><td class="num">' + esc(faDigits(item.number)) + '</td>' +
                         '<td class="num">' + fmt(item.a) + '</td><td class="num">' + fmt(item.b) + '</td><td class="num">' + fmt(item.c) + '</td><td class="num">' + fmt(item.d) + '</td><td class="num">' + money(item.e) + '</td><td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
 
@@ -150,7 +150,7 @@
                 });
 
                 if (result.canEdit) {
-                    html += '<tr class="id-new-star-row" data-parent="' + key + '" data-noe-fb="' + esc(fehrest.noeFB) + '" data-code="' + esc(chapter.code) + '">' +
+                    html += '<tr class="id-new-star-row" data-parent="' + key + '" style="display:none" data-noe-fb="' + esc(fehrest.noeFB) + '" data-code="' + esc(chapter.code) + '">' +
                         '<td>+</td>' +
                         '<td><input class="form-control form-control-sm id-star-title" placeholder="شرح آیتم"></td>' +
                         '<td><select class="form-control form-control-sm id-star-unit"><option value="">انتخاب واحد</option></select></td>' +
