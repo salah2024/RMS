@@ -364,7 +364,9 @@ public class IncreaseDecreaseController(
             });
         }
 
-        var canEdit = !await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, soorat.ID);
+        // عملیات افزودن/ویرایش/حذف فقط هنگام انتخاب سند افزایش/کاهش مجاز است؛ صورت‌وضعیت صرفاً مبنای نمایش اطلاعات است.
+        var canEdit = document.Type == NoeBarAvord.AfzayeshKahesh &&
+            !await ContractorBarAvordEditGuard.IsReadOnlyAsync(_context, User, document.ID);
 
         return Json(new
         {
