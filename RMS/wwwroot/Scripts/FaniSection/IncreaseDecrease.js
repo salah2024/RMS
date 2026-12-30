@@ -111,6 +111,28 @@
         });
     }
 
+    function applyNonZeroValuesFilter() {
+        const showOnlyNonZero = root.find("#chkIncreaseDecreaseNonZero").is(":checked");
+        root.find(".chapter-row").each(function () {
+            const $chapter = $(this);
+            const key = String($chapter.data("target"));
+            const $items = root.find('.item-row[data-parent="' + key + '"]');
+            let chapterHasValues = false;
+            $items.each(function () {
+                const $item = $(this);
+                const hasValues = String($item.attr("data-has-values")) === "true";
+                if (hasValues) chapterHasValues = true;
+                const visible = String($chapter.attr("data-expanded")) === "true" && (!showOnlyNonZero || hasValues);
+                $item.toggle(visible).removeClass("item-expanded");
+                root.find('.rizmetre-row[data-rizmetre="' + $item.data("item-key") + '"]').hide();
+            });
+            const expanded = String($chapter.attr("data-expanded")) === "true";
+            root.find('.item-header-row[data-parent="' + key + '"]').toggle(expanded && (!showOnlyNonZero || chapterHasValues));
+            root.find('.id-new-star-row[data-parent="' + key + '"]').toggle(expanded && !showOnlyNonZero);
+            $chapter.toggle(!showOnlyNonZero || chapterHasValues);
+        });
+    }
+
     function render(result, openItemCode) {
         $("#spanProjectTitle").text((result.sooratName || "سند") + " - " + (result.contractName || "قرارداد"));
         let html = "";
@@ -123,15 +145,16 @@
 
             (fehrest.chapters || []).forEach(function (chapter) {
                 const key = "id-chapter-" + chapterIndex++;
-                html += '<tr class="chapter-row" data-target="' + key + '"><td class="num">' + esc(chapter.code) + '</td><td>' + esc(chapter.name) + '</td><td class="num">' + money(chapter.h) + '</td><td class="num">' + money(chapter.i) + '</td><td class="num">' + money(chapter.j) + '</td><td class="num">' + fmt(chapter.k) + '%</td><td class="num">' + money(chapter.l) + '</td><td class="num">' + fmt(chapter.m) + '%</td><td class="num">' + money(chapter.n) + '</td><td class="num">' + fmt(chapter.o) + '%</td><td></td></tr>';
-                html += '<tr class="item-header-row" data-parent="' + key + '" style="display:none"><th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th><th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار</th><th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th><th>قیمت واحد پایه منضم به پیمان</th><th>مبلغ افزایش یافته</th><th>مبلغ کاهش یافته</th></tr>';
+                html += '<tr class="chapter-row" data-target="' + key + '" data-expanded="true"><td class="num">' + esc(chapter.code) + '</td><td>' + esc(chapter.name) + '</td><td class="num">' + money(chapter.h) + '</td><td class="num">' + money(chapter.i) + '</td><td class="num">' + money(chapter.j) + '</td><td class="num">' + fmt(chapter.k) + '%</td><td class="num">' + money(chapter.l) + '</td><td class="num">' + fmt(chapter.m) + '%</td><td class="num">' + money(chapter.n) + '</td><td class="num">' + fmt(chapter.o) + '%</td><td></td></tr>';
+                html += '<tr class="item-header-row" data-parent="' + key + '"><th>ردیف</th><th>شرح کامل</th><th>واحد</th><th>شماره آیتم</th><th>مقدار اولیه منضم به پیمان</th><th>مقدار محاسبه شده تا پایان کار</th><th>مقادیر افزایش یافته</th><th>مقادیر کاهش یافته</th><th>قیمت واحد پایه منضم به پیمان</th><th>مبلغ افزایش یافته</th><th>مبلغ کاهش یافته</th></tr>';
 
                 let itemIndex = 0;
                 (chapter.items || []).forEach(function (item) {
                     itemIndex++;
                     const itemKey = key + "-item-" + itemIndex;
-                    const itemAttrs = ' data-parent="' + key + '" data-item-key="' + itemKey + '" data-number="' + esc(item.number) + '" data-star-id="' + esc(item.starId || "") + '" data-fb-id="' + esc(item.fbId || "") + '" data-noe-fb="' + esc(fehrest.noeFB) + '"';
-                    html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '"' + itemAttrs + ' style="display:none">' +
+                    const itemHasValues = [item.a, item.b, item.c, item.d, item.f, item.g].some(value => Number.isFinite(Number(value)) && Number(value) !== 0);
+                    const itemAttrs = ' data-parent="' + key + '" data-item-key="' + itemKey + '" data-number="' + esc(item.number) + '" data-star-id="' + esc(item.starId || "") + '" data-fb-id="' + esc(item.fbId || "") + '" data-noe-fb="' + esc(fehrest.noeFB) + '" data-has-values="' + itemHasValues + '"';
+                    html += '<tr class="item-row ' + (item.isStar ? "star-row " : "") + '"' + itemAttrs + '>' +
                         '<td class="num">' + faDigits(itemIndex) + '</td><td>' + esc(item.description) + (item.isUserStar ? ' <small>(آیتم ستاره‌دار)</small>' : '') + '</td><td class="num">' + esc(item.unit) + '</td><td class="num">' + esc(faDigits(item.number)) + '</td>' +
                         '<td class="num">' + fmt(item.a) + '</td><td class="num">' + fmt(item.b) + '</td><td class="num">' + fmt(item.c) + '</td><td class="num">' + fmt(item.d) + '</td><td class="num">' + money(item.e) + '</td><td class="num">' + money(item.f) + '</td><td class="num">' + money(item.g) + '</td></tr>';
 
@@ -145,7 +168,7 @@
                 });
 
                 if (result.canEdit) {
-                    html += '<tr class="id-new-star-row" data-parent="' + key + '" data-noe-fb="' + esc(fehrest.noeFB) + '" data-code="' + esc(chapter.code) + '" style="display:none">' +
+                    html += '<tr class="id-new-star-row" data-parent="' + key + '" data-noe-fb="' + esc(fehrest.noeFB) + '" data-code="' + esc(chapter.code) + '">' +
                         '<td>+</td>' +
                         '<td><input class="form-control form-control-sm id-star-title" placeholder="شرح آیتم"></td>' +
                         '<td><select class="form-control form-control-sm id-star-unit"><option value="">انتخاب واحد</option></select></td>' +
@@ -166,10 +189,15 @@
         $("#increaseDecreaseBody").html(html);
         $("#increaseDecreaseMessage").hide();
         $("#increaseDecreaseWrap").show();
+        root.find("#chkIncreaseDecreaseNonZero").prop("checked", false);
+        applyNonZeroValuesFilter();
+        root.off("change.increaseDecrease", "#chkIncreaseDecreaseNonZero")
+            .on("change.increaseDecrease", "#chkIncreaseDecreaseNonZero", applyNonZeroValuesFilter);
 
         root.off("click.increaseDecrease", ".chapter-row").on("click.increaseDecrease", ".chapter-row", function () {
             const key = $(this).data("target");
-            const opening = root.find('[data-parent="' + key + '"]:visible').length === 0;
+            const opening = String($(this).attr("data-expanded")) !== "true";
+            $(this).attr("data-expanded", String(opening));
             root.find('[data-parent="' + key + '"]').toggle(opening);
             if (!opening) {
                 root.find('[data-parent="' + key + '"].item-row').removeClass("item-expanded");
