@@ -440,7 +440,10 @@ function ShowSelctionKhakBardari(IsNew, KMExistingId, KMNum, BarAvordId, FromKM,
                         e.stopPropagation();
                         e.stopImmediatePropagation();
 
-                        $('#txtDarsad' + i).focus();
+                        var $target = $('#txtDarsad' + i);
+                        if ($target.length && !$target.prop('disabled') && !$target.prop('readonly')) {
+                            $target.trigger('focus');
+                        }
 
                         return false;
                     }
@@ -467,8 +470,8 @@ function ShowSelctionKhakBardari(IsNew, KMExistingId, KMNum, BarAvordId, FromKM,
 
                         let next = $('#txtKhDetail' + (i + 1));
 
-                        if (next.length) {
-                            next.focus();
+                        if (next.length && !next.prop('disabled') && !next.prop('readonly')) {
+                            next.trigger('focus');
                         }
 
                         return false;
@@ -2717,7 +2720,10 @@ function ViewKhakBardariInfo(KMExistingId, KMNum, BarAvordId, forceReload) {
                         e.stopPropagation();
                         e.stopImmediatePropagation();
 
-                        $('#txtDarsad' + KMNum + '_' + rowIndex).focus().select();
+                        const $targetPercent = $('#txtDarsad' + KMNum + '_' + rowIndex);
+                        if ($targetPercent.length && !$targetPercent.prop('disabled') && !$targetPercent.prop('readonly')) {
+                            $targetPercent.trigger('focus').select();
+                        }
                         return false;
                     }
                 })
@@ -2737,8 +2743,8 @@ function ViewKhakBardariInfo(KMExistingId, KMNum, BarAvordId, forceReload) {
                         e.stopImmediatePropagation();
 
                         const $next = $('#txtKhDetail' + KMNum + '_' + (rowIndex + 1));
-                        if ($next.length && !$next.prop('disabled')) {
-                            $next.focus().select();
+                        if ($next.length && !$next.prop('disabled') && !$next.prop('readonly')) {
+                            $next.trigger('focus').select();
                         }
 
                         return false;
@@ -3343,13 +3349,21 @@ function ShowRizMetreKH(KMExistingId, lstAKhInfoRizMetre, lstItemFBShomarehForGe
 
 
 
-        $targetDivRizMetreKH.find("input[type='text'].essentialValue")
+        var $essentialInputs = $targetDivRizMetreKH.find("input[type='text'].essentialValue");
+        $essentialInputs
             .filter(function () {
                 return $(this).val().trim() === "";
             })
-            .addClass("blinking")
+            .addClass("blinking");
+
+        // فقط اولین فیلد خالی و واقعاً قابل‌ویرایش فوکوس بگیرد.
+        $essentialInputs
+            .filter(function () {
+                return !this.disabled && !this.readOnly && this.tabIndex !== -1 &&
+                    $(this).is(":visible") && $(this).val().trim() === "";
+            })
             .first()
-            .focus();
+            .trigger("focus");
 
 
         $targetDivRizMetreKH.on("change", "input[type='text'].essentialValue", function () {
@@ -3363,17 +3377,20 @@ function ShowRizMetreKH(KMExistingId, lstAKhInfoRizMetre, lstItemFBShomarehForGe
             /* ENTER PRESSED */
             if (e.keyCode == 13) {
                 /* FOCUS ELEMENT */
-                var inputs = $(this).parent().parent().find("input[Type=text].HasEnteringValue,button,a");
+                var inputs = $(this).parent().parent()
+                    .find("input[Type=text].HasEnteringValue,button,a")
+                    .filter(function () {
+                        return !this.disabled && !this.readOnly && this.tabIndex !== -1 &&
+                            $(this).is(":visible");
+                    });
                 var idx = inputs.index(this);
-                if (idx == inputs.length - 1) {
-                    inputs[0].focus();
-                    inputs[0].select();
-                } else {
-                    while (inputs[idx + 1].disabled == true) {
-                        idx++;
+                if (inputs.length && idx >= 0) {
+                    var nextIndex = (idx + 1) % inputs.length;
+                    var nextInput = inputs.get(nextIndex);
+                    if (nextInput) {
+                        nextInput.focus();
+                        if (typeof nextInput.select === "function") nextInput.select();
                     }
-                    inputs[idx + 1].focus(); //  handles submit buttons
-                    inputs[idx + 1].select();
                 }
                 return false;
             }
