@@ -241,9 +241,11 @@
     function ApplyContractorReadOnlyState() {
         var readOnly = window.contractorBarAvordReadOnly === true;
         $('#fosoulTable').toggleClass('contractor-readonly', readOnly);
-        // کنترل‌های ورود اطلاعات قفل می‌شوند؛ دکمه‌های مشاهده نباید غیرفعال شوند.
+        // در تب‌های فقط‌خواندنی، تمام کنترل‌های ورودی از جمله چک‌باکس‌ها غیرفعال می‌شوند.
+        // رادیوهای انتخاب نوع فهرست بها صرفاً برای جابه‌جایی بین فهرست‌ها فعال می‌مانند.
         $('#FaslBody').find('input,select,textarea').prop('disabled', readOnly);
-        $('#divFB input[type="radio"], #chkNonZeroMeghdarFasl').prop('disabled', false);
+        $('#chkNonZeroMeghdarFasl').prop('disabled', readOnly);
+        $('#divFB input[type="radio"]').prop('disabled', false);
     }
 
     $(document).off('click.contractorBarAvordTabs')
