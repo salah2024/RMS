@@ -207,6 +207,7 @@
                 root.find('[data-parent="' + key + '"].item-row').removeClass("item-expanded");
                 root.find('[data-chapter="' + key + '"]').hide();
             }
+            applyNonZeroValuesFilter();
             if (opening) loadUnitsForChapter(key);
         });
 
