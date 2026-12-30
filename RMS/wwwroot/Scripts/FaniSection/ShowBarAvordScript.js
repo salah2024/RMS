@@ -289,8 +289,12 @@ function chkDarsadTajhizClick(Obj) {
 
     chkDarsadTajhiz = $('#chkDarsadTajhiz-' + Id).prop('checked');
     if (chkDarsadTajhiz == true) {
-        $('#txtDarsadTajhiz-' + Id).focus();
-        $('#txtDarsadTajhiz-' + Id).addClass('blinking');
+        var $equipmentPercent = $('#txtDarsadTajhiz-' + Id);
+        if ($equipmentPercent.length && !$equipmentPercent.prop('disabled') &&
+            !$equipmentPercent.prop('readonly') && $equipmentPercent[0].tabIndex !== -1) {
+            $equipmentPercent.trigger('focus');
+        }
+        $equipmentPercent.addClass('blinking');
         $('#' + Id).slideUp(500);
     }
     else {
