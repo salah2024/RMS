@@ -17,7 +17,7 @@
     const faDigits = value => String(value == null ? "" : value).replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
     let currentResult = null;
     let onlyExecutedChapters = false;
-    let onlyCalculatedItems = false;
+    const calculatedFilterByChapter = Object.create(null);
     let vahedCache = {};
     let focusNewRizmetre = false;
     const savingRows = new WeakSet();
@@ -75,6 +75,7 @@
             const itemKey = String($item.data("item-key"));
             const parentKey = String($item.data("parent"));
             const chapterExpanded = root.find('.chapter-row[data-target="' + parentKey + '"]').attr("data-expanded") === "true";
+            const onlyCalculatedItems = !!calculatedFilterByChapter[parentKey];
             const matches = !onlyCalculatedItems || $item.attr("data-has-calculated-amount") === "true";
             const $detail = root.find('[data-rizmetre="' + itemKey + '"]');
 
@@ -147,7 +148,10 @@
         $("#increaseDecreaseMessage").hide();
         $("#increaseDecreaseWrap").show();
         root.find(".chk-executed-chapters").prop("checked", onlyExecutedChapters);
-        root.find(".chk-calculated-items").prop("checked", onlyCalculatedItems);
+        root.find(".chk-calculated-items").each(function () {
+            const chapterKey = String($(this).closest(".chapter-items-container").data("parent"));
+            $(this).prop("checked", !!calculatedFilterByChapter[chapterKey]);
+        });
         root.off("change.increaseDecrease", ".chk-executed-chapters")
             .on("change.increaseDecrease", ".chk-executed-chapters", function () {
                 onlyExecutedChapters = $(this).is(":checked");
@@ -155,8 +159,9 @@
             });
         root.off("change.increaseDecrease", ".chk-calculated-items")
             .on("change.increaseDecrease", ".chk-calculated-items", function () {
-                onlyCalculatedItems = $(this).is(":checked");
-                applyCalculatedItemFilter();
+                const chapterKey = String($(this).closest(".chapter-items-container").data("parent"));
+                calculatedFilterByChapter[chapterKey] = $(this).is(":checked");
+                applyCalculatedItemFilter(chapterKey);
             });
 
         root.off("click.increaseDecrease", ".chapter-row").on("click.increaseDecrease", ".chapter-row", function () {
