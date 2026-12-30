@@ -1216,7 +1216,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                           .OrderByDescending(p => p.InsertDateTime)
                                           .Select(p => p.IsComplete)
                                           .FirstOrDefault()
-                              }).OrderBy(x => x.BUType).ThenBy(x => x.BUNum).ToListAsync();
+                              }).OrderBy(x => x.BUInsertDate).ThenBy(x => x.BUId).ToListAsync();
 
         // آخرین نسخه‌ای که واقعاً در گردش فعال قرار دارد؛ این نسخه ممکن است متعلق به گیرنده باشد.
         var activeWorkflowVersions = await (
