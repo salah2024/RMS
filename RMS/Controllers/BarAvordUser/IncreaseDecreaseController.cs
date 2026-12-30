@@ -108,6 +108,14 @@ public class IncreaseDecreaseController(
                 x.NoeFBId, x.ItemZaribStar, x.blnKharidTajhizat
             }).ToListAsync();
 
+        // فقط رشته‌های فهرست‌بهایی که واقعاً در قرارداد یا صورت‌وضعیت این پیمان وجود دارند.
+        // از بارگذاری دفترچه‌های نامرتبط سال جلوگیری می‌شود.
+        var relevantNoeFBIds = estimateItems.Select(x => x.NoeFBId)
+            .Concat(executedItems.Select(x => x.NoeFBId))
+            .Concat(starItems.Select(x => x.NoeFBId))
+            .Distinct()
+            .ToHashSet();
+
         var starIds = starItems.Select(x => x.ID).ToList();
         var starVahedIds = starItems.Select(x => x.VahedId).Distinct().ToList();
         var starVaheds = await _context.Vaheds.AsNoTracking()
@@ -129,7 +137,8 @@ public class IncreaseDecreaseController(
         // مانند صفحه فهرست‌بها، فهرست کامل آیتم‌های هر رشته/سال از جدول فهرست‌بها خوانده می‌شود؛
         // داده‌های قرارداد و صورت‌وضعیت فقط مقادیر محاسبه‌شده و ریزمتره‌ها را تکمیل می‌کنند.
         var fehrestRows = await _context.FehrestBahas.AsNoTracking()
-            .Where(x => x.Sal == soorat.Year && x.NoeFB.HasValue)
+            .Where(x => x.Sal == soorat.Year && x.NoeFB.HasValue &&
+                        relevantNoeFBIds.Contains((int)x.NoeFB.Value))
             .ToListAsync();
 
         var fehrestLookup = fehrestRows
@@ -147,7 +156,8 @@ public class IncreaseDecreaseController(
         }
 
         var chapters = await _context.Fosouls.AsNoTracking()
-            .Where(x => x.Year == soorat.Year)
+            .Where(x => x.Year == soorat.Year &&
+                        relevantNoeFBIds.Contains((int)x.NoeFB))
             .OrderBy(x => x.order)
             .Select(x => new { x.Code, x.Name, x.NoeFB, x.order })
             .ToListAsync();
