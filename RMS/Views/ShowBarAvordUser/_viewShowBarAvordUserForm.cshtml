@@ -247,6 +247,10 @@
         $('#FaslBody').find('input,select,textarea,button').prop('disabled', readOnly);
         $('#chkNonZeroMeghdarFasl').prop('disabled', readOnly);
 
+        // پنل‌های ریزمتره (از جمله خاک‌برداری) خارج از FaslBody و به‌صورت پویا ساخته می‌شوند.
+        // ورودی‌های آن‌ها نیز باید در تب‌های فقط‌خواندنی قفل باشند.
+        $('#fosoulTable').find('.khakbardariTextStyle, input[id^="txtFromKMForKhakbardari"], input[id^="txtToKMForKhakbardari"], input[id^="txtHajmKhakBardari"]').prop('disabled', readOnly);
+
         // رادیوهای انتخاب نوع فهرست بها فقط برای مشاهده فهرست‌های دیگر فعال می‌مانند.
         $('#divFB input[type="radio"]').prop('disabled', false);
     }
@@ -259,7 +263,7 @@
             var target = event.target;
             if (!target || !target.closest) return;
 
-            var protectedArea = target.closest('#FaslBody, #chkNonZeroMeghdarFasl');
+            var protectedArea = target.closest('#FaslBody, #chkNonZeroMeghdarFasl, #fosoulTable .khakbardariTextStyle, #fosoulTable input[id^="txtFromKMForKhakbardari"], #fosoulTable input[id^="txtToKMForKhakbardari"], #fosoulTable input[id^="txtHajmKhakBardari"]');
             if (!protectedArea) return;
 
             if (event.type === 'click' || event.type === 'keydown' ||
@@ -279,11 +283,13 @@
                 document.addEventListener(eventName, readOnlyInputGuard, true);
             });
 
-        var faslBody = document.getElementById('FaslBody');
-        if (faslBody && window.MutationObserver) {
+        // ورودی‌های پنل خاک‌برداری در بخش‌های مختلف جدول و به‌صورت پویا ایجاد می‌شوند؛
+        // مشاهده کل جدول باعث می‌شود ورودی تازه‌ساخته‌شده نیز بلافاصله قفل شود.
+        var fosoulTable = document.getElementById('fosoulTable');
+        if (fosoulTable && window.MutationObserver) {
             new MutationObserver(function () {
                 ApplyContractorReadOnlyState();
-            }).observe(faslBody, { childList: true, subtree: true });
+            }).observe(fosoulTable, { childList: true, subtree: true });
         }
 
         window.contractorReadOnlyInputGuardInstalled = true;
