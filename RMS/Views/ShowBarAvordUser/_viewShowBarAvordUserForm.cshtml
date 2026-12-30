@@ -247,12 +247,32 @@
         // کنترل‌ها ممکن است بعد از دریافت اطلاعات فصول به‌صورت پویا ساخته شوند؛
         // بنابراین در هر بار اجرا، تمام ورودی‌های موجود در محدوده فرم قفل می‌شوند.
         // دکمه‌های نمایشی/بازکننده فصل نباید غیرفعال شوند؛ فقط کنترل‌های ورود داده قفل شوند.
-        $('#FaslBody').find('input,select,textarea').prop('disabled', readOnly);
-        $('#chkNonZeroMeghdarFasl').prop('disabled', readOnly);
+        var $protectedInputs = $('#FaslBody').find('input,select,textarea')
+            .add($('#chkNonZeroMeghdarFasl'))
+            .add($('#fosoulTable').find('.khakbardariTextStyle, input[id^="txtFromKMForKhakbardari"], input[id^="txtToKMForKhakbardari"], input[id^="txtHajmKhakBardari"]'));
 
-        // پنل‌های ریزمتره (از جمله خاک‌برداری) خارج از FaslBody و به‌صورت پویا ساخته می‌شوند.
-        // ورودی‌های آن‌ها نیز باید در تب‌های فقط‌خواندنی قفل باشند.
-        $('#fosoulTable').find('.khakbardariTextStyle, input[id^="txtFromKMForKhakbardari"], input[id^="txtToKMForKhakbardari"], input[id^="txtHajmKhakBardari"]').prop('disabled', readOnly);
+        // کنترل غیرفعال نباید وارد چرخه فوکوس (کلیک، Tab یا focus برنامه‌ای) شود.
+        $protectedInputs.each(function () {
+            var $input = $(this);
+            if (readOnly) {
+                if (!$input.data('contractorOriginalTabindexSaved')) {
+                    $input.data('contractorOriginalTabindex', $input.attr('tabindex'));
+                    $input.data('contractorOriginalTabindexSaved', true);
+                }
+                $input.prop('disabled', true).attr('tabindex', '-1');
+                if (document.activeElement === this) this.blur();
+            } else {
+                $input.prop('disabled', false);
+                if ($input.data('contractorOriginalTabindexSaved')) {
+                    var originalTabindex = $input.data('contractorOriginalTabindex');
+                    if (originalTabindex === undefined) $input.removeAttr('tabindex');
+                    else $input.attr('tabindex', originalTabindex);
+                    $input.removeData('contractorOriginalTabindex').removeData('contractorOriginalTabindexSaved');
+                } else {
+                    $input.removeAttr('tabindex');
+                }
+            }
+        });
 
         // رادیوهای انتخاب نوع فهرست بها فقط برای مشاهده فهرست‌های دیگر فعال می‌مانند.
         $('#divFB input[type="radio"]').prop('disabled', false);
@@ -281,7 +301,7 @@
             // محافظت از کنترل‌های داده‌ای، نه کلیک عمومی در بدنه جدول.
             if (event.type === 'click' && !target.matches('input,select,textarea')) return;
 
-            if (event.type === 'click' || event.type === 'keydown' ||
+            if (event.type === 'focusin' || event.type === 'click' || event.type === 'keydown' ||
                 event.type === 'beforeinput' || event.type === 'input' ||
                 event.type === 'change' || event.type === 'paste' ||
                 event.type === 'drop') {
@@ -293,7 +313,7 @@
             }
         };
 
-        ['click', 'keydown', 'beforeinput', 'input', 'change', 'paste', 'drop']
+        ['focusin', 'click', 'keydown', 'beforeinput', 'input', 'change', 'paste', 'drop']
             .forEach(function (eventName) {
                 document.addEventListener(eventName, readOnlyInputGuard, true);
             });
