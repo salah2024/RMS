@@ -847,8 +847,9 @@ function endBarAvordButtonWait(button) {
         console.warn('[ShowBarAvord] خواندن وضعیت فیلتر ممکن نشد:', storageError);
     }
     // در اولین بارگذاری فیلتر روشن باشد؛ پس از آن آخرین وضعیت انتخاب‌شده کاربر بازیابی شود.
+    const isSooratVaziat = Number($('#HDFBAType').val()) === 4;
     const shouldShowOnlyNonZero = savedNonZeroFilterState === null
-        ? true
+        ? isSooratVaziat
         : savedNonZeroFilterState === '1';
     $nonZeroFilter.prop('checked', shouldShowOnlyNonZero).trigger('change');
     renderPerf.initialFilter = Number((window.performance.now() - initialFilterStartedAt).toFixed(1));
