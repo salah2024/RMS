@@ -122,9 +122,19 @@ function KhakBardariMashinWithBarAvordIdClick(OpId, BarAvordUserId) {
 
     $('#ula' + OpId).html(str);
 
+    // پنل تازه ساخته‌شده ممکن است خارج از محدوده قبلی جدول باشد؛
+    // پیش از هر فوکوس یا تعامل، وضعیت فقط‌خواندنی را روی ورودی‌های جدید اعمال کن.
+    if (typeof ApplyContractorReadOnlyState === 'function') {
+        ApplyContractorReadOnlyState();
+    }
+
     setTimeout(() => {
         var firstInput = document.getElementById('txtFromKMForKhakbardari');
-        // در تب فقط‌خواندنی، حتی فوکوس برنامه‌ای هم نباید روی ورودی غیرفعال قرار بگیرد.
+        if (window.contractorBarAvordReadOnly === true) {
+            if (firstInput && document.activeElement === firstInput) firstInput.blur();
+            return;
+        }
+        // فوکوس خودکار فقط برای تب قابل‌ویرایش مجاز است.
         if (firstInput && !firstInput.disabled && !firstInput.readOnly && firstInput.tabIndex !== -1) {
             firstInput.focus();
             firstInput.select();
