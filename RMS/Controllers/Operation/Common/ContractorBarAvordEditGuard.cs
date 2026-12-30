@@ -21,7 +21,7 @@ public static class ContractorBarAvordEditGuard
         var entity = await context.BaravordUsers
             .AsNoTracking()
             .Where(x => x.ID == barAvordUserId && x.IsDeleted != true)
-            .Select(x => new { x.ID, x.Type, x.ParentId, x.UserId })
+            .Select(x => new { x.ID, x.Type, x.ParentId, x.UserId, x.Num, x.Name, x.Year, x.FromDate, x.ToDate })
             .FirstOrDefaultAsync();
 
         if (entity == null)
@@ -41,13 +41,26 @@ public static class ContractorBarAvordEditGuard
         {
             // صورت‌وضعیت تازه ایجادشده هنوز وارد گردش نشده است؛
             // در این وضعیت مالک پیمانکار باید بتواند در فهرست بها و دستیار کار کند.
+            // در هر ارجاع، WorkflowInstance و Projection از نسخه قبلی به نسخه جدید منتقل می‌شوند.
+            // بنابراین نسخه‌های قبلی دیگر EntityId مستقیمی در WorkflowInstance ندارند.
+            // برای تشخیص شروع گردش باید تمام نسخه‌های متعلق به همان صورت‌وضعیت (Num)
+            // بررسی شوند؛ وگرنه مالک نسخه دوم بعد از ارجاع به نفر سوم، اشتباهاً پیش‌نویس تلقی می‌شود.
             bool hasStartedWorkflow = await context.WorkflowInstances
                 .AsNoTracking()
                 .AnyAsync(w =>
-                    w.EntityId == entity.ID &&
                     w.EntityType == nameof(clsBaravordUser) &&
                     w.Workflow.proccesType == ProccesType.SooratVaziat &&
-                    w.IsDeleted != true);
+                    w.IsDeleted != true &&
+                    context.BaravordUsers.Any(v =>
+                        v.ID == w.EntityId &&
+                        v.Type == entity.Type &&
+                        v.ParentId == entity.ParentId &&
+                        v.Num == entity.Num &&
+                        v.Name == entity.Name &&
+                        v.Year == entity.Year &&
+                        v.FromDate == entity.FromDate &&
+                        v.ToDate == entity.ToDate &&
+                        v.IsDeleted != true));
 
             if (!hasStartedWorkflow)
                 return !(isContractor && entity.UserId.ToString() == userId);
