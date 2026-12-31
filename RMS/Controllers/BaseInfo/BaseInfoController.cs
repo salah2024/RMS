@@ -170,8 +170,14 @@ public class BaseInfoController(ApplicationDbContext context) : Controller
 
                                     if (ParentBaravordUser != null)
                                     {
-
                                         Title = ParentBaravordUser.Name + " - " + Title;
+
+                                        // شماره افزایش/کاهش در Name ذخیره نمی‌شود و در فیلد Num قرار دارد؛
+                                        // بنابراین باید هنگام ساخت عنوان سربرگ جداگانه به آن اضافه شود.
+                                        if (baravordUser.Type == NoeBarAvord.AfzayeshKahesh)
+                                        {
+                                            Title += " شماره " + baravordUser.Num.ToString();
+                                        }
                                     }
                                 }
                                 List<NoeFBDto> lstNoeFBs = new List<NoeFBDto>();
