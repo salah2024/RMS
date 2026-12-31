@@ -2382,13 +2382,18 @@ function goToBarAvord(Title) {
         contentType: "application/json; charset=utf-8",
         dataType: "json",
         success: function (response) {
-            info = response.split('_');
-            if (info[0] == "OK") {
+            if (typeof response === "string" && response.indexOf("OK_") === 0) {
+                var serverProjectTitle = response.substring(3);
 
-                $('#spanProjectTitle').html(info[1] + " - " + Title);
+                // برای افزایش/کاهش، سرور عنوان کامل قرارداد و شماره سند را برمی‌گرداند.
+                // افزودن دوباره Title در این حالت باعث نمایش عنوان تکراری/نادرست می‌شود.
+                var projectTitle = Number(BAType) === 5
+                    ? (serverProjectTitle || Title)
+                    : (serverProjectTitle + " - " + Title);
 
-                $('#content-body').html('<div class="text-center p-5">در حال بارگذاری...</div>'); // پیام موقت
-                //$('#content-body').load('/Operation/ShowTree');
+                $('#spanProjectTitle').text(projectTitle);
+
+                $('#content-body').html('<div class="text-center p-5">در حال بارگذاری...</div>');
                 $('#content-body').load('/ShowBarAvordUser');
                 $('.modal-backdrop.fade.show').remove();
             }
