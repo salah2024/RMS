@@ -729,7 +729,11 @@
         $('#HDFBAType').val(item.type);
         $('#HDFYear').val(item.year);
         var pageTitle = item.title || '';
-        if (item.type === 'SooratVaziat' && window.contractorProjectTitle) {
+        if (item.type === 'AfzayeshKahesh' && window.contractorProjectTitle) {
+            // عنوان کامل افزایش/کاهش از GetViewBag دریافت شده است؛
+            // تغییر تب دستیار نباید آن را با نام ساده سند جایگزین کند.
+            pageTitle = window.contractorProjectTitle;
+        } else if (item.type === 'SooratVaziat' && window.contractorProjectTitle) {
             // response.title از GetViewBag به شکل «نام پروژه - نام صورت‌وضعیت» است.
             // نام پروژه را جدا می‌کنیم تا عنوان تکراری نشود.
             var projectName = window.contractorProjectTitle;
