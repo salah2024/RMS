@@ -2195,6 +2195,26 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     copied.InsertDateTime = DateTime.Now;
                 }
 
+                if (documentType == NoeBarAvord.SooratVaziat)
+                {
+                    // منبع مقدار مصوب در لحظه ایجاد صورت‌وضعیت ثبت می‌شود تا افزایش/کاهش‌های بعدی
+                    // مبنای صورت‌وضعیت‌های قبلی را تغییر ندهند. کپی‌های گردش یک افزایش/کاهش
+                    // دارای همین پرچم هستند؛ نسخه با بالاترین VersionNo آخرین وضعیت آن سند است.
+                    var approvedAmountSourceId = await _context.BaravordUsers
+                        .Where(x => x.ParentId == contract.ID &&
+                                    x.Type == NoeBarAvord.AfzayeshKahesh &&
+                                    x.IsApprovedAmountSource &&
+                                    x.IsDeleted != true)
+                        .OrderByDescending(x => x.VersionNo)
+                        .ThenByDescending(x => x.InsertDateTime)
+                        .Select(x => (Guid?)x.ID)
+                        .FirstOrDefaultAsync();
+
+                    var newStatement = await _context.BaravordUsers
+                        .FirstAsync(x => x.ID == newId);
+                    newStatement.ApprovedAmountSourceId = approvedAmountSourceId;
+                }
+
                 if (documentType == NoeBarAvord.AfzayeshKahesh)
                 {
                     // در هر قرارداد فقط آخرین افزایش/کاهش منبع مقدار مصوب است.
