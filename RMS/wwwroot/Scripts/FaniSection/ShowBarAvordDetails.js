@@ -31,7 +31,8 @@ function endBarAvordButtonWait(button) {
     };
 
     const container = $(`#barAvordContainer-${ItemId}`);
-    const showInitialEstimateQuantity = $('#HDFBAType').val() === 'SooratVaziat';
+    const currentBaType = $('#HDFBAType').val();
+    const showInitialEstimateQuantity = currentBaType === 'SooratVaziat' || Number(currentBaType) === 4;
     container.empty();
 
     markRenderPerf('containerReset');
@@ -824,6 +825,8 @@ function endBarAvordButtonWait(button) {
 
                     var meghdarFasl = $('#meghdarFaslStar_' + Shomareh);
                     meghdarFasl.html(formatNumber(parseFloat(info[1]).toFixed(0)));
+                    // بعد از ویرایش ریزمتره ستاره‌دار، رنگ هشدار را با مقدار جدید به‌روزرسانی کن.
+                    refreshSooratVaziatItemDiscrepancy(Shomareh, false);
                     bahayeKolFasl.html(formatNumber(parseFloat(info[2]).toFixed(0)));
 
                     Code = Shomareh.substring(0, 2);
@@ -1203,6 +1206,8 @@ function UpdateRizMetreFromRow(el, rizMetreId, Shomareh, rizId1, FBId, Code) {
 
                     var meghdarFasl = $('#meghdarFasl_' + Shomareh);
                     meghdarFasl.html(formatNumber(parseFloat(info[2]).toFixed(3)));
+                    // بعد از ویرایش ریزمتره، رنگ هشدار را با مقدار جدید فوراً به‌روزرسانی کن.
+                    refreshSooratVaziatItemDiscrepancy(Shomareh, false);
 
                     dBahayeItem = info[3];
                     var bahayeKolFasl = $('#bahayeKolFasl_' + Shomareh);
@@ -1839,15 +1844,20 @@ function refreshBaseItemNewBV(object, JameFasl, JameFaslInZarib, Code, Shomareh,
 //ریزه متره های عادی
 // بررسی اختلاف مقدار صورت‌وضعیت با مقدار مصوب در لحظه بازشدن یا تازه‌سازی ریزمتره.
 function refreshSooratVaziatItemDiscrepancy(itemNumber, showWarning) {
-    if ($('#HDFBAType').val() !== 'SooratVaziat' || itemNumber == null || itemNumber === '') return;
+    const baType = $('#HDFBAType').val();
+    if ((baType !== 'SooratVaziat' && Number(baType) !== 4) || itemNumber == null || itemNumber === '') return;
 
     const number = String(itemNumber);
-    const $mainRow = $('tr.main-row[data-item-shomareh="' + number + '"]').first();
+    // ابتدا سلول مقدار را پیدا می‌کنیم تا در صورت یکسان‌بودن شماره آیتم عادی و ستاره‌دار،
+    // رنگ دقیقاً روی ردیف متناظر همان سلول اعمال شود.
+    const $quantityCell = $('#meghdarFasl_' + number + ', #meghdarFaslStar_' + number).first();
+    if (!$quantityCell.length) return;
+
+    const $mainRow = $quantityCell.closest('tr.main-row');
     if (!$mainRow.length) return;
 
     const approvedQuantity = Number($mainRow.attr('data-approved-quantity'));
-    const $quantityCell = $('#meghdarFasl_' + number + ', #meghdarFaslStar_' + number).first();
-    if (!$quantityCell.length || !Number.isFinite(approvedQuantity)) return;
+    if (!Number.isFinite(approvedQuantity)) return;
 
     const rawCurrentQuantity = convertPersianToEnglish(
         String($quantityCell.text() || '').replace(/[٬,]/g, '').replace(/٫/g, '.')
