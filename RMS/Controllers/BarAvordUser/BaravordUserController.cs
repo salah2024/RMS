@@ -2038,8 +2038,10 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             .OrderByDescending(x => x.Num).ThenByDescending(x => x.VersionNo)
             .FirstOrDefaultAsync();
 
+        // افزایش/کاهش همیشه از برآورد اولیه قرارداد ساخته می‌شود؛
+        // انتخاب نسخه گردش فقط برای صورت‌وضعیت‌های بعدی کاربرد دارد.
         Guid? activeWorkflowSourceId = null;
-        if (previous != null)
+        if (documentType == NoeBarAvord.SooratVaziat && previous != null)
         {
             long previousNum = previous.Num;
             var previousVersionIds = _context.BaravordUsers
@@ -2063,7 +2065,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 .FirstOrDefaultAsync();
         }
 
-        if (activeWorkflowSourceId.HasValue && string.IsNullOrWhiteSpace(request.CopySource))
+        if (documentType == NoeBarAvord.SooratVaziat &&
+            activeWorkflowSourceId.HasValue && string.IsNullOrWhiteSpace(request.CopySource))
         {
             var lastActiveAssignment = await _context.WorkflowAssignments
                 .Where(a => a.WorkflowInstance.EntityId == activeWorkflowSourceId.Value &&
@@ -2108,7 +2111,8 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             request.CopySource != "contractor" && request.CopySource != "workflow")
             return new JsonResult(new { success = false, message = "مبنای کپی نامعتبر است." });
 
-        if (request.CopySource == "workflow" && !activeWorkflowSourceId.HasValue)
+        if (documentType == NoeBarAvord.SooratVaziat &&
+            request.CopySource == "workflow" && !activeWorkflowSourceId.HasValue)
             return new JsonResult(new { success = false, message = "نسخه‌ای در گردش فعال برای کپی وجود ندارد." });
 
         var strategy = _context.Database.CreateExecutionStrategy();
@@ -2123,32 +2127,33 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                                 x.Year == contract.Year && x.ParentId == contract.ID)
                     .MaxAsync(x => (long?)x.Num) ?? 0;
 
-                Guid newId = Guid.NewGuid();
-                if (previous == null)
+                Guid newId;
+                bool copyFromContract = documentType == NoeBarAvord.AfzayeshKahesh || previous == null;
+
+                if (copyFromContract)
                 {
-                    // اولین سند از نوع انتخاب‌شده کاملاً خالی ساخته می‌شود؛ حتی آیتم‌های قرارداد کپی نمی‌شوند.
-                    _context.BaravordUsers.Add(new clsBaravordUser
-                    {
-                        ID = newId,
-                        Num = lastNum + 1,
-                        VersionNo = 1,
-                        Name = request.Title.Trim(),
-                        Year = contract.Year,
-                        NoeFBs = contract.NoeFBs,
-                        UserId = currentUserId,
-                        Type = documentType,
-                        InsertDateTime = DateTime.Now,
-                        ParentId = contract.ID,
-                        FromDate = request.FromDate,
-                        ToDate = request.ToDate,
-                        IsDeleted = false
-                    });
+                    // اولین صورت‌وضعیت و تمام اسناد افزایش/کاهش، snapshot مستقلی از برآورد اولیه قرارداد هستند.
+                    var copied = await _workflowRuntimeService.CreateSooratVaziatReceiverCopyAsync(
+                        contract.ID, currentUser.Id, currentUser.Id, documentType);
+
+                    newId = copied.ID;
+                    copied.UserId = currentUserId;
+                    copied.Type = documentType;
+                    copied.Num = lastNum + 1;
+                    copied.VersionNo = 1;
+                    copied.Name = request.Title.Trim();
+                    copied.ParentId = contract.ID;
+                    copied.Year = contract.Year;
+                    copied.NoeFBs = contract.NoeFBs;
+                    copied.FromDate = request.FromDate;
+                    copied.ToDate = request.ToDate;
+                    copied.InsertDateTime = DateTime.Now;
                 }
                 else
                 {
                     Guid sourceId = request.CopySource == "workflow"
                         ? activeWorkflowSourceId!.Value
-                        : previous.ID;
+                        : previous!.ID;
 
                     if (request.CopySource == "workflow")
                     {
@@ -2157,7 +2162,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                             join source in _context.BaravordUsers on p.BarAvordUserId equals source.ID
                             where source.ID == sourceId && source.ParentId == contract.ID &&
                                   source.Type == documentType &&
-                                  source.Num == previous.Num && source.IsDeleted != true &&
+                                  source.Num == previous!.Num && source.IsDeleted != true &&
                                   p.proccesType == ProccesType.SooratVaziat &&
                                   !p.IsComplete && p.IsDeleted != true &&
                                   _context.WorkflowInstances.Any(w =>
