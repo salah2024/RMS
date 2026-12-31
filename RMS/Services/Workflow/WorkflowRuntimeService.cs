@@ -189,6 +189,7 @@ public class WorkflowRuntimeService
             ToDate = source.ToDate,
             ZaribBalasari = source.ZaribBalasari,
             ZaribManteghe = source.ZaribManteghe,
+            IsApprovedAmountSource = source.IsApprovedAmountSource,
             InsertDateTime = now,
             UserInserter = Guid.Parse(senderUserId),
             IsDeleted = false
