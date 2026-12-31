@@ -90,12 +90,12 @@ function endBarAvordButtonWait(button) {
 
         const rizId = `riz-${ItemId}-${index}`;
         const clickableClass = 'clickable-row table-active';
-        // مقدار خالی برآورد اولیه، صفر محسوب می‌شود؛ فقط افزایش مقدار صورت‌وضعیت رنگ می‌گیرد.
+        // در صورت‌وضعیت، هر اختلافی با مقدار مصوب (افزایش یا کاهش) باید مشخص شود.
         const initialQuantity = Number(item.meghdarBaravordAvalieh ?? 0);
         const currentQuantity = Number(item.meghdar ?? 0);
         const hasQuantityDiscrepancy = showInitialEstimateQuantity &&
             Number.isFinite(initialQuantity) && Number.isFinite(currentQuantity) &&
-            currentQuantity > initialQuantity;
+            currentQuantity !== initialQuantity;
         const BahayeKol = parseFloat(item.bahayeKol);
         const BahayeKolFix = BahayeKol.toFixed(0);
         BahayeVahedNew = item.bahayeVahedNew;
@@ -382,6 +382,12 @@ function endBarAvordButtonWait(button) {
         KharidTajhizat = item.blnKharidTajhizat == null ? false : item.blnKharidTajhizat;
         strKharidTajhizat = KharidTajhizat == true ? "ت" : "";
         checked = KharidTajhizat == true ? "checked" : "";
+        const initialStarQuantity = Number(item.meghdarBaravordAvalieh ?? 0);
+        const currentStarQuantity = Number(item.meghdar ?? 0);
+        const hasStarQuantityDiscrepancy = showInitialEstimateQuantity &&
+            Number.isFinite(initialStarQuantity) && Number.isFinite(currentStarQuantity) &&
+            currentStarQuantity !== initialStarQuantity;
+
         const mainRowStar = $(`
         <tr id="rowFasl-${rizId}" class="main-row clickable-row" data-riz-id="${rizId}" style="cursor: pointer;">
         <td style="text-align:center;width:5%">
@@ -523,6 +529,10 @@ function endBarAvordButtonWait(button) {
 				</td>
 			</tr>
 		`);
+
+        if (hasStarQuantityDiscrepancy) {
+            applyDiscrepancyRowColor(mainRowStar[0], '#ffcc80');
+        }
 
         tbody.append(mainRowStar);
         tbody.append(detailRowStar);
