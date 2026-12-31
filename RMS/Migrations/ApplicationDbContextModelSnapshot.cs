@@ -1507,6 +1507,9 @@ namespace RMS.Migrations
                     b.Property<bool>("IsApprovedAmountSource")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("ApprovedAmountSourceId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("uniqueidentifier");
 
