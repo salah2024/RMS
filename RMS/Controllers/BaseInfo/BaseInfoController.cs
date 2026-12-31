@@ -88,6 +88,29 @@ public class BaseInfoController(ApplicationDbContext context) : Controller
             clsBaravordUser CurrentBarAvord = await _context.BaravordUsers.FirstAsync(x => x.ID == BAId);
             strProjectTitle = CurrentBarAvord.Name;
         }
+        else if (BAType == 5)
+        {
+            // افزایش/کاهش باید عنوان کامل قرارداد و شماره سند را در سربرگ داشته باشد.
+            clsBaravordUser? currentDocument = await _context.BaravordUsers
+                .FirstOrDefaultAsync(x => x.ID == BAId);
+
+            if (currentDocument != null)
+            {
+                clsBaravordUser? parentDocument = currentDocument.ParentId.HasValue
+                    ? await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == currentDocument.ParentId.Value)
+                    : null;
+
+                if (parentDocument != null)
+                {
+                    strProjectTitle = parentDocument.Name + " - " +
+                        currentDocument.Name + " شماره " + currentDocument.Num.ToString();
+                }
+                else
+                {
+                    strProjectTitle = currentDocument.Name + " شماره " + currentDocument.Num.ToString();
+                }
+            }
+        }
 
         int Year = request.Year;
         //NoeFehrestBaha NoeFB = request.NoeFB;
