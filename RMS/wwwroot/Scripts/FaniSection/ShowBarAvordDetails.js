@@ -1856,27 +1856,19 @@ function refreshSooratVaziatItemDiscrepancy(itemNumber, showWarning) {
     if (!Number.isFinite(currentQuantity)) return;
 
     const hasDiscrepancy = currentQuantity > approvedQuantity;
+    $mainRow.toggleClass('soorat-vaziat-item-discrepancy', hasDiscrepancy);
 
-    if (hasDiscrepancy) {
-        $mainRow.addClass('soorat-vaziat-item-discrepancy');
-        Array.from($mainRow[0].cells).forEach(function (cell) {
+    Array.from($mainRow[0].cells).forEach(function (cell) {
+        if (hasDiscrepancy) {
             cell.style.setProperty('background-color', '#ffcc80', 'important');
             cell.style.setProperty('color', '#663c00', 'important');
             cell.style.setProperty('box-shadow', 'none', 'important');
-        });
-    } else {
-        // با برگشت مقدار به حد مصوب یا کمتر، تمام آثار رنگ نارنجی پاک شود.
-        $mainRow.removeClass('soorat-vaziat-item-discrepancy');
-        $mainRow[0].style.removeProperty('background-color');
-        $mainRow[0].style.removeProperty('color');
-        $mainRow[0].style.removeProperty('box-shadow');
-
-        Array.from($mainRow[0].cells).forEach(function (cell) {
+        } else {
             cell.style.removeProperty('background-color');
             cell.style.removeProperty('color');
             cell.style.removeProperty('box-shadow');
-        });
-    }
+        }
+    });
 
     if (hasDiscrepancy && showWarning) {
         toastr.warning(
