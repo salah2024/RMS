@@ -145,7 +145,7 @@ function endBarAvordButtonWait(button) {
         }
 
         const mainRow = $(`
-        <tr id="rowFasl-${rizId}" class="main-row ${clickableClass}${hasQuantityDiscrepancy ? ' soorat-vaziat-item-discrepancy' : ''}" data-riz-id="${rizId}" style="cursor: pointer;">
+        <tr id="rowFasl-${rizId}" class="main-row ${clickableClass}${hasQuantityDiscrepancy ? ' soorat-vaziat-item-discrepancy' : ''}" data-riz-id="${rizId}" data-item-shomareh="${item.itemFbShomareh}" data-approved-quantity="${initialQuantity}" style="cursor: pointer;">
         <td style="text-align:center;width:5%">${strStar}</td>
         <td style="text-align:center;width:7%">  ${stritemFbShomareh}</td>
         <td style="word-break: break-word; white-space: normal;text-align:right;width:${showInitialEstimateQuantity ? '36%' : '46%'}">${toPersianDigits(item.sharh)}</td>
@@ -389,7 +389,7 @@ function endBarAvordButtonWait(button) {
             currentStarQuantity > initialStarQuantity;
 
         const mainRowStar = $(`
-        <tr id="rowFasl-${rizId}" class="main-row clickable-row" data-riz-id="${rizId}" style="cursor: pointer;">
+        <tr id="rowFasl-${rizId}" class="main-row clickable-row" data-riz-id="${rizId}" data-item-shomareh="${item.shomareh}" data-approved-quantity="${initialStarQuantity}" style="cursor: pointer;">
         <td style="text-align:center;width:5%">
         <span>
             ${strKharidTajhizat}
@@ -675,6 +675,10 @@ function endBarAvordButtonWait(button) {
             if (itemPanel.length) {
                 itemPanel.stop(true, true).hide().slideDown(320, 'swing');
             }
+
+            // هنگام ورود به ریزمتره، اختلاف مقدار صورت‌وضعیت با مقدار مصوب
+            // همان لحظه روی ردیف اصلی اعمال و به کاربر اعلام شود.
+            refreshSooratVaziatItemDiscrepancy($(this).data('item-shomareh'), true);
         }
     });
     ///
@@ -1833,6 +1837,46 @@ function refreshBaseItemNewBV(object, JameFasl, JameFaslInZarib, Code, Shomareh,
 
 
 //ریزه متره های عادی
+// بررسی اختلاف مقدار صورت‌وضعیت با مقدار مصوب در لحظه بازشدن یا تازه‌سازی ریزمتره.
+function refreshSooratVaziatItemDiscrepancy(itemNumber, showWarning) {
+    if ($('#HDFBAType').val() !== 'SooratVaziat' || itemNumber == null || itemNumber === '') return;
+
+    const number = String(itemNumber);
+    const $mainRow = $('tr.main-row[data-item-shomareh="' + number + '"]').first();
+    if (!$mainRow.length) return;
+
+    const approvedQuantity = Number($mainRow.attr('data-approved-quantity'));
+    const $quantityCell = $('#meghdarFasl_' + number + ', #meghdarFaslStar_' + number).first();
+    if (!$quantityCell.length || !Number.isFinite(approvedQuantity)) return;
+
+    const rawCurrentQuantity = convertPersianToEnglish(
+        String($quantityCell.text() || '').replace(/[٬,]/g, '').replace(/٫/g, '.')
+    );
+    const currentQuantity = Number(rawCurrentQuantity);
+    if (!Number.isFinite(currentQuantity)) return;
+
+    const hasDiscrepancy = currentQuantity > approvedQuantity;
+    $mainRow.toggleClass('soorat-vaziat-item-discrepancy', hasDiscrepancy);
+
+    Array.from($mainRow[0].cells).forEach(function (cell) {
+        if (hasDiscrepancy) {
+            cell.style.setProperty('background-color', '#ffcc80', 'important');
+            cell.style.setProperty('color', '#663c00', 'important');
+            cell.style.setProperty('box-shadow', 'none', 'important');
+        } else {
+            cell.style.removeProperty('background-color');
+            cell.style.removeProperty('color');
+            cell.style.removeProperty('box-shadow');
+        }
+    });
+
+    if (hasDiscrepancy && showWarning) {
+        toastr.warning(
+            'مقدار صورت‌وضعیت آیتم ' + toPersianDigits(number) + ' از مقدار مصوب بیشتر است.',
+            'هشدار'
+        );
+    }
+}
 function GetCurrentRizMetreUsers(Shomareh, rizId, FBId, Code) {
 
     var rizListStartedAt = window.performance.now();
@@ -1855,6 +1899,11 @@ function GetCurrentRizMetreUsers(Shomareh, rizId, FBId, Code) {
 
             rizMetreUsers = response.rizMetreUsers;
             lstItemsFields = response.lstItemsFields;
+
+            // پس از دریافت مجدد ریزمتره‌ها، رنگ و هشدار اختلاف مقدار را بدون
+            // نیاز به بستن و بازکردن مجدد آیتم به‌روزرسانی کن.
+            refreshSooratVaziatItemDiscrepancy(Shomareh, true);
+
             const rizRow = $(`#${rizId}`);
             const tbody = rizRow.find('tbody');
             tbody.empty(); // پاک‌کردن محتوای قدیمی
