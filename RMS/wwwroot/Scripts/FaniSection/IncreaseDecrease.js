@@ -90,7 +90,7 @@
     }
 
     function render(result, openItemCode) {
-        $("#spanProjectTitle").text((result.sooratName || "سند") + " - " + (result.contractName || "قرارداد"));
+        // عنوان سند از انتخاب داشبورد تنظیم شده است؛ داده‌های آخرین صورت‌وضعیت فقط مبنای محاسبات‌اند و نباید عنوان سربرگ را جایگزین کنند.
         let html = "";
         let chapterIndex = 0;
 
