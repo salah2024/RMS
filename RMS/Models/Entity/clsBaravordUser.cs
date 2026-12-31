@@ -13,6 +13,9 @@ public class clsBaravordUser:clsBaseEntity
     /// شماره نسخه در زنجیره گردش همین صورت‌وضعیت؛ نسخه پیمانکار 1 و هر ارجاع یک واحد بیشتر.
     /// </summary>
     public int VersionNo { get; set; } = 1;
+
+    /// <summary>مشخص می‌کند این افزایش/کاهش مبنای مقدار مصوب صورت‌وضعیت‌های بعدی است.</summary>
+    public bool IsApprovedAmountSource { get; set; }
     /// <summary>
     /// برآورد
     /// قرارداد   
