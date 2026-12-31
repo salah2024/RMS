@@ -38,7 +38,7 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         var selectedBarAvordUser = await _context.BaravordUsers
             .AsNoTracking()
             .Where(x => x.ID == request.BarAvordUserId)
-            .Select(x => new { x.Type, x.ParentId })
+            .Select(x => new { x.Type, x.ParentId, x.InsertDateTime })
             .FirstOrDefaultAsync();
 
         if ((selectedBarAvordUser?.Type == NoeBarAvord.SooratVaziat ||
@@ -47,11 +47,15 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         {
             var contractId = selectedBarAvordUser.ParentId.Value;
 
+            // برای هر صورت‌وضعیت فقط آخرین افزایش/کاهشی معتبر است که پیش از آن ثبت شده؛
+            // افزایش/کاهش‌های بعد از تاریخ صورت‌وضعیت نباید روی آن اثر بگذارند.
             var latestIncreaseDecreaseId = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contractId &&
                     x.Type == NoeBarAvord.AfzayeshKahesh &&
-                    x.IsDeleted != true)
+                    x.IsDeleted != true &&
+                    (!selectedBarAvordUser.InsertDateTime.HasValue ||
+                     x.InsertDateTime <= selectedBarAvordUser.InsertDateTime))
                 .OrderByDescending(x => x.InsertDateTime)
                 .ThenByDescending(x => x.ID)
                 .Select(x => (Guid?)x.ID)
@@ -409,11 +413,14 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         // مقدار مصوب آیتم‌های ستاره‌دار نیز از همان منبع مقدار مصوب (آخرین افزایش/کاهش یا برآورد اولیه) خوانده می‌شود.
         if (selectedBarAvordUser?.ParentId is Guid contractIdForStars && lstItemFBStars.Count > 0)
         {
+            // برای مقدار مصوب ستاره‌دار نیز دقیقاً همان سندِ معتبر تا تاریخ صورت‌وضعیت ملاک است.
             var latestIncreaseDecreaseIdForStars = await _context.BaravordUsers
                 .AsNoTracking()
                 .Where(x => x.ParentId == contractIdForStars &&
                     x.Type == NoeBarAvord.AfzayeshKahesh &&
-                    x.IsDeleted != true)
+                    x.IsDeleted != true &&
+                    (!selectedBarAvordUser.InsertDateTime.HasValue ||
+                     x.InsertDateTime <= selectedBarAvordUser.InsertDateTime))
                 .OrderByDescending(x => x.InsertDateTime)
                 .ThenByDescending(x => x.ID)
                 .Select(x => (Guid?)x.ID)
