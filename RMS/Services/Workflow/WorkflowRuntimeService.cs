@@ -157,26 +157,30 @@ public class WorkflowRuntimeService
     public async Task<clsBaravordUser> CreateSooratVaziatReceiverCopyAsync(
         Guid sourceId,
         string receiverUserId,
-        string senderUserId)
+        string senderUserId,
+        NoeBarAvord? targetType = null)
     {
         var source = await _context.BaravordUsers
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.ID == sourceId && x.IsDeleted != true);
 
-        if (source == null ||
-            (source.Type != NoeBarAvord.SooratVaziat && source.Type != NoeBarAvord.AfzayeshKahesh) ||
-            !source.ParentId.HasValue)
-            throw new Exception("نسخه جاری صورت‌وضعیت یا افزایش/کاهش برای ایجاد کپی گیرنده معتبر نیست.");
+        bool isContractSource = source?.Type == NoeBarAvord.Gharardad && targetType.HasValue;
+        bool isStatementSource = source != null &&
+            (source.Type == NoeBarAvord.SooratVaziat || source.Type == NoeBarAvord.AfzayeshKahesh) &&
+            source.ParentId.HasValue;
+
+        if (source == null || (!isContractSource && !isStatementSource))
+            throw new Exception("سند مبدأ برای ایجاد کپی صورت‌وضعیت یا افزایش/کاهش معتبر نیست.");
 
         var now = DateTime.Now;
-        var contractId = source.ParentId.Value;
+        var contractId = isContractSource ? source.ID : source.ParentId!.Value;
         var copy = new clsBaravordUser
         {
             ID = Guid.NewGuid(),
             UserId = Guid.Parse(receiverUserId),
             Num = source.Num,
-            VersionNo = source.VersionNo + 1,
-            Type = source.Type,
+            VersionNo = isContractSource ? 1 : source.VersionNo + 1,
+            Type = targetType ?? source.Type,
             ParentId = contractId,
             Name = source.Name,
             Year = source.Year,
