@@ -32,31 +32,48 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
 
         string chapterCode = request.ShomarehFasl?.Trim() ?? string.Empty;
 
-        // در صورت انتخاب صورت‌وضعیت، مقدار برآورد اولیه از قرارداد والد خوانده می‌شود.
-        var initialEstimateQuantityByItem = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        // مقدار مصوب ابتدا از برآورد اولیه قرارداد خوانده می‌شود؛
+        // در صورت وجود افزایش/کاهش، آخرین سند ثبت‌شده همان قرارداد جایگزین آن خواهد شد.
+        var approvedQuantityByItem = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var selectedBarAvordUser = await _context.BaravordUsers
             .AsNoTracking()
             .Where(x => x.ID == request.BarAvordUserId)
             .Select(x => new { x.Type, x.ParentId })
             .FirstOrDefaultAsync();
 
-        if ((selectedBarAvordUser?.Type == NoeBarAvord.SooratVaziat || selectedBarAvordUser?.Type == NoeBarAvord.AfzayeshKahesh) &&
+        if ((selectedBarAvordUser?.Type == NoeBarAvord.SooratVaziat ||
+             selectedBarAvordUser?.Type == NoeBarAvord.AfzayeshKahesh) &&
             selectedBarAvordUser.ParentId.HasValue)
         {
-            var initialEstimateRows = await _context.FBs
+            var contractId = selectedBarAvordUser.ParentId.Value;
+
+            var latestIncreaseDecreaseId = await _context.BaravordUsers
                 .AsNoTracking()
-                .Where(x => x.BarAvordId == selectedBarAvordUser.ParentId.Value &&
+                .Where(x => x.ParentId == contractId &&
+                    x.Type == NoeBarAvord.AfzayeshKahesh &&
+                    x.IsDeleted != true)
+                .OrderByDescending(x => x.InsertDateTime)
+                .ThenByDescending(x => x.ID)
+                .Select(x => (Guid?)x.ID)
+                .FirstOrDefaultAsync();
+
+            // اگر افزایش/کاهشی وجود نداشته باشد، برآورد اولیه قرارداد مبناست.
+            var approvedSourceId = latestIncreaseDecreaseId ?? contractId;
+
+            var approvedRows = await _context.FBs
+                .AsNoTracking()
+                .Where(x => x.BarAvordId == approvedSourceId &&
                     x.NoeFBId == NoeFBId &&
                     x.Shomareh.StartsWith(chapterCode))
                 .Select(x => new { x.Shomareh, x.SumRizMetre })
                 .ToListAsync();
 
-            foreach (var estimateRow in initialEstimateRows)
+            foreach (var approvedRow in approvedRows)
             {
-                var estimateQuantity = estimateRow.SumRizMetre ?? 0m;
-                initialEstimateQuantityByItem[estimateRow.Shomareh.Trim()] = estimateQuantity;
-                if (estimateRow.Shomareh.Length >= 6)
-                    initialEstimateQuantityByItem.TryAdd(estimateRow.Shomareh[..6], estimateQuantity);
+                var approvedQuantity = approvedRow.SumRizMetre ?? 0m;
+                approvedQuantityByItem[approvedRow.Shomareh.Trim()] = approvedQuantity;
+                if (approvedRow.Shomareh.Length >= 6)
+                    approvedQuantityByItem.TryAdd(approvedRow.Shomareh[..6], approvedQuantity);
             }
         }
 
@@ -250,7 +267,7 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
             Vahed = x.fehrest.Vahed,
             FBId = x.fbItem?.ID,
             Meghdar = x.fbItem?.SumRizMetre ?? 0m,
-            MeghdarBaravordAvalieh = initialEstimateQuantityByItem.TryGetValue(
+            MeghdarBaravordAvalieh = approvedQuantityByItem.TryGetValue(
                 x.fehrest.ShomarehMain.Trim(), out var initialEstimateQuantity)
                     ? initialEstimateQuantity
                     : 0m,
@@ -275,7 +292,7 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
                 FBId = fb.ID,
                 ItemZarib = fb.ItemZarib,
                 Meghdar = fb.SumRizMetre ?? 0m,
-                MeghdarBaravordAvalieh = initialEstimateQuantityByItem.TryGetValue(
+                MeghdarBaravordAvalieh = approvedQuantityByItem.TryGetValue(
                     fb.Shomareh.Trim(), out var initialEstimateQuantity)
                         ? initialEstimateQuantity
                         : 0m,
@@ -389,23 +406,38 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         perfStages["starItemsQuery"] = perfWatch.ElapsedMilliseconds;
         perfWatch.Restart();
 
-        // مقدار مصوب ردیف ستاره‌دار از ستاره هم‌شناسه در برآورد اولیه (قرارداد والد) خوانده می‌شود.
-        if (selectedBarAvordUser?.ParentId is Guid initialEstimateBarAvordId && lstItemFBStars.Count > 0)
+        // مقدار مصوب آیتم‌های ستاره‌دار نیز از همان منبع مقدار مصوب (آخرین افزایش/کاهش یا برآورد اولیه) خوانده می‌شود.
+        if (selectedBarAvordUser?.ParentId is Guid contractIdForStars && lstItemFBStars.Count > 0)
         {
-            var currentStarIds = lstItemFBStars.Select(x => x.Id).ToList();
-            var initialEstimateStarIds = await _context.ItemFBStars
+            var latestIncreaseDecreaseIdForStars = await _context.BaravordUsers
                 .AsNoTracking()
-                .Where(x => x.BaravordId == initialEstimateBarAvordId &&
+                .Where(x => x.ParentId == contractIdForStars &&
+                    x.Type == NoeBarAvord.AfzayeshKahesh &&
+                    x.IsDeleted != true)
+                .OrderByDescending(x => x.InsertDateTime)
+                .ThenByDescending(x => x.ID)
+                .Select(x => (Guid?)x.ID)
+                .FirstOrDefaultAsync();
+
+            var approvedStarSourceId = latestIncreaseDecreaseIdForStars ?? contractIdForStars;
+            var approvedStars = await _context.ItemFBStars
+                .AsNoTracking()
+                .Where(x => x.BaravordId == approvedStarSourceId &&
                     x.NoeFBId == NoeFBId &&
-                    currentStarIds.Contains(x.ID))
-                .Select(x => x.ID)
+                    x.Shomareh.StartsWith(chapterCode))
+                .Select(x => new { x.ID, x.Shomareh })
                 .ToListAsync();
 
-            var initialStarQuantityById = initialEstimateStarIds.Count == 0
+            var approvedStarIdByNumber = approvedStars
+                .GroupBy(x => x.Shomareh.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().ID, StringComparer.OrdinalIgnoreCase);
+
+            var approvedStarIds = approvedStars.Select(x => x.ID).ToList();
+            var approvedStarQuantityById = approvedStarIds.Count == 0
                 ? new Dictionary<Guid, decimal>()
                 : await _context.RizMetreStars
                     .AsNoTracking()
-                    .Where(x => initialEstimateStarIds.Contains(x.ItemFBStarId))
+                    .Where(x => approvedStarIds.Contains(x.ItemFBStarId))
                     .GroupBy(x => x.ItemFBStarId)
                     .Select(g => new
                     {
@@ -417,7 +449,8 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
             foreach (var star in lstItemFBStars)
             {
                 star.MeghdarBaravordAvalieh =
-                    initialStarQuantityById.TryGetValue(star.Id, out var approvedQuantity)
+                    approvedStarIdByNumber.TryGetValue(star.Shomareh.Trim(), out var approvedStarId) &&
+                    approvedStarQuantityById.TryGetValue(approvedStarId, out var approvedQuantity)
                         ? approvedQuantity
                         : 0m;
             }
