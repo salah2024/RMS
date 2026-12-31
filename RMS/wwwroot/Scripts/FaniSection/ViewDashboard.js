@@ -496,9 +496,10 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
     $button.prop('disabled', true);
     var $row = $button.closest("tr");
     var selectedKind = $('#drdSooratVaziatTitle-' + buId).val();
+    var selectedDisplayTitle = $('#drdSooratVaziatTitle-' + buId + ' option:selected').text();
     var Title = selectedKind === "4"
         ? "افزایش/کاهش"
-        : $('#drdSooratVaziatTitle-' + buId + ' option:selected').text();
+        : selectedDisplayTitle;
     var FromDate = $('#SooratVaziatFromDate-' + buId).val();
     var ToDate = $('#SooratVaziatToDate-' + buId).val();
 
@@ -557,17 +558,21 @@ function SaveInTableSooratVaziat(btn, buId, copySource) {
             if (typeof response === "string") {
                 var info = response.split("_");
                 if (info[0] === "OK") {
-                    $("#HDFID, #HDFBarAvordUserID").val(info[1]);
-                    $("#HDFBAType").val(info[2]);
                     $row.find("input").val("");
                     if (Number(info[2]) === 5) {
-                        $("#spanProjectTitle").text("افزایش/کاهش");
-                        $("#content-body").html('<div class="text-center p-5">در حال بارگذاری فرم افزایش/کاهش...</div>');
-                        $("#content-body").load("/IncreaseDecrease/Index", function (_, status) {
-                            if (status === "error") toastr.error("سند ایجاد شد، اما فرم افزایش/کاهش بارگذاری نشد.");
-                        });
+                        // سند تازه‌ساخته‌شده را مانند انتخاب دستی افزایش/کاهش فعال کن؛
+                        // این مسیر علاوه بر شناسه‌های صفحه، TempData مربوط به فهرست‌بها را نیز تنظیم می‌کند.
+                        OpenContractDocument(
+                            info[1],
+                            Number(info[2]),
+                            selectedDisplayTitle || "افزایش/کاهش",
+                            $('#HDFYear').val(),
+                            $('#HDFNoeFB').val()
+                        );
                         toastr.success("افزایش/کاهش با موفقیت ایجاد شد.");
                     } else {
+                        $("#HDFID, #HDFBarAvordUserID").val(info[1]);
+                        $("#HDFBAType").val(info[2]);
                         toastr.success("صورت‌وضعیت جدید با موفقیت ایجاد شد.");
                         goToBarAvord(Title);
                     }
