@@ -848,11 +848,17 @@ function OpenContractDocument(buId, buType, title, buYear, noeFBs) {
             data: JSON.stringify(viewBagRequest),
             contentType: "application/json; charset=utf-8",
             dataType: "json"
-        }).done(function () {
-            // پس از ثبت زمینه صحیح، فرم را بارگذاری کن تا شناسه انتخاب‌شده حفظ شود.
+        }).done(function (response) {
+            // عنوان کامل (نام قرارداد - افزایش/کاهش شماره N) از سرور دریافت می‌شود.
+            var projectTitle = title || "افزایش/کاهش";
+            if (typeof response === "string" && response.indexOf("OK_") === 0) {
+                projectTitle = response.substring(3) || projectTitle;
+            }
+
+            // پس از ثبت زمینه صحیح، شناسه و عنوان سند انتخاب‌شده را حفظ کن.
             $("#HDFID, #HDFBarAvordUserID").val(buId);
             $("#HDFBAType").val(selectedType);
-            $("#spanProjectTitle").text(title || "افزایش/کاهش");
+            $("#spanProjectTitle").text(projectTitle);
             $("#content-body").load("/IncreaseDecrease/Index", function (_, status) {
                 if (status === "error") toastr.error("بارگذاری فرم افزایش/کاهش انجام نشد.");
             });
