@@ -16,6 +16,12 @@ public class clsBaravordUser:clsBaseEntity
 
     /// <summary>مشخص می‌کند این افزایش/کاهش مبنای مقدار مصوب صورت‌وضعیت‌های بعدی است.</summary>
     public bool IsApprovedAmountSource { get; set; }
+
+    /// <summary>
+    /// شناسه نسخه‌ای از افزایش/کاهش که مقدار مصوب این صورت‌وضعیت از آن دریافت می‌شود؛
+    /// مقدار NULL یعنی استفاده از برآورد اولیه قرارداد.
+    /// </summary>
+    public Guid? ApprovedAmountSourceId { get; set; }
     /// <summary>
     /// برآورد
     /// قرارداد   
