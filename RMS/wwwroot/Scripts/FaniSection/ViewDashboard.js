@@ -819,15 +819,41 @@ function ViewBarAvordClick() {
  * این داده‌ها عمداً وارد جدول برآوردها/قراردادهای پیمانکار نمی‌شوند.
  */
 function OpenContractDocument(buId, buType, title, buYear, noeFBs) {
+    var selectedType = Number(buType) || 4;
     $("#HDFID, #HDFBarAvordUserID").val(buId);
-    $("#HDFBAType").val(Number(buType) || 4);
+    $("#HDFBAType").val(selectedType);
     if (buYear) $("#HDFYear").val(buYear);
     if (noeFBs !== undefined) $("#HDFNoeFB").val(noeFBs || "");
 
-    if (Number(buType) === 5) {
+    if (selectedType === 5) {
+        // زمینه صفحه سراسری را نیز با سند انتخاب‌شده همگام کن؛ در غیر این صورت
+        // GetViewBag ممکن است شناسه/عنوان سند قبلی (مثلاً آخرین صورت‌وضعیت) را برگرداند.
+        var viewBagRequest = {
+            BAId: buId,
+            BAType: selectedType,
+            Year: parseInt($("#HDFYear").val(), 10) || 0
+        };
+
         $("#spanProjectTitle").text(title || "افزایش/کاهش");
         $("#content-body").html('<div class="text-center p-5">در حال بارگذاری فرم افزایش/کاهش...</div>');
-        $("#content-body").load("/IncreaseDecrease/Index");
+
+        $.ajax({
+            type: "POST",
+            url: "/BaseInfo/SetViewBag",
+            data: JSON.stringify(viewBagRequest),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json"
+        }).done(function () {
+            // پس از ثبت زمینه صحیح، فرم را بارگذاری کن تا شناسه انتخاب‌شده حفظ شود.
+            $("#HDFID, #HDFBarAvordUserID").val(buId);
+            $("#HDFBAType").val(selectedType);
+            $("#spanProjectTitle").text(title || "افزایش/کاهش");
+            $("#content-body").load("/IncreaseDecrease/Index", function (_, status) {
+                if (status === "error") toastr.error("بارگذاری فرم افزایش/کاهش انجام نشد.");
+            });
+        }).fail(function () {
+            toastr.error("ثبت سند انتخاب‌شده برای صفحه فهرست بها انجام نشد.");
+        });
         return;
     }
 
