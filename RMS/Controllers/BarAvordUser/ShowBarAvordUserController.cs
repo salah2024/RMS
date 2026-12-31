@@ -38,7 +38,7 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         var selectedBarAvordUser = await _context.BaravordUsers
             .AsNoTracking()
             .Where(x => x.ID == request.BarAvordUserId)
-            .Select(x => new { x.Type, x.ParentId, x.InsertDateTime })
+            .Select(x => new { x.Type, x.ParentId, x.ApprovedAmountSourceId })
             .FirstOrDefaultAsync();
 
         if ((selectedBarAvordUser?.Type == NoeBarAvord.SooratVaziat ||
@@ -47,22 +47,12 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         {
             var contractId = selectedBarAvordUser.ParentId.Value;
 
-            // برای هر صورت‌وضعیت فقط آخرین افزایش/کاهشی معتبر است که پیش از آن ثبت شده؛
-            // افزایش/کاهش‌های بعد از تاریخ صورت‌وضعیت نباید روی آن اثر بگذارند.
-            var latestIncreaseDecreaseId = await _context.BaravordUsers
-                .AsNoTracking()
-                .Where(x => x.ParentId == contractId &&
-                    x.Type == NoeBarAvord.AfzayeshKahesh &&
-                    x.IsDeleted != true &&
-                    (!selectedBarAvordUser.InsertDateTime.HasValue ||
-                     x.InsertDateTime <= selectedBarAvordUser.InsertDateTime))
-                .OrderByDescending(x => x.InsertDateTime)
-                .ThenByDescending(x => x.ID)
-                .Select(x => (Guid?)x.ID)
-                .FirstOrDefaultAsync();
-
-            // اگر افزایش/کاهشی وجود نداشته باشد، برآورد اولیه قرارداد مبناست.
-            var approvedSourceId = latestIncreaseDecreaseId ?? contractId;
+            // محتوای صورت‌وضعیت از خود سند انتخاب‌شده خوانده می‌شود؛
+            // فقط مقدار مصوب از منبع ثابتی می‌آید که هنگام ایجاد در ApprovedAmountSourceId ثبت شده است.
+            // NULL بودن شناسه به معنی استفاده از برآورد اولیه قرارداد است.
+            var approvedSourceId = selectedBarAvordUser.Type == NoeBarAvord.SooratVaziat
+                ? selectedBarAvordUser.ApprovedAmountSourceId ?? contractId
+                : contractId;
 
             var approvedRows = await _context.FBs
                 .AsNoTracking()
@@ -410,23 +400,13 @@ public class ShowBarAvordUserController(ApplicationDbContext context) : Controll
         perfStages["starItemsQuery"] = perfWatch.ElapsedMilliseconds;
         perfWatch.Restart();
 
-        // مقدار مصوب آیتم‌های ستاره‌دار نیز از همان منبع مقدار مصوب (آخرین افزایش/کاهش یا برآورد اولیه) خوانده می‌شود.
+        // مقدار مصوب آیتم‌های ستاره‌دار نیز باید از همان ApprovedAmountSourceId
+        // استفاده کند؛ محتوای آیتم ستاره‌دار همچنان از صورت‌وضعیت جاری خوانده شده است.
         if (selectedBarAvordUser?.ParentId is Guid contractIdForStars && lstItemFBStars.Count > 0)
         {
-            // برای مقدار مصوب ستاره‌دار نیز دقیقاً همان سندِ معتبر تا تاریخ صورت‌وضعیت ملاک است.
-            var latestIncreaseDecreaseIdForStars = await _context.BaravordUsers
-                .AsNoTracking()
-                .Where(x => x.ParentId == contractIdForStars &&
-                    x.Type == NoeBarAvord.AfzayeshKahesh &&
-                    x.IsDeleted != true &&
-                    (!selectedBarAvordUser.InsertDateTime.HasValue ||
-                     x.InsertDateTime <= selectedBarAvordUser.InsertDateTime))
-                .OrderByDescending(x => x.InsertDateTime)
-                .ThenByDescending(x => x.ID)
-                .Select(x => (Guid?)x.ID)
-                .FirstOrDefaultAsync();
-
-            var approvedStarSourceId = latestIncreaseDecreaseIdForStars ?? contractIdForStars;
+            var approvedStarSourceId = selectedBarAvordUser.Type == NoeBarAvord.SooratVaziat
+                ? selectedBarAvordUser.ApprovedAmountSourceId ?? contractIdForStars
+                : contractIdForStars;
             var approvedStars = await _context.ItemFBStars
                 .AsNoTracking()
                 .Where(x => x.BaravordId == approvedStarSourceId &&
