@@ -1504,6 +1504,9 @@ namespace RMS.Migrations
                     b.Property<int>("VersionNo")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsApprovedAmountSource")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("uniqueidentifier");
 
