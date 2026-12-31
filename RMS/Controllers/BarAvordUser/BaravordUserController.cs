@@ -2195,6 +2195,24 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     copied.InsertDateTime = DateTime.Now;
                 }
 
+                if (documentType == NoeBarAvord.AfzayeshKahesh)
+                {
+                    // در هر قرارداد فقط آخرین افزایش/کاهش منبع مقدار مصوب است.
+                    var previousSources = await _context.BaravordUsers
+                        .Where(x => x.ParentId == contract.ID &&
+                                    x.Type == NoeBarAvord.AfzayeshKahesh &&
+                                    x.ID != newId &&
+                                    x.IsApprovedAmountSource)
+                        .ToListAsync();
+
+                    foreach (var oldSource in previousSources)
+                        oldSource.IsApprovedAmountSource = false;
+
+                    var newSource = await _context.BaravordUsers
+                        .FirstAsync(x => x.ID == newId);
+                    newSource.IsApprovedAmountSource = true;
+                }
+
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
                 return new JsonResult($"OK_{newId}_{(int)documentType}");
