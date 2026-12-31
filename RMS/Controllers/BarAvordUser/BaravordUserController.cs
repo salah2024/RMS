@@ -2128,6 +2128,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     .MaxAsync(x => (long?)x.Num) ?? 0;
 
                 Guid newId;
+                clsBaravordUser createdDocument;
                 bool copyFromContract = documentType == NoeBarAvord.AfzayeshKahesh || previous == null;
 
                 if (copyFromContract)
@@ -2137,6 +2138,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         contract.ID, currentUser.Id, currentUser.Id, documentType);
 
                     newId = copied.ID;
+                    createdDocument = copied;
                     copied.UserId = currentUserId;
                     copied.Type = documentType;
                     copied.Num = lastNum + 1;
@@ -2182,6 +2184,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         sourceId, currentUser.Id, currentUser.Id);
 
                     newId = copied.ID;
+                    createdDocument = copied;
                     copied.UserId = currentUserId;
                     copied.Type = documentType;
                     copied.Num = lastNum + 1;
@@ -2210,9 +2213,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                         .Select(x => (Guid?)x.ID)
                         .FirstOrDefaultAsync();
 
-                    var newStatement = await _context.BaravordUsers
-                        .FirstAsync(x => x.ID == newId);
-                    newStatement.ApprovedAmountSourceId = approvedAmountSourceId;
+                    createdDocument.ApprovedAmountSourceId = approvedAmountSourceId;
                 }
 
                 if (documentType == NoeBarAvord.AfzayeshKahesh)
@@ -2228,9 +2229,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                     foreach (var oldSource in previousSources)
                         oldSource.IsApprovedAmountSource = false;
 
-                    var newSource = await _context.BaravordUsers
-                        .FirstAsync(x => x.ID == newId);
-                    newSource.IsApprovedAmountSource = true;
+                    createdDocument.IsApprovedAmountSource = true;
                 }
 
                 await _context.SaveChangesAsync();
