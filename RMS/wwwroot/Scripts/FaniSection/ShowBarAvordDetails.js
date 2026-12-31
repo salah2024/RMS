@@ -90,12 +90,12 @@ function endBarAvordButtonWait(button) {
 
         const rizId = `riz-${ItemId}-${index}`;
         const clickableClass = 'clickable-row table-active';
-        // در صورت‌وضعیت، هر اختلافی با مقدار مصوب (افزایش یا کاهش) باید مشخص شود.
+        // در صورت‌وضعیت فقط افزایش مقدار نسبت به مقدار مصوب باید نارنجی شود.
         const initialQuantity = Number(item.meghdarBaravordAvalieh ?? 0);
         const currentQuantity = Number(item.meghdar ?? 0);
         const hasQuantityDiscrepancy = showInitialEstimateQuantity &&
             Number.isFinite(initialQuantity) && Number.isFinite(currentQuantity) &&
-            currentQuantity !== initialQuantity;
+            currentQuantity > initialQuantity;
         const BahayeKol = parseFloat(item.bahayeKol);
         const BahayeKolFix = BahayeKol.toFixed(0);
         BahayeVahedNew = item.bahayeVahedNew;
@@ -386,7 +386,7 @@ function endBarAvordButtonWait(button) {
         const currentStarQuantity = Number(item.meghdar ?? 0);
         const hasStarQuantityDiscrepancy = showInitialEstimateQuantity &&
             Number.isFinite(initialStarQuantity) && Number.isFinite(currentStarQuantity) &&
-            currentStarQuantity !== initialStarQuantity;
+            currentStarQuantity > initialStarQuantity;
 
         const mainRowStar = $(`
         <tr id="rowFasl-${rizId}" class="main-row clickable-row" data-riz-id="${rizId}" style="cursor: pointer;">
