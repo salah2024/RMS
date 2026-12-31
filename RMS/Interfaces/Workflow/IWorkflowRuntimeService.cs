@@ -35,7 +35,8 @@ public interface IWorkflowRuntimeService
     Task<clsBaravordUser> CreateSooratVaziatReceiverCopyAsync(
         Guid sourceId,
         string receiverUserId,
-        string senderUserId);
+        string senderUserId,
+        NoeBarAvord? targetType = null);
 
     Task<Guid> StartWorkflowAsync(
     Guid workflowId,
